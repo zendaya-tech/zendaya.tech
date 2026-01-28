@@ -43,7 +43,7 @@
     <link rel="preconnect" href="https://cdnjs.cloudflare.com">
     
     <!-- Fonts -->
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@300;400;500;600;700&family=Syne:wght@500;600;700;800&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     
     <!-- Styles -->
@@ -117,11 +117,23 @@
                 </div>
             </div>
             <ul class="nav-links">
-                <li><a href="#accueil" class="nav-link">Accueil</a></li>
-                <li><a href="#services" class="nav-link">Services</a></li>
-                <li><a href="#about" class="nav-link">Vision</a></li>
-                <li><a href="#contact" class="nav-link">Contact</a></li>
+                <li><a href="https://www.tiktok.com/@zendaya_tech" class="nav-link social-nav" target="_blank" rel="noopener noreferrer" aria-label="TikTok">
+                    <i class="fab fa-tiktok"></i>
+                </a></li>
+                <li><a href="https://web.facebook.com/profile.php?id=61578803543781" class="nav-link social-nav" target="_blank" rel="noopener noreferrer" aria-label="Facebook">
+                    <i class="fab fa-facebook"></i>
+                </a></li>
+                <li><a href="#" class="nav-link social-nav" aria-label="LinkedIn">
+                    <i class="fab fa-linkedin"></i>
+                </a></li>
+                <li><a href="#" class="nav-link social-nav" aria-label="GitHub">
+                    <i class="fab fa-github"></i>
+                </a></li>
             </ul>
+            <button class="theme-toggle" id="themeToggle" aria-label="Changer de thème">
+                <i class="fas fa-sun"></i>
+                <i class="fas fa-moon"></i>
+            </button>
             <div class="mobile-menu">
                 <span></span>
                 <span></span>
@@ -133,30 +145,28 @@
     <!-- Hero Section - Sobre -->
     <section class="hero" id="accueil">
         <div class="hero-container">
-            <div class="hero-badge">
-                <span>Innovation • Créativité • Excellence</span>
-            </div>
-            
-            <h1 class="hero-title">
-                Optimisez votre
-                <span class="highlight">activité</span>
-                !
-            </h1>
-            
-            <p class="hero-description">
-                Chez Zendaya Technology, nous transformons vos idées en solutions digitales exceptionnelles. 
-                Notre expertise combine intelligence artificielle, design innovant et développement de pointe.
-            </p>
-            
-            <div class="hero-actions">
-                <a href="mailto:contact@zendaya.tech" class="btn-primary">
-                    <i class="fas fa-envelope"></i>
-                    Nous contacter
-                </a>
-                <a href="assets/documents/Zendaya-Technology.pdf" class="btn-secondary" download="zendaya-technology.pdf">
-                    En savoir plus
-                    <i class="fas fa-download"></i>
-                </a>
+            <div class="hero-copy">
+                <h1 class="hero-title">
+                    Optimisez votre
+                    <span class="highlight">activité</span>
+                    !
+                </h1>
+                
+                <p class="hero-description">
+                    Chez Zendaya Technology, nous transformons vos idées en solutions digitales exceptionnelles. 
+                    Notre expertise combine intelligence artificielle, design innovant et développement de pointe.
+                </p>
+                
+                <div class="hero-actions">
+                    <a href="#services" class="btn-primary">
+                        <i class="fas fa-rocket"></i>
+                        Voir services
+                    </a>
+                    <a href="assets/documents/Zendaya-Technology.pdf" class="btn-secondary" download="zendaya-technology.pdf">
+                        En savoir plus
+                        <i class="fas fa-download"></i>
+                    </a>
+                </div>
             </div>
             
             <div class="app-mockup">
@@ -169,7 +179,7 @@
                         </div>
                     </div>
                     <div class="mockup-image">
-                        <img src="assets/images/dashboard.png" alt="Zendaya Technology Dashboard" class="dashboard-img">
+                        <img src="assets/images/hero-dashboard-cartoon.png" alt="Zendaya Technology Dashboard" class="dashboard-img">
                     </div>
                 </div>
             </div>
@@ -193,8 +203,8 @@
             <div class="services-grid">
                 <div class="service-card card-creative">
                     <div class="card-glow"></div>
-                    <div class="service-icon">
-                        <i class="fas fa-magic"></i>
+                    <div class="service-icon-image">
+                        <img src="assets/images/service-creative-cartoon.png" alt="Création Digitale">
                     </div>
                     <h3>Création Digitale</h3>
                     <p>Expériences immersives, interfaces révolutionnaires et identités visuelles qui marquent les esprits dans l'écosystème digital.</p>
@@ -207,8 +217,8 @@
                 
                 <div class="service-card card-ai">
                     <div class="card-glow"></div>
-                    <div class="service-icon">
-                        <i class="fas fa-brain"></i>
+                    <div class="service-icon-image">
+                        <img src="assets/images/service-ai-cartoon.png" alt="Intelligence Artificielle">
                     </div>
                     <h3>Intelligence Artificielle</h3>
                     <p>Agents conversationnels avancés, systèmes prédictifs et solutions d'IA générative pour automatiser et optimiser vos processus.</p>
@@ -221,8 +231,8 @@
                 
                 <div class="service-card card-automation">
                     <div class="card-glow"></div>
-                    <div class="service-icon">
-                        <i class="fas fa-rocket"></i>
+                    <div class="service-icon-image">
+                        <img src="assets/images/service-automation-cartoon.png" alt="Automatisation">
                     </div>
                     <h3>Automatisation Intelligente</h3>
                     <p>Workflows sur-mesure, intégrations API sophistiquées et orchestration de processus métier pour une efficacité maximale.</p>
@@ -235,8 +245,8 @@
                 
                 <div class="service-card card-dev">
                     <div class="card-glow"></div>
-                    <div class="service-icon">
-                        <i class="fas fa-code-branch"></i>
+                    <div class="service-icon-image">
+                        <img src="assets/images/service-dev-cartoon.png" alt="Développement">
                     </div>
                     <h3>Développement Avancé</h3>
                     <p>Applications web progressives, architectures microservices et solutions mobiles natives pour une performance optimale.</p>
@@ -318,46 +328,6 @@
         </div>
     </section>
 
-    <!-- About Section -->
-    <section class="about" id="about">
-        <div class="container">
-            <div class="about-content">
-                <div class="about-text">
-                    <span class="section-tag">Notre Vision</span>
-                    <h2 class="section-title">
-                        Pionniers de l'innovation
-                        <span class="gradient-text">technologique</span>
-                    </h2>
-                    <p class="about-description">
-                        Zendaya Technology incarne l'excellence dans l'écosystème digital. Nous fusionnons créativité artistique 
-                        et ingénierie de pointe pour créer des solutions qui transcendent les attentes. Notre approche holistique 
-                        combine recherche avancée, design thinking et développement agile.
-                    </p>
-                    <p class="about-description">
-                        Chaque projet est une opportunité de repousser les limites du possible, en plaçant l'humain au centre 
-                        de l'innovation technologique. Nous ne construisons pas seulement des produits, nous façonnons l'avenir.
-                    </p>
-                    <div class="about-stats">
-                        <div class="stat">
-                            <span class="stat-number">24/7</span>
-                            <span class="stat-label">Support Technique</span>
-                        </div>
-                    </div>
-                </div>
-                <div class="about-visual">
-                    <div class="innovation-cube">
-                        <div class="cube-face front"></div>
-                        <div class="cube-face back"></div>
-                        <div class="cube-face right"></div>
-                        <div class="cube-face left"></div>
-                        <div class="cube-face top"></div>
-                        <div class="cube-face bottom"></div>
-                    </div>
-                </div>
-            </div>
-        </div>
-    </section>
-
     <!-- Footer -->
     <footer class="footer" id="contact">
         <div class="container">
@@ -378,13 +348,16 @@
                 
                 <div class="footer-bottom">
                     <div class="social-links">
-                        <a href="https://web.facebook.com/profile.php?id=61578803543781" class="social-link" target="_blank" rel="noopener noreferrer">
+                        <a href="https://www.tiktok.com/@zendaya_tech" class="social-link" target="_blank" rel="noopener noreferrer" aria-label="TikTok">
+                            <i class="fab fa-tiktok"></i>
+                        </a>
+                        <a href="https://web.facebook.com/profile.php?id=61578803543781" class="social-link" target="_blank" rel="noopener noreferrer" aria-label="Facebook">
                             <i class="fab fa-facebook"></i>
                         </a>
-                        <a href="#" class="social-link">
+                        <a href="#" class="social-link" aria-label="LinkedIn">
                             <i class="fab fa-linkedin"></i>
                         </a>
-                        <a href="#" class="social-link">
+                        <a href="#" class="social-link" aria-label="GitHub">
                             <i class="fab fa-github"></i>
                         </a>
                     </div>
