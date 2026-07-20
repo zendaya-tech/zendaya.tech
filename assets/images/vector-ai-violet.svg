@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 700" role="img" aria-labelledby="title desc">
+  <title id="title">Illustration vectorielle intelligence artificielle</title>
+  <desc id="desc">Un noyau IA abstrait connecte a des points de decision.</desc>
+  <rect width="900" height="700" rx="40" fill="#0B0826"/>
+  <circle cx="450" cy="350" r="250" fill="#342B8C" opacity=".52"/>
+  <g fill="none" stroke="#65D7FF" stroke-width="12" stroke-linecap="round" opacity=".86">
+    <path d="M295 350H170"/>
+    <path d="M605 350h125"/>
+    <path d="M450 195V88"/>
+    <path d="M450 505v108"/>
+    <path d="M340 240l-76-76"/>
+    <path d="M560 460l76 76"/>
+    <path d="M560 240l76-76"/>
+    <path d="M340 460l-76 76"/>
+  </g>
+  <rect x="300" y="200" width="300" height="300" rx="70" fill="#342B8C" stroke="#7C5CFF" stroke-width="10"/>
+  <rect x="366" y="266" width="168" height="168" rx="42" fill="#0B0826"/>
+  <g fill="#7C5CFF">
+    <circle cx="420" cy="320" r="20"/>
+    <circle cx="480" cy="320" r="20"/>
+    <circle cx="390" cy="374" r="20"/>
+    <circle cx="450" cy="374" r="20"/>
+    <circle cx="510" cy="374" r="20"/>
+    <circle cx="420" cy="426" r="20"/>
+    <circle cx="480" cy="426" r="20"/>
+  </g>
+  <g stroke="#65D7FF" stroke-width="8" stroke-linecap="round">
+    <path d="M420 320l30 54 30-54"/>
+    <path d="M390 374h120"/>
+    <path d="M420 426l30-52 30 52"/>
+  </g>
+  <g fill="#65D7FF">
+    <circle cx="170" cy="350" r="28"/>
+    <circle cx="730" cy="350" r="28"/>
+    <circle cx="450" cy="88" r="28"/>
+    <circle cx="450" cy="613" r="28"/>
+  </g>
+</svg>
