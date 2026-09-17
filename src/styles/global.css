@@ -43,7 +43,7 @@ html {
 
 body {
     margin: 0;
-    min-height: 100vh;
+    min-height: 100dvh;
     overflow-x: hidden;
     background:
         radial-gradient(circle at 12% 4%, rgba(102, 217, 255, 0.22), transparent 32rem),
@@ -79,6 +79,13 @@ a {
 button,
 a {
     -webkit-tap-highlight-color: transparent;
+}
+
+a:focus-visible,
+button:focus-visible,
+.accordion-item:focus-visible {
+    outline: 3px solid var(--aqua);
+    outline-offset: 4px;
 }
 
 ::selection {
@@ -256,22 +263,22 @@ a {
     transition: opacity 0.25s ease, transform 0.25s ease;
 }
 
-.theme-toggle .fa-sun {
+.theme-toggle .ph-sun {
     color: var(--saffron);
     opacity: 0;
     transform: rotate(-45deg) scale(0.65);
 }
 
-.theme-toggle .fa-moon {
+.theme-toggle .ph-moon {
     color: var(--aqua);
 }
 
-[data-theme="light"] .theme-toggle .fa-sun {
+[data-theme="light"] .theme-toggle .ph-sun {
     opacity: 1;
     transform: none;
 }
 
-[data-theme="light"] .theme-toggle .fa-moon {
+[data-theme="light"] .theme-toggle .ph-moon {
     opacity: 0;
     transform: rotate(45deg) scale(0.65);
 }
@@ -324,6 +331,13 @@ a {
     display: grid;
 }
 
+@media (prefers-reduced-transparency: reduce) {
+    .nav-shell,
+    .mobile-panel {
+        backdrop-filter: none;
+    }
+}
+
 .page-shell {
     width: 100%;
     max-width: 100%;
@@ -331,14 +345,14 @@ a {
 }
 
 .hero {
-    min-height: 100svh;
+    min-height: 100dvh;
     width: min(1360px, 100%);
     margin: 0 auto;
     display: grid;
     grid-template-columns: minmax(0, 1.45fr) minmax(340px, 0.85fr);
     align-items: center;
     gap: clamp(30px, 5vw, 86px);
-    padding: clamp(130px, 14vw, 190px) clamp(20px, 5vw, 72px) clamp(80px, 9vw, 150px);
+    padding: clamp(104px, 8vw, 112px) clamp(20px, 5vw, 72px) clamp(72px, 8vw, 120px);
 }
 
 .hero-copy {
@@ -401,6 +415,14 @@ a {
 .video-card:hover,
 .accordion-item:hover {
     transform: translateY(-5px);
+}
+
+.button:active,
+.social-chip:active,
+.nav-cta:active,
+.theme-toggle:active,
+.menu-toggle:active {
+    transform: translateY(1px) scale(0.98);
 }
 
 .button-primary {
@@ -802,7 +824,7 @@ a {
     bottom: -35%;
     width: min(500px, 70vw);
     aspect-ratio: 1;
-    background: url("assets/images/logo.png") center / contain no-repeat;
+    background: url("/assets/images/logo.png") center / contain no-repeat;
     opacity: 0.08;
     transform: rotate(-12deg);
 }

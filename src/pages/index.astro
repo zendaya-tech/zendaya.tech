@@ -1,0 +1,33 @@
+---
+import BaseLayout from "../layouts/BaseLayout.astro";
+import Header from "../components/Header.astro";
+import Hero from "../components/Hero.astro";
+import ExpertiseMarquee from "../components/ExpertiseMarquee.astro";
+import Services from "../components/Services.astro";
+import Method from "../components/Method.astro";
+import Resources from "../components/Resources.astro";
+import Contact from "../components/Contact.astro";
+import Footer from "../components/Footer.astro";
+---
+
+<BaseLayout>
+  <div class="ambient" aria-hidden="true">
+    <span class="mesh mesh-one"></span>
+    <span class="mesh mesh-two"></span>
+    <span class="mesh mesh-three"></span>
+  </div>
+
+  <Header />
+
+  <main class="page-shell" id="accueil">
+    <Hero />
+    <ExpertiseMarquee />
+    <Services />
+    <Method />
+    <Resources />
+    <Contact />
+  </main>
+
+  <Footer />
+  <script src="../scripts/main.ts"></script>
+</BaseLayout>

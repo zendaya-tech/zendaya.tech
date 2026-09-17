@@ -1,0 +1,54 @@
+---
+const steps = [
+  {
+    label: "Carte",
+    title: "Cartographier",
+    description:
+      "Nous transformons les besoins, outils et contraintes en une feuille de route actionnable.",
+    image: "/assets/images/imagen-hero-violet.png",
+  },
+  {
+    label: "Proto",
+    title: "Prototyper",
+    description:
+      "Les flux critiques sont testés rapidement avec une interface tangible.",
+    image: "/assets/images/imagen-automation-violet.png",
+  },
+  {
+    label: "Système",
+    title: "Industrialiser",
+    description:
+      "Nous connectons les données, sécurisons les parcours et préparons la maintenance.",
+    image: "/assets/images/imagen-dev-violet.png",
+  },
+  {
+    label: "Mesure",
+    title: "Optimiser",
+    description: "Les usages réels guident les itérations suivantes.",
+    image: "/assets/images/imagen-growth-violet.png",
+  },
+];
+---
+
+<section class="method chapter" id="methode">
+  <div class="method-pin">
+    <h2 class="section-title scrub-text">Clarifier, prototyper, connecter, mesurer.</h2>
+    <p>
+      Chaque mission part d'un problème opérationnel concret. Le résultat doit être lisible pour l'équipe, utile pour le client et maintenable après la livraison.
+    </p>
+  </div>
+
+  <div class="accordion" aria-label="Méthode Zendaya Technology">
+    {steps.map((step, index) => (
+      <article
+        class:list={["accordion-item", { active: index === 0 }]}
+        style={`--panel-image: url('${step.image}')`}
+        tabindex="0"
+      >
+        <span>{step.label}</span>
+        <h3>{step.title}</h3>
+        <p>{step.description}</p>
+      </article>
+    ))}
+  </div>
+</section>

@@ -1,0 +1,85 @@
+---
+const services = [
+  {
+    className: "large",
+    imageClass: "card-media",
+    image: "/assets/images/imagen-ai-violet.png",
+    alt: "Illustration générée sur l'intelligence artificielle",
+    icon: "ph-brain",
+    title: "Intelligence artificielle appliquée",
+    description:
+      "Agents conversationnels, assistants internes et traitements automatiques pour réduire les tâches répétitives.",
+  },
+  {
+    className: "medium",
+    imageClass: "service-visual",
+    image: "/assets/images/imagen-creative-violet.png",
+    alt: "Illustration générée sur la création digitale",
+    icon: "ph-pen-nib",
+    title: "Création digitale",
+    description:
+      "Interfaces, identités et expériences qui donnent une présence claire à votre offre.",
+  },
+  {
+    className: "compact",
+    imageClass: "service-visual",
+    image: "/assets/images/imagen-automation-violet.png",
+    alt: "Illustration générée sur l'automatisation",
+    icon: "ph-flow-arrow",
+    title: "Automatisation",
+    description: "Connexion d'outils, API et workflows métier.",
+  },
+  {
+    className: "medium",
+    imageClass: "service-visual",
+    image: "/assets/images/imagen-dev-violet.png",
+    alt: "Illustration générée sur le développement",
+    icon: "ph-code",
+    title: "Développement",
+    description:
+      "Applications web rapides, robustes et prêtes pour l'évolution.",
+  },
+  {
+    className: "compact accent",
+    imageClass: "service-visual",
+    image: "/assets/images/imagen-growth-violet.png",
+    alt: "Illustration générée sur la croissance",
+    icon: "ph-chart-line-up",
+    title: "Croissance",
+    description: "Landing pages, analytics et parcours de conversion.",
+  },
+];
+---
+
+<section class="services chapter" id="services">
+  <div class="section-intro">
+    <h2 class="section-title">Une équipe compacte pour livrer des produits plus nets.</h2>
+    <p>
+      Stratégie, design, IA et développement travaillent ensemble pour éviter les frictions entre idée, prototype et mise en production.
+    </p>
+  </div>
+
+  <div class="bento-grid">
+    {services.map((service) => (
+      <article class:list={["service-card", service.className, "image-reveal"]}>
+        <div class={service.imageClass}>
+          <img
+            src={service.image}
+            alt={service.alt}
+            width="1024"
+            height="1024"
+            loading="lazy"
+            decoding="async"
+          />
+        </div>
+        <div class="service-copy">
+          {service.className !== "large" && (
+            <i class:list={["ph", service.icon]} aria-hidden="true"></i>
+          )}
+          <h3>{service.title}</h3>
+          <p>{service.description}</p>
+        </div>
+      </article>
+    ))}
+  </div>
+</section>

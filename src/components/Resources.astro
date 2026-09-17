@@ -1,0 +1,52 @@
+---
+const resources = [
+  {
+    href: "https://www.youtube.com/watch?v=1auRbtW3b3s",
+    image: "/assets/images/imagen-ai-violet.png",
+    title: "Qu'est-ce qu'un Agent IA ?",
+    description:
+      "Les bases pour distinguer automatisation simple, assistant IA et agent autonome.",
+  },
+  {
+    href: "https://www.youtube.com/watch?v=x8FCzkXSh2U",
+    image: "/assets/images/imagen-growth-violet.png",
+    title: "Connaître le marketing digital",
+    description:
+      "Les leviers essentiels pour structurer une présence en ligne plus cohérente.",
+  },
+  {
+    href: "https://www.youtube.com/watch?v=jniLNzLwEqg&t=30s",
+    image: "/assets/images/imagen-automation-violet.png",
+    title: "Qu'est-ce qu'un ERP ?",
+    description:
+      "Comprendre comment un système centralisé peut améliorer les opérations.",
+  },
+];
+---
+
+<section class="videos chapter" id="ressources">
+  <div class="section-intro">
+    <h2 class="section-title">Des ressources courtes pour comprendre les décisions digitales.</h2>
+  </div>
+
+  <div class="video-grid">
+    {resources.map((resource) => (
+      <article class="video-card image-reveal">
+        <a
+          class="video-link"
+          href={resource.href}
+          target="_blank"
+          rel="noopener noreferrer"
+          style={`--video-image: url('${resource.image}')`}
+          aria-label={`Regarder la vidéo ${resource.title}`}
+        >
+          <i class="ph-fill ph-play" aria-hidden="true"></i>
+        </a>
+        <div>
+          <h3>{resource.title}</h3>
+          <p>{resource.description}</p>
+        </div>
+      </article>
+    ))}
+  </div>
+</section>

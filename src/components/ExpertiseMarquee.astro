@@ -1,0 +1,18 @@
+---
+const expertise = [
+  "IA Générative",
+  "UX Strategy",
+  "ERP & CRM",
+  "Automation",
+  "Applications Web",
+  "Brand Systems",
+];
+---
+
+<section class="marquee-section" aria-label="Expertises Zendaya Technology">
+  <div class="marquee-track">
+    {[...expertise, ...expertise].map((item, index) => (
+      <span aria-hidden={index >= expertise.length ? "true" : undefined}>{item}</span>
+    ))}
+  </div>
+</section>
