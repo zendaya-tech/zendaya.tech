@@ -1,0 +1,15 @@
+.git
+.github
+.agents
+.claude
+.astro
+.vscode
+dist
+node_modules
+npm-debug.log*
+.DS_Store
+*.local
+.env
+.env.*
+deploy/.env.production
+

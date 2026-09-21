@@ -1,0 +1,27 @@
+services:
+  website:
+    image: ${WEBSITE_IMAGE}
+    container_name: zendaya-tech-website
+    restart: unless-stopped
+    networks:
+      - traefik
+    healthcheck:
+      test: ["CMD", "wget", "--quiet", "--spider", "http://127.0.0.1/healthz"]
+      interval: 30s
+      timeout: 5s
+      start_period: 10s
+      retries: 3
+    labels:
+      - traefik.enable=true
+      - traefik.docker.network=${TRAEFIK_NETWORK:-traefik}
+      - traefik.http.routers.zendaya-tech.rule=Host(`${FRONTEND_HOST:-zendaya.tech}`) || Host(`${FRONTEND_WWW_HOST:-www.zendaya.tech}`)
+      - traefik.http.routers.zendaya-tech.entrypoints=${TRAEFIK_ENTRYPOINT:-websecure}
+      - traefik.http.routers.zendaya-tech.tls=true
+      - traefik.http.routers.zendaya-tech.tls.certresolver=${TRAEFIK_CERTRESOLVER:-le}
+      - traefik.http.services.zendaya-tech.loadbalancer.server.port=80
+
+networks:
+  traefik:
+    external: true
+    name: ${TRAEFIK_NETWORK:-traefik}
+

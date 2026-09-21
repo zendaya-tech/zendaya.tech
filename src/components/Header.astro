@@ -1,44 +1,77 @@
-<header class="site-header">
-  <nav class="nav-shell" aria-label="Navigation principale">
-    <a class="brand" href="#accueil" aria-label="Zendaya Technology accueil">
-      <img src="/assets/images/logo.png" alt="" class="brand-mark" width="48" height="48" />
-      <span class="brand-copy">
-        <strong>Zendaya</strong>
-        <small>Technology</small>
+---
+import { contactHref, hasWhatsapp } from "../config";
+
+const CONTACT = contactHref(
+  "Bonjour, je souhaite parler d'un projet avec Zendaya Technology.",
+  "Parler d'un projet",
+);
+
+// Ancres absolues : le header sert aussi les pages projet, ou un simple
+// "#projets" ne pointerait sur rien.
+const navLink = [
+  "relative px-3 py-2 text-[0.9rem] font-[520] text-ink/65 transition-colors hover:text-ink",
+  "after:absolute after:inset-x-3 after:bottom-0 after:h-px after:origin-left after:scale-x-0 after:bg-accent",
+  "after:transition-transform after:duration-300 hover:after:scale-x-100",
+].join(" ");
+
+const subLink =
+  "block rounded-[6px] px-3 py-2 text-[0.88rem] font-[520] text-ink/70 transition-colors hover:bg-ink/5 hover:text-ink";
+---
+
+<header class="fixed inset-x-0 top-0 z-50">
+  <nav
+    class="flex min-h-[72px] w-full items-center justify-between gap-6 border-b border-[rgba(14,18,42,0.10)] bg-[rgba(250,251,254,0.82)] px-[clamp(18px,4vw,64px)] backdrop-blur-2xl backdrop-saturate-150"
+    aria-label="Navigation principale">
+    <a
+      class="flex shrink-0 items-center gap-3 motion-safe:entering:animate-en-lift-short motion-safe:entering:[animation-delay:120ms]"
+      href="/#accueil"
+      aria-label="Zendaya Technology, accueil">
+      <img
+        src="/assets/images/logo.png"
+        alt=""
+        width="48"
+        height="48"
+        class="size-[40px] object-contain drop-shadow-[0_10px_24px_rgba(109,63,245,0.22)]"
+      />
+      {/* flux normal plutot que flex : l'espace entre les deux mots reste un vrai
+          espace, donc le nom se copie et se lit correctement */}
+      <span class="text-[1.02rem] leading-none whitespace-nowrap">
+        <strong class="font-[700] [font-variation-settings:'wght'_700]">Zendaya</strong>&nbsp;<span
+          class="font-[520] text-accent [font-variation-settings:'wght'_520]">Technology</span
+        >
       </span>
     </a>
 
-    <div class="nav-center">
-      <a href="#services">Services</a>
-      <a href="#methode">Méthode</a>
-      <a href="#ressources">Ressources</a>
-      <a href="#contact">Contact</a>
+    <div
+      class="hidden items-center gap-4 motion-safe:entering:animate-en-lift-short motion-safe:entering:[animation-delay:260ms] md:flex">
+      <a class={navLink} href="/#expertises">Expertises</a>
+
+      {/* sous-menu en CSS pur : focus-within le garde accessible au clavier */}
+      <div class="group relative">
+        <a class={`${navLink} inline-flex items-center gap-1.5`} href="/#projets">
+          Projets
+          <svg
+            class="w-[9px] fill-none stroke-current transition-transform duration-300 [stroke-linecap:round] [stroke-linejoin:round] [stroke-width:1.8] group-focus-within:rotate-180 group-hover:rotate-180"
+            viewBox="0 0 10 6"
+            aria-hidden="true">
+            <path d="M1 1.2 L5 4.8 L9 1.2"></path>
+          </svg>
+        </a>
+
+        <div
+          class="invisible absolute top-full left-0 min-w-[190px] translate-y-1 rounded-[8px] border border-[rgba(14,18,42,0.12)] bg-[rgba(252,253,255,0.97)] p-1.5 opacity-0 shadow-[0_18px_44px_rgba(16,22,52,0.14)] backdrop-blur-xl transition-[opacity,translate,visibility] duration-200 group-focus-within:visible group-focus-within:translate-y-0 group-focus-within:opacity-100 group-hover:visible group-hover:translate-y-0 group-hover:opacity-100">
+          <a class={subLink} href="/projets/ujamora">Ujamora</a>
+        </div>
+      </div>
+
+      <a class={navLink} href="/#contact">Contact</a>
     </div>
 
-    <div class="nav-actions">
-      <a href="mailto:contact@zendaya.tech" class="nav-cta">Démarrer</a>
-      <button class="theme-toggle" id="themeToggle" type="button" aria-label="Activer le thème clair">
-        <i class="ph ph-sun" aria-hidden="true"></i>
-        <i class="ph-fill ph-moon" aria-hidden="true"></i>
-      </button>
-      <button
-        class="menu-toggle"
-        id="menuToggle"
-        type="button"
-        aria-label="Ouvrir le menu"
-        aria-controls="mobilePanel"
-        aria-expanded="false"
-      >
-        <span></span>
-        <span></span>
-      </button>
-    </div>
+    <a
+      href={CONTACT}
+      {...hasWhatsapp ? { target: "_blank", rel: "noopener noreferrer" } : {}}
+      class="inline-flex min-h-[44px] shrink-0 items-center rounded-full border border-transparent bg-ink px-5 text-[0.92rem] font-[650] text-[#f7f9fc] transition-[transform,background-color] duration-300 hover:-translate-y-0.5 hover:bg-[#251c4a] active:translate-y-px motion-safe:entering:animate-en-lift-short motion-safe:entering:[animation-delay:400ms]">
+      Démarrer
+    </a>
   </nav>
-
-  <div class="mobile-panel" id="mobilePanel" aria-hidden="true">
-    <a href="#services">Services</a>
-    <a href="#methode">Méthode</a>
-    <a href="#ressources">Ressources</a>
-    <a href="#contact">Contact</a>
-  </div>
 </header>

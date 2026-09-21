@@ -1,0 +1,420 @@
+---
+import BaseLayout from "../../layouts/BaseLayout.astro";
+import Header from "../../components/Header.astro";
+import Footer from "../../components/Footer.astro";
+import ContactFab from "../../components/ContactFab.astro";
+
+const SITE = "https://ujamora.zendaya.tech";
+const ACCENT = "#0d7263";
+
+const positions = [
+  {
+    kind: "Le disque",
+    name: "Drive, Dropbox",
+    text: "Tout est privé par défaut, rangé dans des dossiers, partagé par un lien. Personne ne peut trouver vos fichiers tout seul. C'est fait pour conserver.",
+    highlight: false,
+  },
+  {
+    kind: "L'entre-deux",
+    name: "Ujamora",
+    text: "Des espaces qui portent un nom, accueillent des membres et ont une page que l'on peut trouver. Tous les formats se lisent directement. C'est fait pour partager avec un groupe.",
+    highlight: true,
+  },
+  {
+    kind: "La plateforme",
+    name: "YouTube, Instagram",
+    text: "Une audience énorme, mais un seul format autorisé, un algorithme qui décide qui vous voit, et rien qui vous appartienne vraiment. C'est fait pour la masse.",
+    highlight: false,
+  },
+];
+
+const principles = [
+  {
+    n: "01",
+    title: "Vos fichiers se trouvent tout seuls",
+    text: "Une page pour explorer, des catégories — école, créateur, entreprise, communauté, association — et des canaux publics classés. On cherche, on tombe dessus, on demande à rejoindre. Plus besoin d'un lien envoyé une seule fois et aussitôt perdu.",
+  },
+  {
+    n: "02",
+    title: "Tout se lit sur place, sans rien télécharger",
+    text: "Vidéos, musique, PDF, images, textes : tout s'ouvre directement dans la page. Rien à installer, aucune copie du même fichier sur cinq appareils. Un canal se consulte comme un site web, pas comme un disque dur.",
+  },
+  {
+    n: "03",
+    title: "Vous décidez qui peut faire quoi",
+    text: "Quatre rôles — propriétaire, administrateur, éditeur, membre — et des autorisations distinctes pour télécharger, commenter et ajouter des fichiers. Un canal peut être ouvert à la lecture et fermé à l'écriture. Ce n'est pas un simple bouton ouvert ou fermé.",
+  },
+];
+
+const visibility = [
+  {
+    name: "Public",
+    text: "Tout le monde voit le canal et son contenu. Parfait pour une bibliothèque de ressources ouverte à tous.",
+  },
+  {
+    name: "Protégé",
+    text: "Tout le monde voit le canal — son nom, sa description, son image — mais seuls les membres ouvrent les fichiers. Une vitrine : on voit ce qui existe, on demande à entrer.",
+  },
+  {
+    name: "Privé",
+    text: "Invisible pour qui n'en fait pas partie. Le canal n'apparaît nulle part et ne se devine pas.",
+  },
+];
+
+const audiences = [
+  {
+    title: "Écoles et formateurs",
+    text: "Un canal par matière ou par promotion. Les cours, les corrigés et les vidéos restent au même endroit d'une année sur l'autre, et les étudiants les consultent sans rien installer.",
+  },
+  {
+    title: "Créateurs",
+    text: "Sons, modèles, vidéos brutes, PDF. Une vitrine publique, un contenu réservé aux membres, et des fichiers qui restent chez vous plutôt que sur la plateforme de quelqu'un d'autre.",
+  },
+  {
+    title: "Communautés et associations",
+    text: "Une base de ressources que l'on rejoint, au lieu de la redemander à chaque fois. Les commentaires se font sous les fichiers, pas dans un fil de discussion qui les enterre.",
+  },
+  {
+    title: "Entreprises",
+    text: "Une documentation consultable par tous, avec des rôles clairs : qui dépose, qui télécharge, et qui peut seulement lire.",
+  },
+];
+
+const built = [
+  {
+    title: "Créer un canal",
+    text: "Une adresse unique, une image, une description et une catégorie. Trois niveaux de visibilité, un badge de certification et un espace de stockage réglable pour chaque canal.",
+  },
+  {
+    title: "Gérer les membres",
+    text: "Quatre rôles, des demandes d'adhésion à accepter ou refuser, et des autorisations séparées pour télécharger, commenter et ajouter. Notifications par canal, mode silencieux, épinglage.",
+  },
+  {
+    title: "Déposer des fichiers",
+    text: "On glisse-dépose, et l'organisation de vos dossiers est conservée telle quelle. Barre de progression, étiquettes, recherche et partage par lien direct.",
+  },
+  {
+    title: "Consulter",
+    text: "Des lecteurs intégrés pour la vidéo, la musique, le PDF, les images et le texte — avec aperçu des pages, zoom et plein écran.",
+  },
+  {
+    title: "Échanger",
+    text: "Des commentaires sous chaque fichier, des « j'aime », des fichiers mis de côté, et un espace personnel qui regroupe vos envois et vos favoris.",
+  },
+  {
+    title: "Votre compte",
+    text: "Inscription, connexion en deux étapes pour plus de sécurité, réinitialisation du mot de passe, et suppression du compte avec transfert de vos canaux à quelqu'un d'autre.",
+  },
+  {
+    title: "Modération",
+    text: "Un tableau de bord réservé à l'équipe : traitement des signalements, gestion des comptes et de l'espace disponible, repérage automatique des fichiers déposés en double.",
+  },
+  {
+    title: "Sept langues",
+    text: "Français, anglais, espagnol, allemand, italien, russe et arabe — y compris les langues qui s'écrivent de droite à gauche. Au choix en thème clair ou sombre.",
+  },
+];
+
+const stack = [
+  "React et TypeScript",
+  "Django REST",
+  "PostgreSQL",
+  "Redis",
+  "Connexion chiffrée",
+  "Vérification en deux étapes",
+  "Hébergement conteneurisé",
+];
+
+const sectionTitle =
+  "m-0 text-[clamp(1.9rem,4vw,3.1rem)] leading-[1.02] font-[740] tracking-[-0.04em] text-balance";
+const eyebrow = "m-0 text-[0.8rem] font-[620] tracking-[0.16em] uppercase";
+const card = "rounded-[10px] border border-[rgba(14,18,42,0.12)] bg-[#fbfcfe]";
+---
+
+<BaseLayout
+  title="Ujamora — Le canal remplace le dossier | Zendaya Technology"
+  description="Ujamora remplace le dossier par le canal : un espace de fichiers qui porte un nom public, accueille des membres et applique ses propres règles.">
+  <Header />
+
+  <main style={`--accent-projet:${ACCENT}`}>
+    {/* ------------------------------------------------ ouverture */}
+    <section class="px-[clamp(20px,5vw,78px)] pt-[clamp(128px,15vh,190px)] pb-[clamp(56px,7vw,96px)]">
+      <div class="mx-auto grid w-full max-w-[1180px] gap-[clamp(26px,3vw,40px)]">
+        <nav class="flex items-center gap-2 text-[0.85rem] text-sub" aria-label="Fil d'ariane">
+          <a class="transition-colors hover:text-ink" href="/#projets">Projets</a>
+          <span aria-hidden="true">/</span>
+          <span class="text-ink">Ujamora</span>
+        </nav>
+
+        <p class={eyebrow} style="color:var(--accent-projet)">
+          Partage de fichiers · Communautés
+        </p>
+
+        <h1
+          class="m-0 max-w-[20ch] text-[clamp(2.7rem,7vw,5.6rem)] leading-[0.94] font-[760] tracking-[-0.05em] text-balance">
+          Ujamora remplace le dossier par le canal.
+        </h1>
+
+        <p class="m-0 max-w-[62ch] text-[clamp(1.08rem,1.7vw,1.4rem)] leading-[1.45] text-sub text-balance">
+          Un canal, c'est un espace de fichiers qui porte un nom public, que des gens rejoignent,
+          et dont vous fixez les règles. On y dépose des vidéos, des PDF, de la musique — et
+          chacun les consulte directement dans la page, sans rien télécharger.
+        </p>
+
+        <div class="flex flex-wrap items-center gap-3">
+          <a
+            href={SITE}
+            target="_blank"
+            rel="noopener noreferrer"
+            class="inline-flex min-h-[52px] items-center gap-2.5 rounded-full px-6 text-[0.98rem] font-[650] text-white transition-[transform,filter] duration-300 hover:-translate-y-0.5 hover:brightness-110 active:translate-y-px"
+            style="background:var(--accent-projet)">
+            Voir Ujamora en ligne
+            <svg
+              class="w-[14px] fill-none stroke-current [stroke-linecap:round] [stroke-linejoin:round] [stroke-width:1.8]"
+              viewBox="0 0 14 14"
+              aria-hidden="true">
+              <path d="M4.2 9.8 L9.8 4.2 M5 4.2 H9.8 V9"></path>
+            </svg>
+          </a>
+
+          <a
+            href="/#contact"
+            class="inline-flex min-h-[52px] items-center rounded-full border border-[rgba(14,18,42,0.2)] px-6 text-[0.98rem] font-[620] transition-[transform,background-color] duration-300 hover:-translate-y-0.5 hover:bg-ink/5 active:translate-y-px">
+            Un projet similaire&nbsp;?
+          </a>
+        </div>
+      </div>
+    </section>
+
+    {/* ------------------------------------------------ le constat */}
+    <section class="bg-[#f0f2f9] px-[clamp(20px,5vw,78px)] py-[clamp(64px,8vw,120px)]">
+      <div class="mx-auto grid w-full max-w-[1180px] gap-[clamp(28px,3.4vw,46px)]">
+        <p class={eyebrow} style="color:var(--accent-projet)">Le constat</p>
+        <h2 class={`${sectionTitle} max-w-[22ch]`}>
+          Très pratique pour ranger. Presque inutile pour partager.
+        </h2>
+        <div class="grid gap-5 text-[clamp(1rem,1.3vw,1.14rem)] leading-[1.6] text-sub md:grid-cols-2 md:gap-x-[clamp(30px,4vw,70px)]">
+          <p class="m-0">
+            Les services comme Drive ou Dropbox ont été pensés pour une seule chose : ranger. Un
+            fichier y est privé, posé au fond d'une suite de dossiers, et se partage par un lien
+            qu'on envoie une fois — puis que tout le monde finit par perdre.
+          </p>
+          <p class="m-0">
+            Résultat : dès qu'il faut vraiment atteindre des gens, chacun sort de son cloud. Le
+            professeur renvoie ses cours par messagerie chaque année, aux mêmes questions.
+            L'association reconstruit le même dossier partagé et passe l'année à accepter des
+            demandes d'accès. Entre le disque privé et la grande plateforme publique, il n'y a
+            presque rien. C'est là qu'Ujamora se place.
+          </p>
+        </div>
+      </div>
+    </section>
+
+    {/* ------------------------------------------------ positionnement */}
+    <section class="px-[clamp(20px,5vw,78px)] py-[clamp(64px,8vw,120px)]">
+      <div class="mx-auto grid w-full max-w-[1180px] gap-[clamp(28px,3.4vw,46px)]">
+        <div class="grid gap-4">
+          <p class={eyebrow} style="color:var(--accent-projet)">Positionnement</p>
+          <h2 class={`${sectionTitle} max-w-[18ch]`}>Ni un disque, ni un réseau social.</h2>
+        </div>
+
+        <ul class="m-0 grid list-none gap-4 p-0 md:grid-cols-3">
+          {
+            positions.map((item) => (
+              <li
+                class={`grid content-start gap-3 rounded-[10px] border p-[clamp(20px,2.2vw,30px)] ${
+                  item.highlight
+                    ? "border-[color-mix(in_srgb,var(--accent-projet)_45%,transparent)] bg-[color-mix(in_srgb,var(--accent-projet)_7%,#fbfcfe)]"
+                    : "border-[rgba(14,18,42,0.12)] bg-[#fbfcfe]"
+                }`}>
+                <p
+                  class="m-0 text-[0.76rem] font-[680] tracking-[0.14em] uppercase"
+                  style={item.highlight ? "color:var(--accent-projet)" : "color:#8b93a8"}>
+                  {item.kind}
+                </p>
+                <h3 class="m-0 text-[clamp(1.2rem,1.7vw,1.5rem)] leading-[1.15] font-[680] tracking-[-0.025em]">
+                  {item.name}
+                </h3>
+                <p class="m-0 text-[0.97rem] leading-[1.5] text-sub">{item.text}</p>
+              </li>
+            ))
+          }
+        </ul>
+
+        <p class="m-0 max-w-[58ch] text-[clamp(1rem,1.3vw,1.14rem)] leading-[1.6] text-sub">
+          Un dossier ne sait rien dire de lui-même : pas de nom public, pas de description, pas de
+          membres, pas de règles — juste un chemin et une liste d'adresses autorisées. Un canal
+          Ujamora, lui, existe vraiment : il a une adresse du type <strong
+            class="font-[640] text-ink">@physique-terminale</strong
+          >, une description, une catégorie, une image, des membres avec des rôles, et une page que
+          l'on peut découvrir sans que personne ne vous ait envoyé de lien. Déposer un fichier dans
+          un canal, ce n'est plus le ranger : c'est le publier quelque part.
+        </p>
+      </div>
+    </section>
+
+    {/* ------------------------------------------------ trois principes */}
+    <section class="bg-[#f0f2f9] px-[clamp(20px,5vw,78px)] py-[clamp(64px,8vw,120px)]">
+      <div class="mx-auto grid w-full max-w-[1180px] gap-[clamp(28px,3.4vw,46px)]">
+        <div class="grid gap-4">
+          <p class={eyebrow} style="color:var(--accent-projet)">Trois principes</p>
+          <h2 class={`${sectionTitle} max-w-[16ch]`}>Ce qui change concrètement.</h2>
+        </div>
+
+        <ol class="m-0 grid list-none gap-4 p-0 md:grid-cols-3">
+          {
+            principles.map((item) => (
+              <li class={`grid content-start gap-3 p-[clamp(20px,2.2vw,30px)] ${card}`}>
+                <span class="text-[0.8rem] font-[700] tracking-[0.14em]" style="color:var(--accent-projet)">
+                  {item.n}
+                </span>
+                <h3 class="m-0 text-[clamp(1.12rem,1.5vw,1.36rem)] leading-[1.2] font-[660] tracking-[-0.025em] text-balance">
+                  {item.title}
+                </h3>
+                <p class="m-0 text-[0.97rem] leading-[1.5] text-sub">{item.text}</p>
+              </li>
+            ))
+          }
+        </ol>
+      </div>
+    </section>
+
+    {/* ------------------------------------------------ visibilité */}
+    <section class="px-[clamp(20px,5vw,78px)] py-[clamp(64px,8vw,120px)]">
+      <div class="mx-auto grid w-full max-w-[1180px] gap-[clamp(28px,3.4vw,46px)]">
+        <div class="grid gap-4">
+          <p class={eyebrow} style="color:var(--accent-projet)">Le réglage qui manque ailleurs</p>
+          <h2 class={`${sectionTitle} max-w-[18ch]`}>Public, protégé, privé.</h2>
+          <p class="m-0 max-w-[56ch] text-[clamp(1rem,1.3vw,1.14rem)] leading-[1.6] text-sub">
+            Le mode protégé est celui qu'aucun service de stockage ne propose vraiment : on voit
+            le canal, mais il faut en être membre pour ouvrir ce qu'il contient.
+          </p>
+        </div>
+
+        <ul class="m-0 grid list-none gap-4 p-0 md:grid-cols-3">
+          {
+            visibility.map((item) => (
+              <li class={`grid content-start gap-3 p-[clamp(20px,2.2vw,30px)] ${card}`}>
+                <h3 class="m-0 text-[clamp(1.12rem,1.5vw,1.36rem)] leading-[1.2] font-[680] tracking-[-0.025em]">
+                  {item.name}
+                </h3>
+                <p class="m-0 text-[0.97rem] leading-[1.5] text-sub">{item.text}</p>
+              </li>
+            ))
+          }
+        </ul>
+      </div>
+    </section>
+
+    {/* ------------------------------------------------ à qui ça s'adresse */}
+    <section class="bg-[#f0f2f9] px-[clamp(20px,5vw,78px)] py-[clamp(64px,8vw,120px)]">
+      <div class="mx-auto grid w-full max-w-[1180px] gap-[clamp(28px,3.4vw,46px)]">
+        <div class="grid gap-4">
+          <p class={eyebrow} style="color:var(--accent-projet)">À qui ça s'adresse</p>
+          <h2 class={`${sectionTitle} max-w-[24ch]`}>
+            Ceux qui produisent beaucoup de fichiers pour un groupe précis.
+          </h2>
+        </div>
+
+        <ul class="m-0 grid list-none gap-4 p-0 sm:grid-cols-2 xl:grid-cols-4">
+          {
+            audiences.map((item) => (
+              <li class={`grid content-start gap-3 p-[clamp(20px,2.2vw,30px)] ${card}`}>
+                <h3 class="m-0 text-[clamp(1.08rem,1.4vw,1.28rem)] leading-[1.2] font-[660] tracking-[-0.025em] text-balance">
+                  {item.title}
+                </h3>
+                <p class="m-0 text-[0.95rem] leading-[1.5] text-sub">{item.text}</p>
+              </li>
+            ))
+          }
+        </ul>
+      </div>
+    </section>
+
+    {/* ------------------------------------------------ déjà construit */}
+    <section class="px-[clamp(20px,5vw,78px)] py-[clamp(64px,8vw,120px)]">
+      <div class="mx-auto grid w-full max-w-[1180px] gap-[clamp(28px,3.4vw,46px)]">
+        <div class="grid gap-4">
+          <p class={eyebrow} style="color:var(--accent-projet)">Ce qui est déjà construit</p>
+          <h2 class={`${sectionTitle} max-w-[22ch]`}>
+            Ce n'est pas une maquette : tout fonctionne déjà.
+          </h2>
+          <p class="m-0 max-w-[56ch] text-[clamp(1rem,1.3vw,1.14rem)] leading-[1.6] text-sub">
+            Ujamora est en ligne et utilisable aujourd'hui. Voici ce que vous y trouvez.
+          </p>
+        </div>
+
+        <ul class="m-0 grid list-none gap-x-[clamp(24px,3vw,56px)] gap-y-[clamp(22px,2.4vw,34px)] p-0 sm:grid-cols-2 xl:grid-cols-4">
+          {
+            built.map((item) => (
+              <li class="grid content-start gap-2.5 border-t border-[rgba(14,18,42,0.14)] pt-5">
+                <h3 class="m-0 text-[clamp(1.02rem,1.3vw,1.18rem)] leading-[1.2] font-[660] tracking-[-0.02em]">
+                  {item.title}
+                </h3>
+                <p class="m-0 text-[0.93rem] leading-[1.5] text-sub">{item.text}</p>
+              </li>
+            ))
+          }
+        </ul>
+
+        <div class="grid gap-4 border-t border-[rgba(14,18,42,0.14)] pt-[clamp(24px,2.6vw,38px)]">
+          <h3 class="m-0 text-[clamp(1.02rem,1.3vw,1.18rem)] font-[660] tracking-[-0.02em]">
+            Pour les curieux : la technique
+          </h3>
+          <p class="m-0 max-w-[58ch] text-[0.97rem] leading-[1.55] text-sub">
+            Ujamora est développé et hébergé par nos soins, avec une connexion chiffrée et une
+            vérification en deux étapes à l'ouverture de session. Si le détail vous intéresse,
+            voici les briques utilisées.
+          </p>
+          <ul class="m-0 flex list-none flex-wrap gap-2 p-0">
+            {
+              stack.map((item) => (
+                <li class="rounded-full border border-[rgba(14,18,42,0.14)] px-4 py-2 text-[0.88rem] font-[560] text-sub">
+                  {item}
+                </li>
+              ))
+            }
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    {/* ------------------------------------------------ en une phrase */}
+    <section
+      class="relative isolate overflow-hidden px-[clamp(20px,5vw,78px)] py-[clamp(72px,9vw,140px)] text-white"
+      style="background:var(--accent-projet)">
+      <div
+        class="pointer-events-none absolute inset-0 -z-10 bg-[radial-gradient(ellipse_60%_70%_at_50%_0%,rgba(255,255,255,0.18),transparent_70%)]"
+        aria-hidden="true">
+      </div>
+
+      <div class="mx-auto grid w-full max-w-[900px] justify-items-center gap-[clamp(24px,3vw,38px)] text-center">
+        <p class="m-0 text-[0.8rem] font-[620] tracking-[0.16em] text-white/70 uppercase">En une phrase</p>
+        <p
+          class="m-0 max-w-[26ch] text-[clamp(1.7rem,4.2vw,3.2rem)] leading-[1.1] font-[700] tracking-[-0.035em] text-balance">
+          Le cloud garde vos fichiers. Ujamora leur donne une adresse, un public et des règles —
+          sans les confier à une plateforme qui n'est pas la vôtre.
+        </p>
+        <div class="flex flex-wrap justify-center gap-3">
+          <a
+            href={SITE}
+            target="_blank"
+            rel="noopener noreferrer"
+            class="inline-flex min-h-[52px] items-center gap-2.5 rounded-full bg-white px-6 text-[0.98rem] font-[650] transition-transform duration-300 hover:-translate-y-0.5 active:translate-y-px"
+            style="color:var(--accent-projet)">
+            Ouvrir Ujamora
+          </a>
+          <a
+            href="/#projets"
+            class="inline-flex min-h-[52px] items-center rounded-full border border-white/35 px-6 text-[0.98rem] font-[620] transition-[transform,background-color] duration-300 hover:-translate-y-0.5 hover:bg-white/10 active:translate-y-px">
+            Les autres projets
+          </a>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <Footer />
+  <ContactFab />
+  <script src="../../scripts/main.ts"></script>
+</BaseLayout>

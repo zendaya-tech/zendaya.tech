@@ -1,13 +1,82 @@
-<footer class="footer">
-  <div class="footer-grid">
-    <a class="brand" href="#accueil" aria-label="Retour à l'accueil">
-      <img src="/assets/images/logo.png" alt="" class="brand-mark" width="48" height="48" />
-      <span class="brand-copy">
-        <strong>Zendaya</strong>
-        <small>Technology</small>
-      </span>
-    </a>
-    <p>Innovation digitale, IA, automatisation et développement d'applications.</p>
-    <p class="copyright">© {new Date().getFullYear()} Zendaya Technology. Tous droits réservés.</p>
+---
+import { EMAIL, SOCIALS, contactHref, hasWhatsapp } from "../config";
+
+const year = new Date().getFullYear();
+
+const nav = [
+  { label: "Expertises", href: "/#expertises" },
+  { label: "Projets", href: "/#projets" },
+  { label: "Ujamora", href: "/projets/ujamora" },
+  { label: "Questions", href: "/#faq" },
+  { label: "Contact", href: "/#contact" },
+];
+
+const whatsapp = contactHref("Bonjour, je viens du site Zendaya Technology.");
+const linkClass = "text-sub transition-colors duration-200 hover:text-ink";
+---
+
+<footer class="border-t border-[rgba(14,18,42,0.12)] bg-bg-deep px-[clamp(20px,5vw,78px)] py-[clamp(48px,6vw,80px)]">
+  <div class="mx-auto grid w-full max-w-[1180px] gap-[clamp(36px,4.5vw,60px)]">
+    <div class="grid gap-[clamp(30px,4vw,56px)] md:grid-cols-[minmax(0,1.3fr)_repeat(2,minmax(0,1fr))]">
+      <div class="grid content-start gap-4">
+        <a class="flex w-fit items-center gap-3" href="/#accueil" aria-label="Zendaya Technology, accueil">
+          <img
+            src="/assets/images/logo.png"
+            alt=""
+            width="48"
+            height="48"
+            class="size-[38px] object-contain"
+          />
+          <span class="grid leading-none">
+            <strong class="text-[0.98rem] font-[700]">Zendaya</strong>
+            <small class="mt-1 text-[0.66rem] font-[700] tracking-[0.06em] text-accent uppercase">
+              Technology
+            </small>
+          </span>
+        </a>
+        <p class="m-0 max-w-[34ch] text-[0.95rem] leading-[1.5] text-sub">
+          Sites, applications, automatisations et IA utile pour les équipes qui veulent
+          avancer vite et proprement.
+        </p>
+      </div>
+
+      <nav class="grid content-start gap-3" aria-label="Navigation de pied de page">
+        <h2 class="m-0 text-[0.78rem] font-[650] tracking-[0.14em] text-ink/55 uppercase">Le site</h2>
+        {nav.map((item) => <a class={`${linkClass} text-[0.95rem]`} href={item.href}>{item.label}</a>)}
+      </nav>
+
+      <div class="grid content-start gap-3">
+        <h2 class="m-0 text-[0.78rem] font-[650] tracking-[0.14em] text-ink/55 uppercase">Contact</h2>
+        <a class={`${linkClass} text-[0.95rem]`} href={`mailto:${EMAIL}`}>{EMAIL}</a>
+        {
+          hasWhatsapp && (
+            <a
+              class={`${linkClass} text-[0.95rem]`}
+              href={whatsapp}
+              target="_blank"
+              rel="noopener noreferrer">
+              WhatsApp
+            </a>
+          )
+        }
+        {
+          SOCIALS.map((social) => (
+            <a
+              class={`${linkClass} text-[0.95rem]`}
+              href={social.href}
+              target="_blank"
+              rel="noopener noreferrer">
+              {social.label}
+            </a>
+          ))
+        }
+      </div>
+    </div>
+
+    <div
+      class="flex flex-wrap items-center justify-between gap-3 border-t border-[rgba(14,18,42,0.1)] pt-6 text-[0.86rem] text-sub">
+      <p class="m-0">© {year} Zendaya Technology. Tous droits réservés.</p>
+      <a class="m-0 transition-colors hover:text-ink" href="/#accueil">Retour en haut</a>
+    </div>
   </div>
 </footer>

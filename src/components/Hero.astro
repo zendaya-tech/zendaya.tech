@@ -1,35 +1,234 @@
-<section class="hero">
-  <div class="hero-copy">
-    <p class="eyebrow">IA utile, design précis, exécution rapide</p>
-    <h1 class="hero-title">Des outils fluides pour votre activité.</h1>
-    <p class="hero-text">
-      Zendaya Technology conçoit des interfaces, agents IA et automatisations qui transforment les opérations quotidiennes en expériences simples, mesurables et élégantes.
-    </p>
-    <div class="hero-actions">
-      <a href="mailto:contact@zendaya.tech" class="button button-primary">
-        <span>Parler du projet</span>
-        <i class="ph ph-arrow-right" aria-hidden="true"></i>
-      </a>
-      <a
-        href="/assets/documents/Zendaya-Technology.pdf"
-        class="button button-secondary"
-        download="zendaya-technology.pdf"
-      >
-        <span>Télécharger le profil</span>
-        <i class="ph ph-download-simple" aria-hidden="true"></i>
-      </a>
-    </div>
+---
+const VIDEO =
+  "https://d8j0ntlcm91z4.cloudfront.net/user_38xzZboKViGWJOttwIXH07lWA1P/hf_20260912_104303_0c6d60b2-9353-408e-9449-585108a22fb5.mp4";
+const POSTER =
+  "https://d2ol7oe51mr4n9.cloudfront.net/user_38xzZboKViGWJOttwIXH07lWA1P/130837c4-0244-4f37-9c61-8d801d93fd29.jpg";
+const CONTACT = "mailto:contact@zendaya.tech";
+
+// Les chaines sont assemblees ici pour que le template reste lisible :
+// une ligne par canvas (base 430x860, phone, paysage, tablette, artboard).
+const cx = (...parts: string[]) => parts.join(" ");
+
+const wght = (value: number) => `font-[${value}] [font-variation-settings:'wght'_${value}]`;
+
+const section = cx(
+  "hero relative isolate flex min-h-dvh w-full items-center justify-center overflow-hidden text-center text-ink",
+  "px-[clamp(20px,5vw,60px)] pt-[clamp(104px,13vh,168px)] pb-[clamp(132px,19vh,220px)]",
+);
+
+const title = cx(
+  "m-0 max-w-[15ch] text-[length:calc(var(--c)*33)] leading-[1.12]",
+  "phone:max-w-none phone:text-[length:calc(var(--c)*32)] phone:leading-[1.2] phone:tracking-[-0.002em] phone:text-balance",
+  "phoneland:max-w-[26ch] phoneland:text-[length:calc(var(--c)*31)]",
+  "tablet:max-w-none tablet:text-[length:calc(var(--c)*46)] tablet:leading-[1.15]",
+  "board:text-[length:calc(var(--u)*46.8)] board:leading-[1.068]",
+);
+
+const titleLine = cx("block text-ink", wght(424));
+
+const sub = cx(
+  "mt-[calc(var(--c)*20)] max-w-[26ch] text-[length:calc(var(--c)*17)] leading-[1.32] text-sub",
+  "phone:mt-[calc(var(--c)*22)] phone:max-w-none phone:text-[length:calc(var(--c)*16)] phone:leading-[1.45] phone:text-balance",
+  "phoneland:max-w-[44ch] phoneland:text-[length:calc(var(--c)*16)]",
+  "tablet:mt-[calc(var(--c)*26)] tablet:max-w-none tablet:text-[length:calc(var(--c)*21)] tablet:leading-[1.34]",
+  "board:mt-[calc(var(--u)*28)] board:leading-[1.2]",
+);
+
+const subLine = cx("block phoneland:inline text-sub", wght(446));
+
+const ctaRow = cx(
+  "mt-[calc(var(--c)*24)] flex items-center justify-center",
+  "phone:mt-[calc(var(--c)*26)] tablet:mt-[calc(var(--c)*30)] board:mt-[calc(var(--u)*62)]",
+);
+
+const cta = cx(
+  "cta relative inline-flex items-center justify-center rounded-full transition-transform duration-300 hover:-translate-y-[3px]",
+  "gap-[calc(var(--c)*12)] px-[calc(var(--c)*26)] py-[calc(var(--c)*16)] text-[length:calc(var(--c)*18)]",
+  "phone:min-h-11 phone:gap-[calc(var(--c)*12)] phone:px-[calc(var(--c)*28)] phone:py-[calc(var(--c)*15)] phone:text-[length:calc(var(--c)*16.5)]",
+  "phoneland:px-[calc(var(--c)*24)] phoneland:py-[calc(var(--c)*12)] phoneland:text-[length:calc(var(--c)*15.5)]",
+  "tablet:gap-[calc(var(--c)*14)] tablet:px-[calc(var(--c)*34)] tablet:py-[calc(var(--c)*18)] tablet:text-[length:calc(var(--c)*21)]",
+  "board:h-[calc(var(--u)*46.6)] board:min-w-[calc(var(--u)*279.6)] board:gap-[calc(var(--u)*14)] board:px-[calc(var(--u)*28)] board:py-0",
+);
+
+const arrow = "fill-none stroke-ink [stroke-width:1.6] [stroke-linecap:square] [stroke-linejoin:miter]";
+
+const feats = cx(
+  "m-0 mt-[calc(var(--c)*22)] grid w-full max-w-[calc(var(--c)*400)] grid-cols-2 gap-x-[calc(var(--c)*13)] gap-y-[calc(var(--c)*15)] p-0",
+  "phone:mt-[calc(var(--c)*26)] phone:w-auto phone:max-w-none phone:grid-cols-[repeat(2,max-content)] phone:justify-center phone:gap-[calc(var(--c)*16)]",
+  "max-[359px]:grid-cols-[max-content]",
+  "phoneland:mt-[calc(var(--c)*8)] phoneland:grid-cols-[repeat(4,max-content)] phoneland:gap-[calc(var(--c)*24)]",
+  "tablet:mt-[calc(var(--c)*26)] tablet:max-w-none tablet:grid-cols-[repeat(2,max-content)] tablet:justify-center tablet:gap-x-[calc(var(--c)*54)] tablet:gap-y-[calc(var(--c)*22)]",
+  "tabletland:grid-cols-[repeat(4,max-content)] tabletland:gap-[calc(var(--c)*40)]",
+  "board:mt-[calc(var(--u)*92)] board:w-auto board:max-w-none board:grid-cols-[repeat(4,max-content)] board:justify-center board:gap-[calc(var(--u)*44)]",
+);
+
+const feat = cx(
+  "flex items-center text-left",
+  "gap-[calc(var(--c)*9)] text-[length:calc(var(--c)*14)]",
+  "phone:gap-[calc(var(--c)*10)] phone:text-[length:calc(var(--c)*13)]",
+  "phoneland:text-[length:calc(var(--c)*13.5)]",
+  "tablet:gap-[calc(var(--c)*12)] tablet:text-[length:calc(var(--c)*16)]",
+  "board:gap-[calc(var(--u)*13)] board:text-[length:calc(var(--u)*14.6)]",
+);
+
+const chev = cx(
+  "shrink-0 fill-none stroke-chev [stroke-width:1.75] [stroke-linecap:round] [stroke-linejoin:round]",
+  "h-[calc(var(--c)*16)] w-[calc(var(--c)*9)]",
+  "phone:h-[calc(var(--c)*18)] phone:w-[calc(var(--c)*10)]",
+  "tablet:h-[calc(var(--c)*21)] tablet:w-[calc(var(--c)*12)]",
+  "board:h-[calc(var(--u)*20)] board:w-[calc(var(--u)*11)]",
+);
+
+const featLabel = cx("text-feat", wght(534));
+
+// l'entree : une timeline, jouee une fois, retiree par le script
+const enter = (animation: string, delay: number) =>
+  `motion-safe:entering:${animation} motion-safe:entering:[animation-delay:${delay}ms]`;
+
+const featItems = [
+  { id: "f1", label: "Partenaire stratégique", tracking: "board:tracking-[calc(var(--u)*-0.34)]", delay: 1080 },
+  { id: "f2", label: "Delivery de bout en bout", tracking: "board:tracking-[calc(var(--u)*-0.4)]", delay: 1150 },
+  { id: "f3", label: "Impact mesurable", tracking: "board:tracking-[calc(var(--u)*-0.48)]", delay: 1220 },
+  { id: "f4", label: "Accompagnement durable", tracking: "board:tracking-[calc(var(--u)*-0.48)]", delay: 1290 },
+];
+---
+
+<section class={section}>
+  <video
+    class="pointer-events-none absolute inset-0 z-0 size-full select-none bg-[#03060c] object-cover object-center"
+    autoplay
+    muted
+    loop
+    playsinline
+    preload="auto"
+    aria-hidden="true"
+    poster={POSTER}
+    src={VIDEO}></video>
+
+  <div class="veil pointer-events-none absolute inset-0 z-[1]" aria-hidden="true"></div>
+
+  <div
+    class="pointer-events-none absolute inset-x-0 bottom-0 z-[1] h-[34vh] bg-[linear-gradient(180deg,rgba(247,248,252,0)_0%,rgba(247,248,252,0.62)_58%,rgba(247,248,252,0.96)_100%)]"
+    aria-hidden="true">
   </div>
 
-  <div class="hero-art image-reveal">
-    <div class="hero-frame">
-      <img
-        src="/assets/images/imagen-hero-violet.png"
-        alt="Illustration d'un tableau de bord IA Zendaya Technology"
-        width="1536"
-        height="1024"
-        fetchpriority="high"
-      />
+  <div class="relative z-[2] flex w-full flex-col items-center">
+    <h1 class={title}>
+      <span
+        id="h1a"
+        class={cx(titleLine, "board:tracking-[calc(var(--u)*0.532)]", enter("animate-en-wipe", 340))}
+        >Des outils fluides</span
+      >
+      <span
+        id="h1b"
+        class={cx(titleLine, "board:tracking-[calc(var(--u)*-0.398)]", enter("animate-en-wipe", 440))}
+        >pour votre activité.</span
+      >
+    </h1>
+
+    <p class={sub}>
+      <span
+        id="sub1"
+        class={cx(
+          subLine,
+          "board:text-[length:calc(var(--u)*20.6)] board:tracking-[calc(var(--u)*0.367)]",
+          enter("animate-en-lift", 740),
+        )}>IA utile, design précis, exécution rapide.</span
+      >
+      <span
+        id="sub2"
+        class={cx(
+          subLine,
+          "board:mt-[calc(var(--u)*4)] board:text-[length:calc(var(--u)*19.1)] board:tracking-[calc(var(--u)*-0.632)]",
+          enter("animate-en-lift", 800),
+        )}>Conçu pour les équipes ambitieuses.</span
+      >
+    </p>
+
+    <div class={ctaRow}>
+      <a class={cx(cta, enter("animate-en-lift-long", 940))} href={CONTACT}>
+        <span
+          id="cta"
+          class={cx(
+            "text-ink",
+            wght(497),
+            "board:text-[length:calc(var(--u)*22)] board:tracking-[calc(var(--u)*-0.312)]",
+          )}>Parler du projet</span
+        >
+        <svg
+          class={cx(
+            arrow,
+            "h-[calc(var(--c)*11)] w-[calc(var(--c)*16)]",
+            "phone:h-[calc(var(--c)*12)] phone:w-[calc(var(--c)*17)]",
+            "tablet:h-[calc(var(--c)*14)] tablet:w-[calc(var(--c)*20)]",
+            "board:h-[calc(var(--u)*11)] board:w-[calc(var(--u)*16)]",
+          )}
+          viewBox="0 0 16 11"
+          aria-hidden="true">
+          <path d="M0 5.5 H14.6 M10.3 1.2 L14.9 5.5 L10.3 9.8"></path>
+        </svg>
+      </a>
+
     </div>
+
+    <ul class={feats}>
+      {
+        featItems.map((item) => (
+          <li class={cx(feat, enter("animate-en-lift-short", item.delay))}>
+            <svg class={chev} viewBox="0 0 11 20" aria-hidden="true">
+              <path d="M1.15 1.15 L9.6 10 L1.15 18.85" />
+            </svg>
+            <span id={item.id} class={cx(featLabel, item.tracking)}>
+              {item.label}
+            </span>
+          </li>
+        ))
+      }
+    </ul>
   </div>
+
+  {/* invitation vers le bas : le filet du brief devient une piste que
+      l'etincelle descend en boucle */}
+  <a
+    class={cx(
+      "group absolute inset-x-0 z-[2] mx-auto flex w-fit flex-col items-center",
+      "bottom-[calc(var(--c)*26)] gap-[calc(var(--c)*12)]",
+      "phone:bottom-[calc(var(--c)*22)] phone:gap-[calc(var(--c)*10)]",
+      "phoneland:bottom-[calc(var(--c)*8)] phoneland:gap-[calc(var(--c)*6)]",
+      "board:bottom-[calc(var(--u)*34)] board:gap-[calc(var(--u)*14)]",
+      enter("animate-en-lift-short", 1340),
+    )}
+    href="#expertises">
+    <span
+      id="cue"
+      class={cx(
+        "text-nav uppercase motion-safe:animate-cue-glow",
+        wght(521),
+        "text-[length:calc(var(--c)*12)] tracking-[0.18em]",
+        "phone:text-[length:calc(var(--c)*10.5)] phone:tracking-[0.12em]",
+        "tablet:text-[length:calc(var(--c)*14)]",
+        "board:text-[length:calc(var(--u)*13)] board:tracking-[calc(var(--u)*2.4)]",
+      )}>Découvrir nos expertises</span
+    >
+
+    <span
+      class={cx(
+        "cue-track relative block w-px overflow-hidden",
+        "h-[calc(var(--c)*46)] phoneland:h-[calc(var(--c)*20)] board:h-[calc(var(--u)*52)]",
+      )}
+      aria-hidden="true">
+      <span class="cue-spark absolute inset-x-0 top-0 block h-1/2 motion-safe:animate-cue-spark"></span>
+    </span>
+
+    <svg
+      class={cx(
+        "fill-none stroke-chev [stroke-width:1.6] [stroke-linecap:round] [stroke-linejoin:round]",
+        "h-auto w-[calc(var(--c)*13)] board:w-[calc(var(--u)*14)]",
+        "motion-safe:animate-cue-bob",
+      )}
+      viewBox="0 0 12 8"
+      aria-hidden="true">
+      <path d="M1 1.6 L6 6.3 L11 1.6"></path>
+    </svg>
+  </a>
 </section>

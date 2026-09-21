@@ -1,0 +1,71 @@
+---
+// Visuels Unsplash (licence libre, servis par leur CDN). Chaque identifiant a
+// ete verifie : il charge et renvoie bien une image.
+const photo = (id: string) => `https://images.unsplash.com/${id}?auto=format&fit=crop&w=800&q=70`;
+
+const skills = [
+  {
+    title: "Sites et e-commerce",
+    text: "Vitrines et boutiques qui chargent vite et se mettent à jour sans développeur.",
+    image: photo("photo-1487014679447-9f8336841d58"),
+    alt: "Ordinateur portable ouvert sur un bureau clair",
+  },
+  {
+    title: "Applications métier",
+    text: "Des outils taillés pour vos process, du bureau jusqu'au terrain.",
+    image: photo("photo-1551288049-bebda4e38f71"),
+    alt: "Écran affichant des graphiques de suivi d'activité",
+  },
+  {
+    title: "Automatisation",
+    text: "Relier vos outils entre eux et supprimer les ressaisies qui coûtent des heures.",
+    image: photo("photo-1655393001768-d946c97d6fd1"),
+    alt: "Bras robotisé blanc sur fond clair",
+  },
+  {
+    title: "Marketing digital",
+    text: "Référencement technique, contenus et campagnes pour être trouvé par vos clients.",
+    image: photo("photo-1557838923-2985c318be48"),
+    alt: "Composition graphique autour du marketing numérique",
+  },
+];
+---
+
+<section class="scroll-story" id="expertises" data-scroll-story aria-labelledby="scroll-story-title">
+  <div class="scroll-story__stage" data-scroll-stage>
+    <div class="scroll-story__intro" data-scroll-intro>
+      <p class="scroll-story__question">Qu'est-ce que vous souhaitez créer&nbsp;?</p>
+      <h2 class="scroll-story__manifesto" id="scroll-story-title">
+        <span>Nous vous accompagnons</span>
+        <span>pour tous vos projets</span>
+      </h2>
+    </div>
+
+    <div class="scroll-story__deck" data-scroll-deck>
+      <p class="scroll-story__deck-title" data-scroll-deck-title>Ce que nous savons faire</p>
+
+      <ul class="scroll-story__cards" aria-label="Nos expertises">
+        {
+          skills.map((skill) => (
+            <li class="scroll-story__card" data-scroll-card>
+              <span class="scroll-story__card-media">
+                <img
+                  src={skill.image}
+                  alt={skill.alt}
+                  width="800"
+                  height="500"
+                  loading="lazy"
+                  decoding="async"
+                />
+              </span>
+              <span class="scroll-story__card-body">
+                <h3 class="scroll-story__card-title">{skill.title}</h3>
+                <p class="scroll-story__card-text">{skill.text}</p>
+              </span>
+            </li>
+          ))
+        }
+      </ul>
+    </div>
+  </div>
+</section>

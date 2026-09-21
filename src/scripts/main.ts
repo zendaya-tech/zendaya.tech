@@ -4,175 +4,249 @@ import { ScrollTrigger } from "gsap/ScrollTrigger";
 gsap.registerPlugin(ScrollTrigger);
 
 const root = document.documentElement;
-const header = document.querySelector<HTMLElement>(".site-header");
-const themeToggle = document.querySelector<HTMLButtonElement>("#themeToggle");
-const menuToggle = document.querySelector<HTMLButtonElement>("#menuToggle");
-const mobilePanel = document.querySelector<HTMLElement>("#mobilePanel");
-const accordionItems = document.querySelectorAll<HTMLElement>(".accordion-item");
-const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
 
-function updateThemeControl(): void {
-  if (!themeToggle) return;
-  const isDark = root.dataset.theme === "dark";
-  themeToggle.setAttribute(
-    "aria-label",
-    isDark ? "Activer le thème clair" : "Activer le thème sombre",
-  );
-}
+// La toile du hero est une vidéo : le reset CSS de prefers-reduced-motion
+// n'atteint que les animations et transitions, il faut la mettre en pause.
+// À l'arrêt elle tient sa première image, celle sur laquelle la boucle est construite.
+(function syncHeroVideo(): void {
+  const media = window.matchMedia?.("(prefers-reduced-motion: reduce)");
+  const video = document.querySelector<HTMLVideoElement>(".hero video");
+  if (!media || !video) return;
 
-function setMenuState(open: boolean): void {
-  menuToggle?.classList.toggle("active", open);
-  mobilePanel?.classList.toggle("open", open);
-  menuToggle?.setAttribute("aria-expanded", String(open));
-  menuToggle?.setAttribute("aria-label", open ? "Fermer le menu" : "Ouvrir le menu");
-  mobilePanel?.setAttribute("aria-hidden", String(!open));
-}
+  // Un play() lance avant que la video ne soit prete est rejete, et l'attribut
+  // autoplay ne reprend pas toujours la main : on ne relance que quand elle
+  // peut effectivement jouer, sinon elle reste bloquee sur son poster.
+  const resume = (): void => {
+    if (media.matches || !video.paused) return;
+    void video.play().catch(() => {});
+  };
 
-updateThemeControl();
+  const sync = (): void => {
+    if (media.matches) {
+      video.pause();
+      return;
+    }
+    resume();
+  };
 
-themeToggle?.addEventListener("click", () => {
-  const nextTheme = root.dataset.theme === "dark" ? "light" : "dark";
-  root.dataset.theme = nextTheme;
-  localStorage.setItem("theme", nextTheme);
-  updateThemeControl();
-});
+  if (media.matches) video.pause();
 
-menuToggle?.addEventListener("click", () => {
-  setMenuState(!mobilePanel?.classList.contains("open"));
-});
-
-document.querySelectorAll<HTMLAnchorElement>('a[href^="#"]').forEach((link) => {
-  link.addEventListener("click", (event) => {
-    const selector = link.getAttribute("href");
-    const target = selector ? document.querySelector<HTMLElement>(selector) : null;
-    if (!target) return;
-
-    event.preventDefault();
-    setMenuState(false);
-
-    const offset = (header?.offsetHeight ?? 0) + 24;
-    window.scrollTo({
-      top: target.getBoundingClientRect().top + window.scrollY - offset,
-      behavior: reduceMotion.matches ? "auto" : "smooth",
-    });
+  video.addEventListener("canplay", resume);
+  video.addEventListener("loadeddata", resume);
+  document.addEventListener("visibilitychange", () => {
+    if (!document.hidden) resume();
   });
-});
+  media.addEventListener("change", sync);
 
-function activateAccordion(item: HTMLElement): void {
-  accordionItems.forEach((panel) => panel.classList.remove("active"));
-  item.classList.add("active");
-}
+  if (video.readyState >= 3) resume();
+})();
 
-accordionItems.forEach((item) => {
-  item.addEventListener("pointerenter", () => activateAccordion(item));
-  item.addEventListener("focusin", () => activateAccordion(item));
-});
+// La séquence d'entrée est purement CSS ; on la retire une fois le dernier
+// tween terminé, pour qu'un changement de breakpoint ne puisse pas la rejouer.
+(function retireEntrance(): void {
+  const last = document.querySelector<HTMLElement>(".cue-track");
+  const cue = last?.closest<HTMLElement>("a");
 
-document.querySelectorAll<HTMLElement>(".scrub-text").forEach((element) => {
-  const words = element.textContent?.trim().split(/\s+/) ?? [];
-  element.replaceChildren(
-    ...words.flatMap((word, index) => {
-      const span = document.createElement("span");
-      span.className = "word";
-      span.textContent = word;
-      return index === words.length - 1 ? [span] : [span, document.createTextNode(" ")];
-    }),
-  );
-});
-
-function initMotion(): void {
-  if (reduceMotion.matches) {
-    gsap.set([".image-reveal", ".hero-copy > *", ".scrub-text .word"], {
-      clearProps: "all",
-      opacity: 1,
-    });
+  // Pages sans hero (les pages projet) : rien a attendre, mais on laisse la
+  // sequence du header aller au bout plutot que de la couper en plein vol.
+  if (!cue) {
+    window.setTimeout(() => root.classList.add("is-entered"), 1200);
     return;
   }
 
-  const context = gsap.context(() => {
-    gsap.from(".hero-copy > *", {
-      opacity: 0,
-      y: 34,
-      duration: 1,
-      ease: "power3.out",
-      stagger: 0.12,
-    });
+  const done = (): void => {
+    window.clearTimeout(safety);
+    cue.removeEventListener("animationend", done);
+    root.classList.add("is-entered");
+  };
 
-    gsap.from(".hero-art", {
-      opacity: 0,
-      scale: 0.88,
-      rotate: -2,
-      duration: 1.25,
-      ease: "power3.out",
-      delay: 0.1,
-    });
+  const safety = window.setTimeout(done, 4000);
+  cue.addEventListener("animationend", done);
+})();
 
-    gsap.utils.toArray<HTMLElement>(".image-reveal:not(.hero-art)").forEach((element) => {
-      gsap.fromTo(
-        element,
-        { opacity: 0.62, scale: 0.9, y: 34 },
-        {
-          opacity: 1,
-          scale: 1,
-          y: 0,
-          ease: "none",
-          scrollTrigger: {
-            trigger: element,
-            start: "top 92%",
-            end: "bottom 18%",
-            scrub: true,
-          },
-        },
-      );
-    });
+// Le raccourci de contact n'apparait qu'une fois le hero passe : avant, le CTA
+// du hero fait deja le travail. Le seuil est mesure une fois (et a chaque
+// resize), le handler de scroll ne fait qu'une comparaison et un toggle de
+// classe, sans lecture de layout.
+(function initContactFab(): void {
+  const fab = document.querySelector<HTMLElement>("[data-contact-fab]");
+  if (!fab) return;
 
-    gsap.to(".scrub-text .word", {
-      opacity: 1,
-      ease: "none",
-      stagger: 0.08,
+  const hero = document.querySelector<HTMLElement>(".hero");
+  let threshold = 240;
+
+  const measure = (): void => {
+    threshold = Math.max(240, (hero?.offsetHeight ?? window.innerHeight) * 0.72);
+    apply();
+  };
+
+  function apply(): void {
+    fab!.classList.toggle("is-visible", window.scrollY > threshold);
+  }
+
+  measure();
+  window.addEventListener("scroll", apply, { passive: true });
+  window.addEventListener("resize", measure, { passive: true });
+})();
+
+// Une seule scene epinglee orchestre le manifeste puis le jeu de cartes.
+// Chaque carte arrive et vient s'aligner avec celles deja posees : la grille
+// finale est la mise en page normale, l'animation ne fait que retarder
+// l'apparition de chacune.
+(function initScrollStory(): void {
+  const story = document.querySelector<HTMLElement>("[data-scroll-story]");
+  const stage = story?.querySelector<HTMLElement>("[data-scroll-stage]");
+  const intro = story?.querySelector<HTMLElement>("[data-scroll-intro]");
+  const question = story?.querySelector<HTMLElement>(".scroll-story__question");
+  const manifesto = story?.querySelector<HTMLElement>(".scroll-story__manifesto");
+  const deckTitle = story?.querySelector<HTMLElement>("[data-scroll-deck-title]");
+  const cards = story
+    ? gsap.utils.toArray<HTMLElement>(story.querySelectorAll("[data-scroll-card]"))
+    : [];
+
+  if (!story || !stage || !intro || !question || !manifesto || !deckTitle || cards.length === 0) {
+    return;
+  }
+
+  ScrollTrigger.config({ ignoreMobileResize: true });
+
+  const media = gsap.matchMedia();
+
+  media.add("(prefers-reduced-motion: no-preference)", () => {
+    gsap.set(question, { opacity: 0.38, y: 32 });
+    gsap.set(manifesto, { opacity: 0, y: 70, scale: 1.04 });
+    gsap.set(deckTitle, { opacity: 0, y: 40 });
+    gsap.set(cards, { opacity: 0, y: 54, scale: 0.94 });
+    story.classList.add("is-motion-ready");
+
+    const timeline = gsap.timeline({
+      defaults: { ease: "none" },
       scrollTrigger: {
-        trigger: ".method",
-        start: "top 70%",
-        end: "bottom 45%",
-        scrub: true,
+        trigger: story,
+        start: "top top",
+        end: () => `+=${window.innerHeight * (cards.length + 3)}`,
+        pin: stage,
+        pinSpacing: true,
+        scrub: 1,
+        anticipatePin: 1,
+        invalidateOnRefresh: true,
       },
     });
 
-    ScrollTrigger.create({
-      start: 20,
-      end: "max",
-      onUpdate: (self) => {
-        header?.classList.toggle("scrolled", self.scroll() > 20);
-        const shouldHide =
-          self.direction === 1 &&
-          self.scroll() > 420 &&
-          !mobilePanel?.classList.contains("open");
-        gsap.to(header, {
-          yPercent: shouldHide ? -120 : 0,
-          duration: 0.35,
-          ease: "power3.out",
-          overwrite: true,
-        });
-      },
+    timeline
+      .to(question, { opacity: 1, y: 0, duration: 0.65, ease: "power2.out" })
+      .to(manifesto, { opacity: 1, y: 0, scale: 1, duration: 1, ease: "power3.out" }, "<0.12")
+      .to({}, { duration: 0.55 })
+      .to(intro, { opacity: 0, yPercent: -8, scale: 0.72, duration: 1, ease: "power2.in" })
+      .to(deckTitle, { opacity: 1, y: 0, duration: 0.7, ease: "power3.out" }, "<0.35");
+
+    cards.forEach((card, index) => {
+      timeline
+        .to(card, { opacity: 1, y: 0, scale: 1, duration: 0.8, ease: "power3.out" })
+        .to({}, { duration: index === cards.length - 1 ? 1.2 : 0.4 });
     });
 
-    const media = gsap.matchMedia();
-    media.add("(min-width: 1061px)", () => {
-      ScrollTrigger.create({
-        trigger: ".method",
-        start: "top 110px",
-        end: "bottom bottom",
-        pin: ".method-pin",
-        pinSpacing: false,
-      });
-    });
+    void document.fonts.ready.then(() => ScrollTrigger.refresh());
+
+    return () => {
+      story.classList.remove("is-motion-ready");
+    };
   });
 
-  window.addEventListener("pagehide", () => context.revert(), { once: true });
-}
+  window.addEventListener("pagehide", () => media.revert(), { once: true });
+})();
 
-if (document.readyState === "complete") {
-  initMotion();
-} else {
-  window.addEventListener("load", initMotion, { once: true });
-}
+// Les trois projets partagent une scene epinglee mais pas le meme langage de
+// mouvement: construction pour Forge, ouverture laterale pour Domilix,
+// empilement physique pour Ujamora.
+(function initProjectsShowcase(): void {
+  const showcase = document.querySelector<HTMLElement>("[data-projects-showcase]");
+  const stage = showcase?.querySelector<HTMLElement>("[data-projects-stage]");
+  const intro = showcase?.querySelector<HTMLElement>("[data-projects-intro]");
+  const scenes = showcase
+    ? gsap.utils.toArray<HTMLElement>(showcase.querySelectorAll("[data-project-scene]"))
+    : [];
+
+  if (!showcase || !stage || !intro || scenes.length !== 3) return;
+
+  const forge = scenes[0];
+  const domilix = scenes[1];
+  const ujamora = scenes[2];
+
+  if (!forge || !domilix || !ujamora) return;
+
+  const forgeMedia = forge.querySelector<HTMLElement>("[data-project-media]");
+  const forgeCopy = forge.querySelector<HTMLElement>("[data-project-copy]");
+  const domilixMedia = domilix.querySelector<HTMLElement>("[data-project-media]");
+  const domilixCopy = domilix.querySelector<HTMLElement>("[data-project-copy]");
+  const ujamoraMedia = ujamora.querySelector<HTMLElement>("[data-project-media]");
+  const ujamoraCopy = ujamora.querySelector<HTMLElement>("[data-project-copy]");
+
+  if (!forgeMedia || !forgeCopy || !domilixMedia || !domilixCopy || !ujamoraMedia || !ujamoraCopy) {
+    return;
+  }
+
+  const media = gsap.matchMedia();
+
+  media.add("(prefers-reduced-motion: no-preference)", () => {
+    gsap.set(intro, { opacity: 0, y: 64 });
+    gsap.set(scenes, { opacity: 0 });
+
+    gsap.set(forgeMedia, { scale: 0.78, rotation: -5, yPercent: 12 });
+    gsap.set(forgeCopy, { opacity: 0, xPercent: -18 });
+
+    gsap.set(domilixMedia, { scale: 1.16, xPercent: -30 });
+    gsap.set(domilixCopy, { opacity: 0, xPercent: 22 });
+
+    gsap.set(ujamoraMedia, { scale: 0.8, rotation: 11, yPercent: 28 });
+    gsap.set(ujamoraCopy, { opacity: 0, yPercent: -18 });
+
+    showcase.classList.add("is-motion-ready");
+
+    const timeline = gsap.timeline({
+      defaults: { ease: "none" },
+      scrollTrigger: {
+        trigger: showcase,
+        start: "top top",
+        end: () => `+=${window.innerHeight * 6.2}`,
+        pin: stage,
+        pinSpacing: true,
+        scrub: 1,
+        anticipatePin: 1,
+        invalidateOnRefresh: true,
+      },
+    });
+
+    timeline
+      .to(intro, { opacity: 1, y: 0, duration: 0.85, ease: "power3.out" })
+      .to({}, { duration: 0.55 })
+      .to(intro, { opacity: 0, yPercent: -12, scale: 0.9, duration: 0.85, ease: "power2.in" })
+
+      .to(forge, { opacity: 1, duration: 0.18 })
+      .to(forgeMedia, { scale: 1, rotation: 0, yPercent: 0, duration: 1.15, ease: "power3.out" }, "<")
+      .to(forgeCopy, { opacity: 1, xPercent: 0, duration: 0.9, ease: "power3.out" }, "<0.14")
+      .to({}, { duration: 0.7 })
+      .to(forge, { opacity: 0, xPercent: -10, scale: 0.9, duration: 0.9, ease: "power2.in" })
+
+      .to(domilix, { opacity: 1, duration: 0.18 })
+      .to(domilixMedia, { scale: 1, xPercent: 0, duration: 1.15, ease: "power3.out" }, "<")
+      .to(domilixCopy, { opacity: 1, xPercent: 0, duration: 0.95, ease: "power3.out" }, "<0.12")
+      .to({}, { duration: 0.7 })
+      .to(domilixCopy, { opacity: 0, xPercent: -14, duration: 0.65, ease: "power2.in" })
+      .to(domilixMedia, { scale: 1.08, duration: 0.8, ease: "power2.in" }, "<")
+      .to(domilix, { opacity: 0, duration: 0.45 }, "<0.28")
+
+      .to(ujamora, { opacity: 1, duration: 0.18 })
+      .to(ujamoraMedia, { scale: 1, rotation: -3, yPercent: 0, duration: 1.2, ease: "power3.out" }, "<")
+      .to(ujamoraCopy, { opacity: 1, yPercent: 0, duration: 0.95, ease: "power3.out" }, "<0.14")
+      .to({}, { duration: 1.15 });
+
+    void document.fonts.ready.then(() => ScrollTrigger.refresh());
+
+    return () => {
+      showcase.classList.remove("is-motion-ready");
+    };
+  });
+
+  window.addEventListener("pagehide", () => media.revert(), { once: true });
+})();

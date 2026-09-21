@@ -1,0 +1,98 @@
+---
+const projects = [
+  {
+    slug: "forge",
+    name: "Forge",
+    accent: "#1a57c4",
+    accentHover: "#154aa8",
+    url: "https://forge.domilix.com",
+    tag: "ERP métier",
+    image: "/assets/images/projects/forge.webp",
+    alt: "Architecture abstraite de métal et de verre conçue pour le projet Forge",
+    description:
+      "L'ERP qui relie le terrain et le bureau : planning, équipes, stocks, ventes et finances avancent au même rythme. Utilisé dans le BTP, le commerce, l'immobilier et la pharmacie.",
+  },
+  {
+    slug: "domilix",
+    name: "Domilix",
+    accent: "#b0560c",
+    accentHover: "#94480a",
+    url: "https://domilix.com",
+    tag: "Immobilier",
+    image: "/assets/images/projects/domilix.webp",
+    alt: "Espace architectural connecté conçu pour le projet Domilix",
+    description:
+      "La plateforme de recherche de logement au Cameroun : chambres et appartements à louer, biens à vendre et meubles, réunis dans des annonces localisées quartier par quartier.",
+  },
+  {
+    slug: "ujamora",
+    name: "Ujamora",
+    accent: "#0d7263",
+    accentHover: "#0a5f53",
+    url: "https://ujamora.zendaya.tech",
+    page: "/projets/ujamora",
+    tag: "Communauté",
+    image: "/assets/images/projects/ujamora.webp",
+    alt: "Constellation de formes en mouvement conçue pour le projet Ujamora",
+    description:
+      "Le canal remplace le dossier : un espace de fichiers qui porte un nom public, accueille des membres et applique ses propres règles. Vidéo, audio et PDF se lisent sur place.",
+  },
+];
+---
+
+<section class="projects-showcase" id="projets" data-projects-showcase aria-labelledby="projects-title">
+  <div class="projects-showcase__stage" data-projects-stage>
+    <header class="projects-showcase__intro" data-projects-intro>
+      <h2 id="projects-title" aria-label="Découvrez nos projets">
+        Découvrez
+        <span class="projects-showcase__inline-image" aria-hidden="true">
+          <img src="/assets/images/projects/ujamora.webp" alt="" width="1600" height="900" loading="lazy" />
+        </span>
+        nos projets
+      </h2>
+      <p>Trois produits en ligne, conçus et développés par Zendaya Technology.</p>
+    </header>
+
+    <div class="projects-showcase__scenes">
+      {
+        projects.map((project) => (
+          <article
+            class={`project-scene project-scene--${project.slug}`}
+            style={`--project-accent:${project.accent};--project-accent-hover:${project.accentHover}`}
+            data-project-scene
+            data-project={project.slug}>
+            <div class="project-scene__media" data-project-media>
+              <img
+                src={project.image}
+                alt={project.alt}
+                width="1600"
+                height="900"
+                loading="lazy"
+                decoding="async"
+              />
+            </div>
+
+            <div class="project-scene__copy" data-project-copy>
+              <p class="project-scene__tag">{project.tag}</p>
+              <h3>{project.name}</h3>
+              <p>{project.description}</p>
+              <div class="project-scene__actions">
+                <a href={project.url} target="_blank" rel="noopener noreferrer">
+                  Voir le site
+                  <svg viewBox="0 0 14 14" aria-hidden="true">
+                    <path d="M4.2 9.8 L9.8 4.2 M5 4.2 H9.8 V9" />
+                  </svg>
+                </a>
+                {project.page && (
+                  <a class="project-scene__more" href={project.page}>
+                    En savoir plus
+                  </a>
+                )}
+              </div>
+            </div>
+          </article>
+        ))
+      }
+    </div>
+  </div>
+</section>

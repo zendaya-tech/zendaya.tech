@@ -2,32 +2,24 @@
 import BaseLayout from "../layouts/BaseLayout.astro";
 import Header from "../components/Header.astro";
 import Hero from "../components/Hero.astro";
-import ExpertiseMarquee from "../components/ExpertiseMarquee.astro";
-import Services from "../components/Services.astro";
-import Method from "../components/Method.astro";
-import Resources from "../components/Resources.astro";
-import Contact from "../components/Contact.astro";
+import ScrollStory from "../components/ScrollStory.astro";
+import ProjectShowcase from "../components/ProjectShowcase.astro";
+import Faq from "../components/Faq.astro";
+import ContactCta from "../components/ContactCta.astro";
 import Footer from "../components/Footer.astro";
+import ContactFab from "../components/ContactFab.astro";
 ---
 
 <BaseLayout>
-  <div class="ambient" aria-hidden="true">
-    <span class="mesh mesh-one"></span>
-    <span class="mesh mesh-two"></span>
-    <span class="mesh mesh-three"></span>
-  </div>
-
   <Header />
-
-  <main class="page-shell" id="accueil">
+  <main id="accueil">
     <Hero />
-    <ExpertiseMarquee />
-    <Services />
-    <Method />
-    <Resources />
-    <Contact />
+    <ScrollStory />
+    <ProjectShowcase />
+    <Faq />
+    <ContactCta />
   </main>
-
   <Footer />
+  <ContactFab />
   <script src="../scripts/main.ts"></script>
 </BaseLayout>
