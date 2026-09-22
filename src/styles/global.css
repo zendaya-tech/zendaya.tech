@@ -769,7 +769,69 @@
 
 .project-scene--forge .project-scene__media {
     grid-column: 2;
-    aspect-ratio: 16 / 10;
+    aspect-ratio: auto;
+    background: #e8edf4;
+    border-color: rgba(14, 18, 42, 0.18);
+    box-shadow:
+        0 38px 100px rgba(16, 22, 52, 0.2),
+        0 0 0 1px rgba(255, 255, 255, 0.9) inset,
+        0 0 0 1px color-mix(in srgb, var(--project-accent) 24%, transparent);
+}
+
+.project-browser {
+    display: grid;
+    grid-template-columns: 74px minmax(0, 1fr) 74px;
+    align-items: center;
+    min-height: 46px;
+    padding: 8px 14px;
+    border-bottom: 1px solid rgba(14, 18, 42, 0.1);
+    background: rgba(247, 249, 252, 0.96);
+}
+
+.project-browser__controls {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+}
+
+.project-browser__controls i {
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    background: #ff6258;
+}
+
+.project-browser__controls i:nth-child(2) {
+    background: #ffbd2e;
+}
+
+.project-browser__controls i:nth-child(3) {
+    background: #29c940;
+}
+
+.project-browser__address {
+    overflow: hidden;
+    padding: 7px 16px;
+    border: 1px solid rgba(14, 18, 42, 0.08);
+    border-radius: 9px;
+    color: #687086;
+    background: #ffffff;
+    font-size: 0.74rem;
+    font-weight: 560;
+    line-height: 1;
+    text-align: center;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.project-scene--forge .project-scene__media img {
+    display: block;
+    height: auto;
+    object-fit: contain;
+}
+
+.project-scene--forge:hover .project-scene__media img {
+    transform: none;
 }
 
 .project-scene--forge .project-scene__copy {
@@ -871,6 +933,30 @@
     .project-scene--ujamora .project-scene__media {
         width: 100%;
         aspect-ratio: 4 / 3;
+    }
+
+    .project-scene--forge .project-scene__media {
+        aspect-ratio: auto;
+    }
+
+    .project-browser {
+        grid-template-columns: 56px minmax(0, 1fr) 56px;
+        min-height: 38px;
+        padding: 6px 10px;
+    }
+
+    .project-browser__controls {
+        gap: 5px;
+    }
+
+    .project-browser__controls i {
+        width: 7px;
+        height: 7px;
+    }
+
+    .project-browser__address {
+        padding: 6px 10px;
+        font-size: 0.66rem;
     }
 
     .project-scene__copy {

@@ -1,32 +1,28 @@
 ---
-// Visuels Unsplash (licence libre, servis par leur CDN). Chaque identifiant a
-// ete verifie : il charge et renvoie bien une image.
-const photo = (id: string) => `https://images.unsplash.com/${id}?auto=format&fit=crop&w=800&q=70`;
-
 const skills = [
   {
     title: "Sites et e-commerce",
     text: "Vitrines et boutiques qui chargent vite et se mettent à jour sans développeur.",
-    image: photo("photo-1487014679447-9f8336841d58"),
-    alt: "Ordinateur portable ouvert sur un bureau clair",
+    image: "/assets/images/imagen-dev-violet.png",
+    alt: "Illustration violette d'une interface web connectée au cloud",
   },
   {
     title: "Applications métier",
     text: "Des outils taillés pour vos process, du bureau jusqu'au terrain.",
-    image: photo("photo-1551288049-bebda4e38f71"),
-    alt: "Écran affichant des graphiques de suivi d'activité",
+    image: "/assets/images/imagen-ai-violet.png",
+    alt: "Illustration violette d'un système intelligent reliant plusieurs fonctions",
   },
   {
     title: "Automatisation",
     text: "Relier vos outils entre eux et supprimer les ressaisies qui coûtent des heures.",
-    image: photo("photo-1655393001768-d946c97d6fd1"),
-    alt: "Bras robotisé blanc sur fond clair",
+    image: "/assets/images/imagen-automation-violet.png",
+    alt: "Illustration violette d'un flux de travail automatisé",
   },
   {
     title: "Marketing digital",
     text: "Référencement technique, contenus et campagnes pour être trouvé par vos clients.",
-    image: photo("photo-1557838923-2985c318be48"),
-    alt: "Composition graphique autour du marketing numérique",
+    image: "/assets/images/imagen-growth-violet.png",
+    alt: "Illustration violette de la croissance d'une campagne digitale",
   },
 ];
 ---
@@ -52,8 +48,8 @@ const skills = [
                 <img
                   src={skill.image}
                   alt={skill.alt}
-                  width="800"
-                  height="500"
+                  width="1254"
+                  height="1254"
                   loading="lazy"
                   decoding="async"
                 />
