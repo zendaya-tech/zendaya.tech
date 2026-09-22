@@ -20,7 +20,7 @@ export const hasWhatsapp = WHATSAPP_NUMBER.trim().length > 0;
  * Lien de contact principal. Renvoie un lien WhatsApp pré-rempli si le numéro
  * est configuré, sinon un mailto avec le même message en corps.
  */
-export function contactHref(message: string, subject = "Demande de projet"): string {
+export function contactHref(message: string, subject = "Parler d'un problème"): string {
   if (hasWhatsapp) {
     return `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(message)}`;
   }

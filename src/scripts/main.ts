@@ -64,29 +64,53 @@ const root = document.documentElement;
   cue.addEventListener("animationend", done);
 })();
 
-// Le raccourci de contact n'apparait qu'une fois le hero passe : avant, le CTA
-// du hero fait deja le travail. Le seuil est mesure une fois (et a chaque
-// resize), le handler de scroll ne fait qu'une comparaison et un toggle de
-// classe, sans lecture de layout.
+// Le raccourci de contact n'apparait qu'une fois le hero passe, puis s'efface
+// devant le bloc contact qui porte deja ses propres actions.
 (function initContactFab(): void {
   const fab = document.querySelector<HTMLElement>("[data-contact-fab]");
   if (!fab) return;
 
   const hero = document.querySelector<HTMLElement>(".hero");
-  let threshold = 240;
+  const contact = document.querySelector<HTMLElement>("#contact");
+  let heroVisible = Boolean(hero);
+  let contactVisible = false;
 
-  const measure = (): void => {
-    threshold = Math.max(240, (hero?.offsetHeight ?? window.innerHeight) * 0.72);
-    apply();
+  const apply = (): void => {
+    fab.classList.toggle("is-visible", !heroVisible && !contactVisible);
   };
 
-  function apply(): void {
-    fab!.classList.toggle("is-visible", window.scrollY > threshold);
-  }
+  const heroObserver = hero
+    ? new IntersectionObserver(
+        ([entry]) => {
+          heroVisible = entry?.isIntersecting ?? false;
+          apply();
+        },
+        { threshold: 0.28 },
+      )
+    : null;
 
-  measure();
-  window.addEventListener("scroll", apply, { passive: true });
-  window.addEventListener("resize", measure, { passive: true });
+  const contactObserver = contact
+    ? new IntersectionObserver(
+        ([entry]) => {
+          contactVisible = entry?.isIntersecting ?? false;
+          apply();
+        },
+        { threshold: 0.05 },
+      )
+    : null;
+
+  if (hero) heroObserver?.observe(hero);
+  if (contact) contactObserver?.observe(contact);
+  apply();
+
+  window.addEventListener(
+    "pagehide",
+    () => {
+      heroObserver?.disconnect();
+      contactObserver?.disconnect();
+    },
+    { once: true },
+  );
 })();
 
 // Une seule scene epinglee orchestre le manifeste puis le jeu de cartes.

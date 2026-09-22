@@ -378,9 +378,7 @@
     position: relative;
     isolation: isolate;
     color: var(--story-ink);
-    background:
-        radial-gradient(ellipse 62% 48% at 50% 46%, rgba(109, 63, 245, 0.1), transparent 72%),
-        linear-gradient(180deg, #fafbfe 0%, var(--story-bg) 58%, #eff2f9 100%);
+    background: linear-gradient(180deg, #fafbfe 0%, var(--story-bg) 58%, #eff2f9 100%);
 }
 
 .scroll-story__stage {
@@ -599,15 +597,12 @@
     --projects-bg: #f4f6fb;
     --projects-ink: #0e1124;
     --projects-muted: #5a6178;
-    --projects-accent: #6d3ff5;
+    --projects-accent: #1a57c4;
     position: relative;
     isolation: isolate;
     overflow: clip;
     color: var(--projects-ink);
-    background:
-        radial-gradient(circle at 78% 14%, rgba(109, 63, 245, 0.11), transparent 32%),
-        radial-gradient(circle at 12% 76%, rgba(12, 132, 196, 0.1), transparent 34%),
-        var(--projects-bg);
+    background: var(--projects-bg);
 }
 
 .projects-showcase__stage {
@@ -625,6 +620,11 @@
     display: grid;
     place-content: center;
     gap: clamp(24px, 3.6vw, 52px);
+    color: #f4f7fb;
+    background:
+        linear-gradient(90deg, rgba(6, 10, 17, 0.9) 0%, rgba(6, 10, 17, 0.66) 52%, rgba(6, 10, 17, 0.32) 100%),
+        linear-gradient(180deg, rgba(6, 10, 17, 0.08) 42%, rgba(6, 10, 17, 0.58) 100%),
+        url("/assets/images/projects/ujamora.webp") center 52% / cover no-repeat;
 }
 
 .projects-showcase__intro h2 {
@@ -637,27 +637,10 @@
     text-wrap: balance;
 }
 
-.projects-showcase__inline-image {
-    display: inline-flex;
-    width: clamp(112px, 17vw, 290px);
-    height: 0.58em;
-    margin-inline: 0.08em;
-    overflow: hidden;
-    border: 1px solid rgba(14, 18, 42, 0.16);
-    border-radius: 999px;
-    vertical-align: 0.08em;
-}
-
-.projects-showcase__inline-image img {
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-}
-
 .projects-showcase__intro p {
     max-width: 38ch;
     margin: 0;
-    color: var(--projects-muted);
+    color: rgba(244, 247, 251, 0.78);
     font-size: clamp(1.05rem, 1.5vw, 1.35rem);
     line-height: 1.45;
 }
@@ -864,10 +847,6 @@
         max-width: 10ch;
         font-size: clamp(3rem, 14.5vw, 4.15rem);
         line-height: 0.92;
-    }
-
-    .projects-showcase__inline-image {
-        width: clamp(92px, 31vw, 138px);
     }
 
     .project-scene,

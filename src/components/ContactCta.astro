@@ -2,8 +2,8 @@
 import { EMAIL, contactHref, hasWhatsapp } from "../config";
 
 const primary = contactHref(
-  "Bonjour, je souhaite parler d'un projet avec Zendaya Technology.",
-  "Parler d'un projet",
+  "Bonjour, je souhaite parler d'un problème avec Zendaya Technology.",
+  "Parler d'un problème",
 );
 
 const reassurance = [
@@ -17,14 +17,14 @@ const reassurance = [
   id="contact"
   class="relative isolate overflow-hidden bg-ink px-[clamp(20px,5vw,78px)] py-[clamp(80px,11vw,160px)] text-[#f7f9fc]">
   <div
-    class="pointer-events-none absolute inset-0 -z-10 bg-[radial-gradient(ellipse_70%_60%_at_50%_0%,rgba(109,63,245,0.34),transparent_70%),radial-gradient(ellipse_50%_50%_at_85%_100%,rgba(12,132,196,0.22),transparent_70%)]"
+    class="pointer-events-none absolute inset-0 -z-10 bg-[radial-gradient(ellipse_70%_60%_at_50%_0%,rgba(255,255,255,0.09),transparent_70%)]"
     aria-hidden="true">
   </div>
 
   <div class="mx-auto grid w-full max-w-[880px] justify-items-center gap-[clamp(26px,3.4vw,44px)] text-center">
     <h2
       class="m-0 max-w-[16ch] text-[clamp(2.6rem,7vw,5.4rem)] leading-[0.92] font-[740] tracking-[-0.045em] text-balance">
-      Parlons de votre projet.
+      Parlons de votre problème.
     </h2>
 
     <p class="m-0 max-w-[46ch] text-[clamp(1.05rem,1.7vw,1.32rem)] leading-[1.45] text-[#b9c0d6] text-balance">
@@ -48,7 +48,7 @@ const reassurance = [
       </a>
 
       <a
-        href={`mailto:${EMAIL}?subject=${encodeURIComponent("Parler d'un projet")}`}
+        href={`mailto:${EMAIL}?subject=${encodeURIComponent("Parler d'un problème")}`}
         class="inline-flex min-h-[56px] items-center gap-2.5 rounded-full border border-white/25 px-7 text-[1.02rem] font-[620] transition-[transform,background-color] duration-300 hover:-translate-y-0.5 hover:bg-white/10 active:translate-y-px">
         {EMAIL}
       </a>
@@ -59,7 +59,7 @@ const reassurance = [
         reassurance.map((item) => (
           <li class="flex items-center gap-2 text-[0.92rem] text-[#9aa3bd]">
             <svg
-              class="size-[13px] shrink-0 fill-none stroke-[#8f7bf5] [stroke-linecap:round] [stroke-linejoin:round] [stroke-width:2.3]"
+              class="size-[13px] shrink-0 fill-none stroke-[#8db6c8] [stroke-linecap:round] [stroke-linejoin:round] [stroke-width:2.3]"
               viewBox="0 0 14 14"
               aria-hidden="true">
               <path d="M1.6 7.4 L5.2 11 L12.4 3.2" />
