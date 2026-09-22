@@ -769,65 +769,86 @@
 
 .project-scene--forge .project-scene__media {
     grid-column: 2;
+    overflow: visible;
     aspect-ratio: auto;
-    background: #e8edf4;
-    border-color: rgba(14, 18, 42, 0.18);
-    box-shadow:
-        0 38px 100px rgba(16, 22, 52, 0.2),
-        0 0 0 1px rgba(255, 255, 255, 0.9) inset,
-        0 0 0 1px color-mix(in srgb, var(--project-accent) 24%, transparent);
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
 }
 
-.project-browser {
-    display: grid;
-    grid-template-columns: 74px minmax(0, 1fr) 74px;
-    align-items: center;
-    min-height: 46px;
-    padding: 8px 14px;
-    border-bottom: 1px solid rgba(14, 18, 42, 0.1);
-    background: rgba(247, 249, 252, 0.96);
+.project-macbook {
+    position: relative;
+    width: 100%;
+    padding-bottom: clamp(18px, 2.4vw, 30px);
+    filter: drop-shadow(0 34px 34px rgba(16, 22, 52, 0.2));
 }
 
-.project-browser__controls {
-    display: flex;
-    align-items: center;
-    gap: 7px;
-}
-
-.project-browser__controls i {
-    width: 9px;
-    height: 9px;
-    border-radius: 50%;
-    background: #ff6258;
-}
-
-.project-browser__controls i:nth-child(2) {
-    background: #ffbd2e;
-}
-
-.project-browser__controls i:nth-child(3) {
-    background: #29c940;
-}
-
-.project-browser__address {
+.project-macbook__screen {
+    position: relative;
+    z-index: 2;
     overflow: hidden;
-    padding: 7px 16px;
-    border: 1px solid rgba(14, 18, 42, 0.08);
-    border-radius: 9px;
-    color: #687086;
-    background: #ffffff;
-    font-size: 0.74rem;
-    font-weight: 560;
-    line-height: 1;
-    text-align: center;
-    text-overflow: ellipsis;
-    white-space: nowrap;
+    padding: clamp(10px, 1vw, 14px) clamp(10px, 1vw, 14px) clamp(12px, 1.15vw, 16px);
+    border: 1px solid rgba(255, 255, 255, 0.3);
+    border-radius: clamp(14px, 1.7vw, 22px);
+    background: linear-gradient(145deg, #515761 0%, #171a20 38%, #050608 100%);
+    box-shadow:
+        0 1px 0 rgba(255, 255, 255, 0.42) inset,
+        0 0 0 1px rgba(6, 7, 10, 0.62),
+        0 24px 54px rgba(16, 22, 52, 0.22);
+}
+
+.project-macbook__camera {
+    position: absolute;
+    z-index: 3;
+    top: 5px;
+    left: 50%;
+    width: 4px;
+    height: 4px;
+    border-radius: 50%;
+    background: #151820;
+    box-shadow: 0 0 0 1px rgba(89, 107, 139, 0.45);
+    transform: translateX(-50%);
+}
+
+.project-macbook__screen img {
+    display: block;
+    width: 100%;
+    height: auto;
+    border-radius: clamp(5px, 0.55vw, 8px);
+    object-fit: contain;
+}
+
+.project-macbook__base {
+    position: absolute;
+    z-index: 1;
+    right: -4%;
+    bottom: clamp(7px, 0.9vw, 11px);
+    left: -4%;
+    height: clamp(18px, 2.1vw, 27px);
+    border-radius: 2px 2px 14px 14px;
+    background:
+        linear-gradient(180deg, rgba(255, 255, 255, 0.92) 0 18%, transparent 18%),
+        linear-gradient(180deg, #cfd3d9 0%, #8f959e 44%, #dfe2e6 88%, #858b94 100%);
+    box-shadow:
+        0 2px 0 rgba(255, 255, 255, 0.75) inset,
+        0 11px 22px rgba(16, 22, 52, 0.2);
+    clip-path: polygon(4% 0, 96% 0, 100% 72%, 98.4% 100%, 1.6% 100%, 0 72%);
+}
+
+.project-macbook__base span {
+    position: absolute;
+    top: 0;
+    left: 50%;
+    width: 16%;
+    height: 34%;
+    border-radius: 0 0 10px 10px;
+    background: linear-gradient(180deg, #8f959d, #c8ccd2);
+    transform: translateX(-50%);
 }
 
 .project-scene--forge .project-scene__media img {
-    display: block;
-    height: auto;
-    object-fit: contain;
+    transform: none;
 }
 
 .project-scene--forge:hover .project-scene__media img {
@@ -939,24 +960,9 @@
         aspect-ratio: auto;
     }
 
-    .project-browser {
-        grid-template-columns: 56px minmax(0, 1fr) 56px;
-        min-height: 38px;
-        padding: 6px 10px;
-    }
-
-    .project-browser__controls {
-        gap: 5px;
-    }
-
-    .project-browser__controls i {
-        width: 7px;
-        height: 7px;
-    }
-
-    .project-browser__address {
-        padding: 6px 10px;
-        font-size: 0.66rem;
+    .project-macbook {
+        width: 94%;
+        margin-inline: auto;
     }
 
     .project-scene__copy {

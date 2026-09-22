@@ -58,25 +58,33 @@ const projects = [
             data-project-scene
             data-project={project.slug}>
             <div class="project-scene__media" data-project-media>
-              {project.slug === "forge" && (
-                <div class="project-browser" aria-hidden="true">
-                  <span class="project-browser__controls">
-                    <i></i>
-                    <i></i>
-                    <i></i>
-                  </span>
-                  <span class="project-browser__address">forge.domilix.com</span>
-                  <span class="project-browser__spacer"></span>
+              {project.slug === "forge" ? (
+                <div class="project-macbook">
+                  <div class="project-macbook__screen">
+                    <span class="project-macbook__camera" aria-hidden="true"></span>
+                    <img
+                      src={project.image}
+                      alt={project.alt}
+                      width="1478"
+                      height="746"
+                      loading="lazy"
+                      decoding="async"
+                    />
+                  </div>
+                  <div class="project-macbook__base" aria-hidden="true">
+                    <span></span>
+                  </div>
                 </div>
+              ) : (
+                <img
+                  src={project.image}
+                  alt={project.alt}
+                  width="1600"
+                  height="900"
+                  loading="lazy"
+                  decoding="async"
+                />
               )}
-              <img
-                src={project.image}
-                alt={project.alt}
-                width={project.slug === "forge" ? "1478" : "1600"}
-                height={project.slug === "forge" ? "746" : "900"}
-                loading="lazy"
-                decoding="async"
-              />
             </div>
 
             <div class="project-scene__copy" data-project-copy>
