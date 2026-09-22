@@ -32,8 +32,8 @@ const projects = [
     url: "https://ujamora.zendaya.tech",
     page: "/projets/ujamora",
     tag: "Communauté",
-    image: "/assets/images/projects/ujamora.webp",
-    alt: "Constellation de formes en mouvement conçue pour le projet Ujamora",
+    image: "/assets/images/ujamora.png",
+    alt: "Interface Ujamora affichant les espaces communautaires et leurs fichiers partagés",
     description:
       "Le canal remplace le dossier : un espace de fichiers qui porte un nom public, accueille des membres et applique ses propres règles. Vidéo, audio et PDF se lisent sur place.",
   },
@@ -79,8 +79,8 @@ const projects = [
                 <img
                   src={project.image}
                   alt={project.alt}
-                  width="1600"
-                  height="900"
+                  width={project.slug === "ujamora" ? "1486" : "1600"}
+                  height={project.slug === "ujamora" ? "746" : "900"}
                   loading="lazy"
                   decoding="async"
                 />

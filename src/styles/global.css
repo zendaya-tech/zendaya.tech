@@ -897,9 +897,15 @@
 }
 
 .project-scene--ujamora .project-scene__media {
-    aspect-ratio: 16 / 10;
+    aspect-ratio: auto;
     transform: rotate(-3deg);
     transform-origin: 50% 82%;
+}
+
+.project-scene--ujamora .project-scene__media img {
+    display: block;
+    height: auto;
+    object-fit: contain;
 }
 
 .projects-showcase.is-motion-ready .projects-showcase__stage {
@@ -957,6 +963,10 @@
     }
 
     .project-scene--forge .project-scene__media {
+        aspect-ratio: auto;
+    }
+
+    .project-scene--ujamora .project-scene__media {
         aspect-ratio: auto;
     }
 
