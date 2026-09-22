@@ -75,12 +75,28 @@ const projects = [
                     <span></span>
                   </div>
                 </div>
+              ) : project.slug === "ujamora" ? (
+                <div class="project-desktop">
+                  <div class="project-desktop__screen">
+                    <span class="project-desktop__camera" aria-hidden="true"></span>
+                    <img
+                      src={project.image}
+                      alt={project.alt}
+                      width="1486"
+                      height="746"
+                      loading="lazy"
+                      decoding="async"
+                    />
+                  </div>
+                  <div class="project-desktop__stand" aria-hidden="true"></div>
+                  <div class="project-desktop__foot" aria-hidden="true"></div>
+                </div>
               ) : (
                 <img
                   src={project.image}
                   alt={project.alt}
-                  width={project.slug === "ujamora" ? "1486" : "1600"}
-                  height={project.slug === "ujamora" ? "746" : "900"}
+                  width="1600"
+                  height="900"
                   loading="lazy"
                   decoding="async"
                 />

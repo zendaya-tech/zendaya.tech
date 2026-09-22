@@ -261,7 +261,7 @@ const root = document.documentElement;
       .to(domilix, { opacity: 0, duration: 0.45 }, "<0.28")
 
       .to(ujamora, { opacity: 1, duration: 0.18 })
-      .to(ujamoraMedia, { scale: 1, rotation: -3, yPercent: 0, duration: 1.2, ease: "power3.out" }, "<")
+      .to(ujamoraMedia, { scale: 1, rotation: -1.5, yPercent: 0, duration: 1.2, ease: "power3.out" }, "<")
       .to(ujamoraCopy, { opacity: 1, yPercent: 0, duration: 0.95, ease: "power3.out" }, "<0.14")
       .to({}, { duration: 1.15 });
 

@@ -433,8 +433,9 @@
    l'animation ne fait que retarder l'apparition de chaque carte. --- */
 
 .scroll-story__deck {
-    gap: clamp(28px, 4vw, 56px);
+    gap: clamp(22px, 3vw, 42px);
     width: 100%;
+    padding-block: clamp(82px, 7vw, 112px);
 }
 
 .scroll-story__deck-title {
@@ -481,7 +482,7 @@
 
 .scroll-story__card-media {
     display: block;
-    aspect-ratio: 16 / 10;
+    aspect-ratio: 1;
     overflow: hidden;
     background: #e9edf5;
 }
@@ -893,19 +894,98 @@
 }
 
 .project-scene--ujamora {
-    grid-template-columns: minmax(0, 0.7fr) minmax(0, 1.3fr);
+    grid-template-columns: minmax(0, 1.5fr) minmax(300px, 0.62fr);
+    gap: clamp(30px, 3.5vw, 60px);
 }
 
 .project-scene--ujamora .project-scene__media {
+    overflow: visible;
     aspect-ratio: auto;
-    transform: rotate(-3deg);
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
+    transform: rotate(-1.5deg);
     transform-origin: 50% 82%;
 }
 
-.project-scene--ujamora .project-scene__media img {
+.project-desktop {
+    position: relative;
+    width: 100%;
+    padding-bottom: clamp(62px, 6vw, 92px);
+    filter: drop-shadow(0 34px 38px rgba(16, 22, 52, 0.2));
+}
+
+.project-desktop__screen {
+    position: relative;
+    z-index: 3;
+    overflow: hidden;
+    padding: clamp(9px, 0.9vw, 13px) clamp(9px, 0.9vw, 13px) clamp(12px, 1.1vw, 16px);
+    border: 1px solid rgba(255, 255, 255, 0.28);
+    border-radius: clamp(13px, 1.4vw, 20px);
+    background: linear-gradient(145deg, #4b515b 0%, #181b21 34%, #07080a 100%);
+    box-shadow:
+        0 1px 0 rgba(255, 255, 255, 0.38) inset,
+        0 0 0 1px rgba(6, 7, 10, 0.58),
+        0 22px 50px rgba(16, 22, 52, 0.18);
+}
+
+.project-desktop__camera {
+    position: absolute;
+    z-index: 4;
+    top: 4px;
+    left: 50%;
+    width: 4px;
+    height: 4px;
+    border-radius: 50%;
+    background: #11151b;
+    box-shadow: 0 0 0 1px rgba(84, 102, 132, 0.42);
+    transform: translateX(-50%);
+}
+
+.project-desktop__screen img {
     display: block;
+    width: 100%;
     height: auto;
+    border-radius: clamp(5px, 0.5vw, 8px);
     object-fit: contain;
+}
+
+.project-desktop__stand {
+    position: absolute;
+    z-index: 2;
+    bottom: clamp(17px, 1.7vw, 26px);
+    left: 50%;
+    width: clamp(72px, 13%, 132px);
+    height: clamp(54px, 5.4vw, 82px);
+    border: 1px solid rgba(112, 120, 130, 0.28);
+    background: linear-gradient(90deg, #aeb4bc 0%, #eef0f2 46%, #b4bac2 100%);
+    box-shadow: 0 1px 0 rgba(255, 255, 255, 0.72) inset;
+    clip-path: polygon(28% 0, 72% 0, 91% 100%, 9% 100%);
+    transform: translateX(-50%);
+}
+
+.project-desktop__foot {
+    position: absolute;
+    z-index: 1;
+    bottom: clamp(9px, 0.8vw, 13px);
+    left: 50%;
+    width: clamp(150px, 30%, 300px);
+    height: clamp(12px, 1.1vw, 18px);
+    border-radius: 50% 50% 22% 22% / 70% 70% 30% 30%;
+    background: linear-gradient(180deg, #e3e6e9 0%, #9ba2ab 62%, #c8cdd2 100%);
+    box-shadow:
+        0 2px 0 rgba(255, 255, 255, 0.78) inset,
+        0 8px 16px rgba(16, 22, 52, 0.16);
+    transform: translateX(-50%);
+}
+
+.project-scene--ujamora .project-scene__copy h3 {
+    font-size: clamp(4rem, 8vw, 8.8rem);
+}
+
+.project-scene--ujamora:hover .project-scene__media img {
+    transform: none;
 }
 
 .projects-showcase.is-motion-ready .projects-showcase__stage {
@@ -970,6 +1050,12 @@
         aspect-ratio: auto;
     }
 
+    .project-desktop {
+        width: 96%;
+        margin-inline: auto;
+        padding-bottom: 58px;
+    }
+
     .project-macbook {
         width: 94%;
         margin-inline: auto;
@@ -1013,6 +1099,73 @@
 
     .project-scene--domilix .project-scene__copy p:not(.project-scene__tag) {
         color: var(--projects-muted);
+    }
+}
+
+@media (max-height: 700px) and (min-width: 720px) {
+    .scroll-story__deck {
+        gap: 16px;
+        padding: 74px 32px 14px;
+    }
+
+    .scroll-story__cards {
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 12px;
+    }
+
+    .scroll-story__card-body {
+        padding: 10px 12px;
+    }
+
+    .scroll-story__card-title {
+        font-size: 0.92rem;
+    }
+
+    .project-scene {
+        padding: 78px 32px 22px;
+    }
+
+    .project-scene__copy {
+        gap: 12px;
+    }
+
+    .project-scene__copy h3,
+    .project-scene--ujamora .project-scene__copy h3 {
+        font-size: clamp(3.5rem, 7vw, 5.4rem);
+    }
+
+    .project-scene__copy p {
+        font-size: 0.94rem;
+        line-height: 1.35;
+    }
+
+    .project-scene__copy a {
+        min-height: 42px;
+    }
+
+    .project-desktop {
+        width: min(68%, 520px);
+        padding-bottom: 48px;
+        margin-inline: auto;
+    }
+
+    .project-desktop__stand {
+        bottom: 13px;
+        height: 45px;
+    }
+
+    .project-desktop__foot {
+        bottom: 6px;
+    }
+}
+
+@media (max-height: 500px) and (min-width: 720px) {
+    .project-scene--ujamora .project-scene__copy > p:not(.project-scene__tag) {
+        display: none;
+    }
+
+    .project-desktop {
+        width: min(58%, 460px);
     }
 }
 
