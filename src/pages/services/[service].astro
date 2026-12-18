@@ -35,7 +35,7 @@ const { service } = Astro.props;
       <div class="studio-shell studio-services__grid">
         <header class="studio-heading"><h2 id="offerings-title">Ce qu’on sait faire.</h2></header>
         <dl>
-          {service.offerings.map((offering) => <div><dt>{offering.title}</dt><dd>{offering.text}</dd></div>)}
+          {service.offerings.map((offering) => <div id={offering.id}><dt>{offering.title}</dt><dd>{offering.text}</dd></div>)}
         </dl>
       </div>
     </section>

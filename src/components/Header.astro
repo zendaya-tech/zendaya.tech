@@ -26,15 +26,24 @@ const contact = contactHref("Bonjour, je souhaite discuter d’un projet avec Ze
 </header>
 
 <style is:global>
-  .site-header { position: fixed; inset: 0 0 auto; z-index: 50; background: #542bbb; color: #fff; }
+  .site-header {
+    --nav-violet: #542bbb;
+    --nav-open: #32166c;
+    --nav-width: min(100% - clamp(36px, 9vw, 144px), 1320px);
+    position: fixed;
+    inset: 0 0 auto;
+    z-index: 50;
+    background: var(--nav-violet);
+    color: #fff;
+  }
+  .site-header:has(.site-nav-desktop details[open], .site-nav-mobile[open]) { background: var(--nav-open); }
   .site-nav {
-    position: relative;
     display: flex;
     align-items: center;
     justify-content: space-between;
     gap: 12px;
     min-height: 72px;
-    width: min(100% - clamp(36px, 9vw, 144px), 1320px);
+    width: var(--nav-width);
     margin-inline: auto;
   }
   .site-nav-brand { display: inline-flex; align-items: center; gap: 8px; white-space: nowrap; }
@@ -42,7 +51,6 @@ const contact = contactHref("Bonjour, je souhaite discuter d’un projet avec Ze
   .site-nav-brand strong { font-weight: 720; }
   .site-nav :is(a, summary):focus-visible { outline: 2px solid white; outline-offset: 2px; }
   .site-nav-links { display: flex; align-items: center; gap: 4px; list-style: none; padding: 0; margin: 0; }
-  .site-nav-links > li { position: relative; }
   .site-nav-links > li > a, .site-nav summary {
     display: flex;
     align-items: center;
@@ -60,22 +68,36 @@ const contact = contactHref("Bonjour, je souhaite discuter d’un projet avec Ze
   .site-nav-links > li > a:hover, .site-nav summary:hover, .site-nav details[open] > summary { background: #ffffff24; }
   .site-nav-chevron { width: 7px; height: 7px; border: solid currentColor; border-width: 0 1.5px 1.5px 0; transform: translateY(-2px) rotate(45deg); }
   .site-nav details[open] > summary .site-nav-chevron { transform: translateY(2px) rotate(225deg); }
-  .site-nav-submenu {
+  .site-nav-panel {
     position: absolute;
-    inset: 100% auto auto 0;
-    min-width: 222px;
-    margin: 0;
-    padding: 7px;
-    list-style: none;
-    border: 1px solid #d9d0ed;
-    border-radius: 9px;
-    background: #fff;
-    color: #211637;
-    box-shadow: 0 14px 32px #21163722;
+    inset: 100% 0 auto;
+    max-height: calc(100dvh - 72px);
+    overflow: auto;
+    overscroll-behavior: contain;
+    background: var(--nav-open);
+    border-top: 1px solid #ffffff26;
+    box-shadow: 0 18px 30px #21163724;
   }
-  .site-nav-submenu a { display: flex; align-items: center; min-height: 44px; padding: 9px 12px; border-radius: 5px; }
-  .site-nav-submenu a:hover { background: #eee8fb; color: #49209e; }
-  .site-nav-submenu a:focus-visible { outline: 2px solid #542bbb; outline-offset: -2px; }
+  .site-nav-panel__inner {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr)) auto;
+    gap: clamp(18px, 3vw, 52px);
+    align-items: start;
+    width: var(--nav-width);
+    margin-inline: auto;
+    padding-block: clamp(28px, 4vw, 54px) clamp(36px, 5vw, 72px);
+  }
+  .site-nav-panel__inner--projects { grid-template-columns: repeat(2, minmax(0, 1fr)) auto; }
+  .site-nav-panel__title { display: inline-flex; align-items: center; min-height: 44px; color: #eee4ff; font-weight: 670; }
+  .site-nav-panel__links { margin-top: 8px; }
+  .site-nav-panel__links a { display: flex; align-items: center; min-height: 44px; }
+  .site-nav-panel__links a:hover, .site-nav-panel__title:hover, .site-nav-panel__project:hover > span { text-decoration: underline; text-underline-offset: .23em; }
+  .site-nav-panel__project { display: grid; justify-items: start; gap: 4px; padding-block: 8px; }
+  .site-nav-panel__project > span { font-size: clamp(1.4rem, 2.5vw, 2.2rem); font-weight: 620; line-height: 1.15; }
+  .site-nav-panel__project small { color: #ddd0f7; font-size: .95rem; }
+  .site-nav-panel__all { display: inline-flex; align-items: center; justify-content: space-between; gap: 14px; min-height: 48px; padding: 8px 13px; border: 1px solid #ffffff80; border-radius: 6px; font-weight: 580; }
+  .site-nav-panel__all:hover { background: #ffffff24; }
+  .site-nav-panel__all span { font-size: 1.28rem; line-height: 1; }
   .site-nav-cta { display: inline-flex; align-items: center; min-height: 44px; padding: 8px 20px; border-radius: 30px; color: #40208f; background: #fff; font-weight: 640; }
   .site-nav-cta:hover { background: #eee8fb; }
   .site-nav-mobile { display: none; }
@@ -83,9 +105,13 @@ const contact = contactHref("Bonjour, je souhaite discuter d’un projet avec Ze
   @media (max-width: 900px) {
     .site-nav-desktop, .site-nav-cta { display: none; }
     .site-nav-mobile { display: block; }
-    .site-nav-mobile__panel { position: absolute; inset: 100% 0 auto; max-height: min(70dvh, 540px); overflow: auto; overscroll-behavior: contain; padding: 8px; border-radius: 0 0 10px 10px; background: #48239e; box-shadow: 0 14px 32px #21163733; }
-    .site-nav-links--mobile { display: grid; gap: 2px; }
-    .site-nav-links--mobile .site-nav-submenu { position: static; min-width: 0; margin: 2px 0 5px 8px; box-shadow: none; }
+    .site-nav-mobile__panel { position: absolute; inset: 100% 0 auto; max-height: calc(100dvh - 72px); overflow: auto; overscroll-behavior: contain; background: var(--nav-open); border-top: 1px solid #ffffff26; box-shadow: 0 14px 32px #21163733; }
+    .site-nav-links--mobile { display: grid; gap: 2px; width: var(--nav-width); margin-inline: auto; padding-block: 8px 16px; }
+    .site-nav-links--mobile .site-nav-panel { position: static; max-height: none; overflow: visible; border: 0; box-shadow: none; }
+    .site-nav-links--mobile .site-nav-panel__inner { grid-template-columns: 1fr; gap: 0; width: auto; margin: 4px 0 6px 12px; padding: 0 0 8px 12px; border-left: 1px solid #ffffff50; }
+    .site-nav-links--mobile .site-nav-panel__project { display: flex; align-items: center; min-height: 44px; }
+    .site-nav-links--mobile .site-nav-panel__project > span { font-size: inherit; }
+    .site-nav-links--mobile .site-nav-panel__all { justify-self: start; margin-top: 6px; }
   }
   @media (max-width: 345px) {
     .site-nav-brand { font-size: .85rem; }
@@ -122,6 +148,12 @@ const contact = contactHref("Bonjour, je souhaite discuter d’un projet avec Ze
 
     document.addEventListener("click", (event) => {
       if (event.target instanceof Node && !header.contains(event.target)) {
+        for (const menu of disclosures) menu.open = false;
+      }
+    });
+
+    header.addEventListener("focusout", (event) => {
+      if (event.relatedTarget instanceof Node && !header.contains(event.relatedTarget)) {
         for (const menu of disclosures) menu.open = false;
       }
     });

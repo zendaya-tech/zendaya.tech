@@ -3,9 +3,8 @@ import { serviceHref, services } from "../services";
 
 const { mobile = false } = Astro.props as { mobile?: boolean };
 const projects = [
-  { label: "Toutes les réalisations", href: "/#projets" },
-  { label: "Forge", href: "https://forge.domilix.com" },
-  { label: "Ujamora", href: "/projets/ujamora/" },
+  { label: "Forge", category: "ERP métier", href: "https://forge.domilix.com" },
+  { label: "Ujamora", category: "Plateforme communautaire", href: "/projets/ujamora/" },
 ];
 ---
 
@@ -13,18 +12,41 @@ const projects = [
   <li>
     <details data-nav-group>
       <summary>Services <span class="site-nav-chevron" aria-hidden="true"></span></summary>
-      <ul class="site-nav-submenu">
-        <li><a href="/#expertises">Ce qu’on sait faire</a></li>
-        {services.map((service) => <li><a href={serviceHref(service.slug)} lang="en">{service.label}</a></li>)}
-      </ul>
+      <div class="site-nav-panel">
+        <div class="site-nav-panel__inner">
+          {services.map((service) => (
+            <div class="site-nav-panel__group">
+              <a class="site-nav-panel__title" href={serviceHref(service.slug)} lang="en">{service.label}</a>
+              {!mobile && (
+                <ul class="site-nav-panel__links">
+                  {service.offerings.map((offering) => (
+                    <li><a href={`${serviceHref(service.slug)}#${offering.id}`}>{offering.title}</a></li>
+                  ))}
+                </ul>
+              )}
+            </div>
+          ))}
+          <a class="site-nav-panel__all" href="/#expertises">Voir tous les services <span aria-hidden="true">↘</span></a>
+        </div>
+      </div>
     </details>
   </li>
   <li>
     <details data-nav-group>
       <summary>Projets <span class="site-nav-chevron" aria-hidden="true"></span></summary>
-      <ul class="site-nav-submenu">
-        {projects.map((project) => <li><a href={project.href}>{project.label}</a></li>)}
-      </ul>
+      <div class="site-nav-panel">
+        <div class="site-nav-panel__inner site-nav-panel__inner--projects">
+          {projects.map((project) => (
+            <div class="site-nav-panel__group">
+              <a class="site-nav-panel__project" href={project.href}>
+                <span>{project.label}</span>
+                {!mobile && <small>{project.category}</small>}
+              </a>
+            </div>
+          ))}
+          <a class="site-nav-panel__all" href="/#projets">Voir les réalisations <span aria-hidden="true">↘</span></a>
+        </div>
+      </div>
     </details>
   </li>
   <li><a href="/#jeux">Jeux</a></li>
