@@ -15,13 +15,6 @@ const projects = [
     url: "https://forge.domilix.com",
   },
   {
-    name: "Domilix", category: "Immobilier", theme: "domilix", image: "domilix.webp",
-    alt: "Illustration architecturale du projet Domilix", imageHeight: 800,
-    headline: "Trouver un logement au Cameroun.",
-    description: "Une plateforme pour trouver un logement au Cameroun, quartier par quartier.",
-    url: "https://domilix.com",
-  },
-  {
     name: "Ujamora", category: "Communauté", theme: "ujamora", image: "ujamora.webp",
     alt: "Interface des canaux Ujamora",
     headline: "Donner un espace aux communautés.",
@@ -36,26 +29,21 @@ const services = [
   { title: "Automatisation et IA", text: "Des outils connectés pour réduire les ressaisies et les tâches répétitives." },
   { title: "Marketing digital", text: "Référencement, contenus et campagnes pour aider vos clients à vous trouver." },
 ];
+
+const whooitemUrl = "https://zendaya.tech/projets/whooitem/play/";
 ---
 
 <BaseLayout>
   <Header />
   <main id="accueil" class="studio">
     <section class="studio-hero" aria-labelledby="hero-title">
-      <div class="studio-shell studio-hero__grid">
-        <div class="studio-hero__copy">
-          <p class="studio-label">Studio de création numérique</p>
-          <h1 id="hero-title">Des outils numériques pour <em>le travail réel.</em></h1>
-          <p class="studio-lead">Nous concevons des sites, des applications et des outils d’IA qui simplifient le quotidien de vos équipes.</p>
-          <div class="studio-actions">
-            <a class="studio-button" href="#projets">Voir nos réalisations <span aria-hidden="true">↓</span></a>
-            <a class="studio-button studio-button--outline" href="#contact">Parler de votre projet <span aria-hidden="true">↗</span></a>
-          </div>
+      <div class="studio-shell">
+        <h1 id="hero-title">Nous concevons et développons des produits numériques.</h1>
+        <p class="studio-lead">Sites web, applications métier et outils d’IA pour simplifier le quotidien de vos équipes.</p>
+        <div class="studio-actions">
+          <a class="studio-button" href="#contact">Parler de votre projet <span aria-hidden="true">→</span></a>
+          <a class="studio-button studio-button--outline" href="#projets">Voir nos réalisations <span aria-hidden="true">→</span></a>
         </div>
-        <figure class="studio-hero__media">
-          <img src="/assets/images/forge.png" alt="Aperçu de l’interface de gestion Forge" width="1478" height="746" fetchpriority="high" />
-          <figcaption><strong>Forge</strong><span>ERP métier</span></figcaption>
-        </figure>
       </div>
     </section>
 
@@ -69,7 +57,7 @@ const services = [
           {projects.map((project) => (
             <article class={`studio-project studio-project--${project.theme}`}>
               <div class="studio-project__image">
-                <img src={`/assets/images/projects/${project.image}`} alt={project.alt} width="1600" height={project.imageHeight ?? 900} loading="lazy" decoding="async" />
+                <img src={`/assets/images/projects/${project.image}`} alt={project.alt} width="1600" height="900" loading="lazy" decoding="async" />
               </div>
               <div class="studio-project__info">
                 <p class="studio-label">{project.name} / {project.category}</p>
@@ -86,8 +74,8 @@ const services = [
     <section id="expertises" class="studio-services" aria-labelledby="studio-services-title">
       <div class="studio-shell studio-services__grid">
         <header class="studio-heading">
-          <p class="studio-label">Expertises</p>
-          <h2 id="studio-services-title">De l’idée à la mise en ligne.</h2>
+          <p class="studio-label">Services</p>
+          <h2 id="studio-services-title">Ce qu’on sait faire.</h2>
         </header>
         <dl>
           {services.map((service) => (
@@ -100,22 +88,27 @@ const services = [
     <section id="jeux" class="studio-games" aria-labelledby="studio-games-title">
       <div class="studio-shell">
         <header class="studio-heading"><h2 id="studio-games-title">Jeux du studio</h2></header>
-        <div class="studio-game-grid">
-          <article class="studio-game">
-            <a class="studio-game__art studio-game__art--whooitem" href="https://zendaya.tech/projets/whooitem/play/" aria-label="Jouer à Whooitem">
-              <img src="/assets/images/projects/whooitem.svg" alt="" loading="lazy" />
-            </a>
+        <article class="studio-game">
+          <a class="studio-game__art" href={whooitemUrl} aria-label="Jouer à Whooitem">
+            <img src="/assets/images/projects/whooitem.svg" alt="" loading="lazy" />
+          </a>
+          <div class="studio-game__info">
             <h3>Whooitem</h3>
             <p>Un cache-cache multijoueur où les joueurs se déguisent en objets.</p>
-            <a class="studio-link" href="https://zendaya.tech/projets/whooitem/play/">Jouer <span aria-hidden="true">↗</span></a>
-          </article>
-          <article class="studio-game">
-            <div class="studio-game__art">
-              <img src="/assets/images/projects/hordra.webp" alt="Illustration du jeu Hordra" width="960" height="540" loading="lazy" decoding="async" />
-            </div>
-            <h3>Hordra</h3>
-            <p>Un jeu d’action et de survie où il faut défendre le noyau contre des vagues de monstres.</p>
-          </article>
+            <a class="studio-link" href={whooitemUrl}>Jouer <span aria-hidden="true">↗</span></a>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <section id="a-propos" class="studio-about" aria-labelledby="studio-about-title">
+      <div class="studio-shell studio-split">
+        <header class="studio-heading">
+          <h2 id="studio-about-title">À propos de Zendaya Technology.</h2>
+        </header>
+        <div class="studio-about__copy">
+          <p>Zendaya Technology conçoit des produits numériques pour les entreprises. Nous accompagnons nos clients du cadrage à la mise en ligne, puis formons leurs équipes à la prise en main.</p>
+          <p>Nous développons aussi nos propres produits, comme Forge, Ujamora et le jeu Whooitem.</p>
         </div>
       </div>
     </section>

@@ -16,14 +16,20 @@ const navLink = [
 
 const subLink =
   "block rounded-[6px] px-3 py-2 text-[0.88rem] font-[520] text-ink/70 transition-colors hover:bg-ink/5 hover:text-ink";
+
+const navigation = [
+  { label: "Services", href: "/#expertises" },
+  { label: "Projets", href: "/#projets" },
+  { label: "Jeux", href: "/#jeux" },
+  { label: "About us", href: "/#a-propos", lang: "en" },
+  { label: "Contact", href: "/#contact" },
+];
 ---
 
-<header class="fixed inset-x-0 top-0 z-50">
-  <nav
-    class="flex min-h-[72px] w-full items-center justify-between gap-6 border-b border-[rgba(14,18,42,0.10)] bg-[rgba(250,251,254,0.82)] px-[clamp(18px,4vw,64px)] backdrop-blur-2xl backdrop-saturate-150"
-    aria-label="Navigation principale">
+<header class="fixed inset-x-0 top-0 z-50 border-b border-ink/10 bg-[#f8f7f3]/95 backdrop-blur-xl">
+  <nav class="mx-auto flex min-h-[72px] w-[min(calc(100%_-_clamp(36px,9vw,144px)),1320px)] items-center justify-between gap-3" aria-label="Navigation principale">
     <a
-      class="flex shrink-0 items-center gap-3 motion-safe:entering:animate-en-lift-short motion-safe:entering:[animation-delay:120ms]"
+      class="flex shrink-0 items-center gap-2 sm:gap-3"
       href="/#accueil"
       aria-label="Zendaya Technology, accueil">
       <img
@@ -42,48 +48,23 @@ const subLink =
       </span>
     </a>
 
-    <div
-      class="hidden items-center gap-4 motion-safe:entering:animate-en-lift-short motion-safe:entering:[animation-delay:260ms] md:flex">
-      <a class={navLink} href="/#expertises">Expertises</a>
-
-      {/* sous-menu en CSS pur : focus-within le garde accessible au clavier */}
-      <div class="group relative">
-        <a class={`${navLink} inline-flex items-center gap-1.5`} href="/#projets">
-          Projets
-          <svg
-            class="w-[9px] fill-none stroke-current transition-transform duration-300 [stroke-linecap:round] [stroke-linejoin:round] [stroke-width:1.8] group-focus-within:rotate-180 group-hover:rotate-180"
-            viewBox="0 0 10 6"
-            aria-hidden="true">
-            <path d="M1 1.2 L5 4.8 L9 1.2"></path>
-          </svg>
-        </a>
-
-        <div
-          class="invisible absolute top-full left-0 min-w-[190px] translate-y-1 rounded-[8px] border border-[rgba(14,18,42,0.12)] bg-[rgba(252,253,255,0.97)] p-1.5 opacity-0 shadow-[0_18px_44px_rgba(16,22,52,0.14)] backdrop-blur-xl transition-[opacity,translate,visibility] duration-200 group-focus-within:visible group-focus-within:translate-y-0 group-focus-within:opacity-100 group-hover:visible group-hover:translate-y-0 group-hover:opacity-100">
-          <a class={subLink} href="/projets/ujamora">Ujamora</a>
-          <a class={subLink} href="/#jeux">Jeux du studio</a>
-        </div>
-      </div>
-
-      <a class={navLink} href="/#contact">Contact</a>
+    <div class="hidden items-center gap-2 whitespace-nowrap lg:flex">
+      {navigation.map((item) => <a class={navLink} href={item.href} lang={item.lang}>{item.label}</a>)}
     </div>
 
-    <details class="group relative ml-auto md:hidden">
+    <details class="relative ml-auto lg:hidden">
       <summary class="flex min-h-11 cursor-pointer list-none items-center px-2 font-medium [&::-webkit-details-marker]:hidden">
         Menu
       </summary>
       <div class="absolute top-full right-0 z-10 min-w-[170px] rounded-lg border border-ink/15 bg-white p-1.5 shadow-lg">
-        <a class={subLink} href="/#projets">Projets</a>
-        <a class={subLink} href="/#expertises">Expertises</a>
-        <a class={subLink} href="/#jeux">Jeux du studio</a>
-        <a class={subLink} href="/#contact">Contact</a>
+        {navigation.map((item) => <a class={subLink} href={item.href} lang={item.lang}>{item.label}</a>)}
       </div>
     </details>
 
     <a
       href={CONTACT}
       {...hasWhatsapp ? { target: "_blank", rel: "noopener noreferrer" } : {}}
-      class="hidden min-h-[44px] shrink-0 items-center rounded-full border border-transparent bg-ink px-5 text-[0.92rem] font-[650] text-[#f7f9fc] transition-[transform,background-color] duration-300 hover:-translate-y-0.5 hover:bg-[#251c4a] active:translate-y-px md:inline-flex motion-safe:entering:animate-en-lift-short motion-safe:entering:[animation-delay:400ms]">
+      class="hidden min-h-[44px] shrink-0 items-center rounded-full border border-transparent bg-ink px-5 text-[0.92rem] font-[650] text-[#f7f9fc] transition-colors hover:bg-accent lg:inline-flex">
       Démarrer
     </a>
   </nav>
