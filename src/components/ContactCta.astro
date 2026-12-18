@@ -1,73 +1,22 @@
 ---
 import { EMAIL, contactHref, hasWhatsapp } from "../config";
 
-const primary = contactHref(
-  "Bonjour, je souhaite parler d'un problème avec Zendaya Technology.",
-  "Parler d'un problème",
-);
-
-const reassurance = [
-  "Premier échange sans engagement",
-  "Un plan et un budget avant de démarrer",
-  "Un interlocuteur unique",
-];
+const message = "Bonjour, je souhaite discuter d’un projet avec Zendaya Technology.";
+const primary = contactHref(message, "Discuter d’un projet");
 ---
 
-<section
-  id="contact"
-  class="relative isolate overflow-hidden bg-ink px-[clamp(20px,5vw,78px)] py-[clamp(80px,11vw,160px)] text-[#f7f9fc]">
-  <div
-    class="pointer-events-none absolute inset-0 -z-10 bg-[radial-gradient(ellipse_70%_60%_at_50%_0%,rgba(255,255,255,0.09),transparent_70%)]"
-    aria-hidden="true">
-  </div>
-
-  <div class="mx-auto grid w-full max-w-[880px] justify-items-center gap-[clamp(26px,3.4vw,44px)] text-center">
-    <h2
-      class="m-0 max-w-[16ch] text-[clamp(2.6rem,7vw,5.4rem)] leading-[0.92] font-[740] tracking-[-0.045em] text-balance">
-      Parlons de votre problème.
-    </h2>
-
-    <p class="m-0 max-w-[46ch] text-[clamp(1.05rem,1.7vw,1.32rem)] leading-[1.45] text-[#b9c0d6] text-balance">
-      Décrivez votre besoin en deux lignes. On vous répond avec une première piste, sans
-      engagement.
-    </p>
-
-    <div class="flex flex-wrap items-center justify-center gap-3">
-      <a
-        href={primary}
-        {...hasWhatsapp ? { target: "_blank", rel: "noopener noreferrer" } : {}}
-        class="inline-flex min-h-[56px] items-center gap-3 rounded-full bg-[#f7f9fc] px-7 text-[1.02rem] font-[660] text-ink transition-[transform,background-color] duration-300 hover:-translate-y-0.5 hover:bg-white active:translate-y-px">
-        {
-          hasWhatsapp && (
-            <svg class="size-[19px] fill-current" viewBox="0 0 24 24" aria-hidden="true">
-              <path d="M12.04 2C6.58 2 2.13 6.45 2.13 11.91c0 1.75.46 3.45 1.32 4.95L2 22l5.25-1.38a9.9 9.9 0 0 0 4.79 1.22h.01c5.46 0 9.91-4.45 9.91-9.91C21.96 6.45 17.5 2 12.04 2Zm5.8 14.03c-.24.68-1.42 1.32-1.96 1.37-.5.05-.98.23-3.3-.69-2.77-1.09-4.53-3.92-4.67-4.1-.14-.18-1.12-1.49-1.12-2.85 0-1.35.71-2.02.96-2.29.25-.27.55-.34.73-.34.18 0 .37 0 .53.01.17.01.4-.06.62.48.24.57.8 1.97.87 2.11.07.14.12.31.02.49-.09.18-.14.29-.28.45-.14.16-.29.36-.42.48-.14.14-.28.29-.12.57.16.27.72 1.18 1.54 1.92 1.06.94 1.95 1.23 2.23 1.37.27.14.43.12.59-.07.16-.18.68-.79.86-1.07.18-.27.36-.22.61-.13.25.09 1.6.75 1.87.89.27.14.46.2.53.32.07.11.07.66-.17 1.34Z" />
-            </svg>
-          )
-        }
-        {hasWhatsapp ? "Écrire sur WhatsApp" : "Écrire à l'équipe"}
+<section id="contact" class="studio-contact" aria-labelledby="contact-title">
+  <div class="studio-shell studio-contact__grid">
+    <header class="studio-heading">
+      <p class="studio-label">Contact</p>
+      <h2 id="contact-title">Parlons de votre projet.</h2>
+    </header>
+    <div class="studio-contact__details">
+      <p>Décrivez votre besoin en quelques mots. On vous répond avec une première piste, sans engagement.</p>
+      <a class="studio-button" href={primary} {...hasWhatsapp ? { target: "_blank", rel: "noopener noreferrer" } : {}}>
+        {hasWhatsapp ? "Écrire sur WhatsApp" : "Écrire à l’équipe"} <span aria-hidden="true">↗</span>
       </a>
-
-      <a
-        href={`mailto:${EMAIL}?subject=${encodeURIComponent("Parler d'un problème")}`}
-        class="inline-flex min-h-[56px] items-center gap-2.5 rounded-full border border-white/25 px-7 text-[1.02rem] font-[620] transition-[transform,background-color] duration-300 hover:-translate-y-0.5 hover:bg-white/10 active:translate-y-px">
-        {EMAIL}
-      </a>
+      {hasWhatsapp && <a class="studio-link" href={`mailto:${EMAIL}`}>{EMAIL}</a>}
     </div>
-
-    <ul class="m-0 flex flex-wrap justify-center gap-x-7 gap-y-3 p-0">
-      {
-        reassurance.map((item) => (
-          <li class="flex items-center gap-2 text-[0.92rem] text-[#9aa3bd]">
-            <svg
-              class="size-[13px] shrink-0 fill-none stroke-[#8db6c8] [stroke-linecap:round] [stroke-linejoin:round] [stroke-width:2.3]"
-              viewBox="0 0 14 14"
-              aria-hidden="true">
-              <path d="M1.6 7.4 L5.2 11 L12.4 3.2" />
-            </svg>
-            {item}
-          </li>
-        ))
-      }
-    </ul>
   </div>
 </section>

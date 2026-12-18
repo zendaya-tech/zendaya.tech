@@ -10,18 +10,21 @@ const projects = [
   {
     name: "Forge", category: "ERP métier", theme: "forge", image: "forge.webp",
     alt: "Tableau de bord de Forge",
+    headline: "Relier le terrain et le bureau.",
     description: "Un ERP pour gérer les plannings, les équipes, les stocks et les finances au même endroit.",
     url: "https://forge.domilix.com",
   },
   {
     name: "Domilix", category: "Immobilier", theme: "domilix", image: "domilix.webp",
     alt: "Illustration architecturale du projet Domilix", imageHeight: 800,
+    headline: "Trouver un logement au Cameroun.",
     description: "Une plateforme pour trouver un logement au Cameroun, quartier par quartier.",
     url: "https://domilix.com",
   },
   {
     name: "Ujamora", category: "Communauté", theme: "ujamora", image: "ujamora.webp",
     alt: "Interface des canaux Ujamora",
+    headline: "Donner un espace aux communautés.",
     description: "Des espaces communautaires pour partager et consulter fichiers, vidéos et documents.",
     url: "/projets/ujamora",
   },
@@ -65,12 +68,12 @@ const services = [
         <div class="studio-portfolio">
           {projects.map((project) => (
             <article class={`studio-project studio-project--${project.theme}`}>
-              <a class="studio-project__image" href={project.url} aria-label={`Découvrir ${project.name}`}>
+              <div class="studio-project__image">
                 <img src={`/assets/images/projects/${project.image}`} alt={project.alt} width="1600" height={project.imageHeight ?? 900} loading="lazy" decoding="async" />
-              </a>
+              </div>
               <div class="studio-project__info">
-                <p class="studio-label">{project.category}</p>
-                <h3>{project.name}</h3>
+                <p class="studio-label">{project.name} / {project.category}</p>
+                <h3>{project.headline}</h3>
                 <p>{project.description}</p>
                 <a class="studio-link" href={project.url}>{project.name === "Ujamora" ? "Découvrir le projet" : "Voir le site"} <span aria-hidden="true">↗</span></a>
               </div>
