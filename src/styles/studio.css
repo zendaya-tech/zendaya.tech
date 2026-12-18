@@ -49,7 +49,27 @@
 .studio-hero .studio-button--outline { border-color: #b9b1c6; }
 .studio-hero .studio-button--outline:hover { border-color: var(--studio-violet); }
 
-.studio-projects, .studio-services, .studio-games, .studio-about, .studio-faq, .studio-contact { padding-block: clamp(54px, 7.6vw, 116px); }
+.studio-client-proof, .studio-projects, .studio-services, .studio-games, .studio-about, .studio-faq, .studio-contact { padding-block: clamp(54px, 7.6vw, 116px); }
+.studio-client-proof { border-top: 1px solid var(--studio-line); }
+.studio-client-proof__grid { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); align-items: center; gap: clamp(24px, 6vw, 88px); }
+.studio-client-proof h2 { margin-block: 12px 20px; font-size: clamp(2.35rem, 4.6vw, 4.6rem); font-weight: 540; line-height: 1.02; letter-spacing: -.055em; text-wrap: pretty; }
+.studio-client-proof__intro { max-width: 46ch; margin-bottom: 14px; color: var(--studio-muted); font-size: clamp(1rem, 1.6vw, 1.25rem); }
+.studio-client-proof__stat {
+  display: grid;
+  justify-items: start;
+  align-content: end;
+  min-height: clamp(230px, 29vw, 410px);
+  padding: clamp(26px, 4vw, 58px);
+  overflow: hidden;
+  border-radius: 20px;
+  color: #fff;
+  background:
+    repeating-linear-gradient(0deg, transparent 0 31px, #ffffff18 31px 32px),
+    repeating-linear-gradient(90deg, transparent 0 31px, #ffffff18 31px 32px),
+    #542bbb;
+}
+.studio-client-proof__number { font-size: clamp(5rem, 13vw, 12rem); line-height: .83; letter-spacing: -.075em; font-weight: 650; }
+.studio-client-proof__caption { margin-top: 16px; font-size: clamp(1rem, 1.8vw, 1.4rem); font-weight: 530; }
 .studio-projects { background: #fff; }
 .studio-heading { margin-bottom: clamp(26px, 4vw, 54px); }
 .studio-heading h2 { max-width: 17ch; margin-top: 10px; font-size: clamp(2.4rem, 5.2vw, 5rem); line-height: 1; font-weight: 690; letter-spacing: -.061em; }
@@ -80,6 +100,9 @@ a.studio-game__art:hover img { transform: scale(1.035); }
 .studio-services dl > div:last-child { border-bottom: 1px solid #59496e; }
 .studio-services dt { font-size: clamp(1.2rem, 2vw, 1.65rem); font-weight: 650; }
 .studio-services dd { margin: 4px 0 0; color: #ddd1ed; }
+.studio-service-link { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.studio-service-link:hover { color: #d8c5ff; }
+.studio-service-link:focus-visible { outline-color: #d8c5ff; }
 
 .studio-games { background: var(--studio-paper); }
 .studio-game { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); gap: clamp(20px, 4vw, 64px); align-items: center; }
@@ -98,8 +121,17 @@ a.studio-game__art:hover img { transform: scale(1.035); }
 .studio-contact__details { display: grid; justify-items: start; gap: 12px; }
 .studio-contact__details p { max-width: 38ch; margin-bottom: 8px; font-size: clamp(1rem, 1.6vw, 1.2rem); color: #453763; }
 
+.studio-detail-hero { padding-block: clamp(112px, 11vw, 176px) clamp(54px, 7vw, 100px); }
+.studio-detail-grid { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); gap: clamp(24px, 6vw, 90px); align-items: center; }
+.studio-detail-hero h1 { margin-block: 12px 22px; font-size: clamp(2.5rem, 5.5vw, 5.8rem); line-height: 1.02; font-weight: 560; letter-spacing: -.06em; }
+.studio-detail-art { display: block; width: 100%; max-width: 420px; height: auto; border-radius: 12px; }
+.studio-detail-links { align-self: center; border-top: 1px solid var(--studio-line); }
+.studio-detail-links li { border-bottom: 1px solid var(--studio-line); }
+.studio-detail-links a { display: flex; justify-content: space-between; padding-block: 12px; }
+
 @media (max-width: 780px) {
-  .studio-services__grid, .studio-contact__grid, .studio-project, .studio-game, .studio-split { grid-template-columns: 1fr; }
+  .studio-services__grid, .studio-contact__grid, .studio-project, .studio-game, .studio-split, .studio-detail-grid, .studio-client-proof__grid { grid-template-columns: 1fr; }
+  .studio-detail-art { max-width: 320px; }
 }
 @media (prefers-reduced-motion: reduce) {
   .studio img, .studio-button { transition: none; }

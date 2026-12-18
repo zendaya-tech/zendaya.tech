@@ -1,85 +1,134 @@
 ---
 import { contactHref, hasWhatsapp } from "../config";
+import NavigationLinks from "./NavigationLinks.astro";
 
-const CONTACT = contactHref(
-  "Bonjour, je souhaite parler d'un problème avec Zendaya Technology.",
-  "Parler d'un problème",
-);
-
-// Ancres absolues : le header sert aussi les pages projet, ou un simple
-// "#projets" ne pointerait sur rien.
-const navLink = [
-  "relative px-3 py-2 text-[0.9rem] font-[520] text-ink/65 transition-colors hover:text-ink",
-  "after:absolute after:inset-x-3 after:bottom-0 after:h-px after:origin-left after:scale-x-0 after:bg-accent",
-  "after:transition-transform after:duration-300 hover:after:scale-x-100",
-].join(" ");
-
-const subLink =
-  "block rounded-[6px] px-3 py-2 text-[0.88rem] font-[520] text-ink/70 transition-colors hover:bg-ink/5 hover:text-ink";
-
-const navigation = [
-  { label: "Services", href: "/#expertises" },
-  { label: "Projets", href: "/#projets" },
-  { label: "Jeux", href: "/#jeux" },
-  { label: "About us", href: "/#a-propos", lang: "en" },
-  { label: "Contact", href: "/#contact" },
-];
+const contact = contactHref("Bonjour, je souhaite discuter d’un projet avec Zendaya Technology.", "Discuter d’un projet");
 ---
 
-<header class="fixed inset-x-0 top-0 z-50 border-b border-ink/10 bg-[#f8f7f3]/95 backdrop-blur-xl">
-  <nav class="mx-auto flex min-h-[72px] w-[min(calc(100%_-_clamp(36px,9vw,144px)),1320px)] items-center justify-between gap-3" aria-label="Navigation principale">
-    <a
-      class="flex shrink-0 items-center gap-2 sm:gap-3"
-      href="/#accueil"
-      aria-label="Zendaya Technology, accueil">
-      <img
-        src="/assets/images/logo.png"
-        alt=""
-        width="48"
-        height="48"
-        class="size-[40px] object-contain drop-shadow-[0_10px_24px_rgba(109,63,245,0.22)]"
-      />
-      {/* flux normal plutot que flex : l'espace entre les deux mots reste un vrai
-          espace, donc le nom se copie et se lit correctement */}
-      <span class="text-[1.02rem] leading-none whitespace-nowrap">
-        <strong class="font-[700] [font-variation-settings:'wght'_700]">Zendaya</strong>&nbsp;<span
-          class="font-[520] text-accent [font-variation-settings:'wght'_520]">Technology</span
-        >
-      </span>
+<header class="site-header" data-site-header>
+  <nav class="site-nav" aria-label="Navigation principale">
+    <a class="site-nav-brand" href="/#accueil" aria-label="Zendaya Technology, accueil">
+      <img src="/assets/images/logo.png" alt="" width="40" height="40" />
+      <span><strong>Zendaya</strong> Technology</span>
     </a>
 
-    <div class="hidden items-center gap-2 whitespace-nowrap lg:flex">
-      {navigation.map((item) => <a class={navLink} href={item.href} lang={item.lang}>{item.label}</a>)}
-    </div>
+    <div class="site-nav-desktop"><NavigationLinks /></div>
 
-    <details class="relative ml-auto lg:hidden">
-      <summary class="flex min-h-11 cursor-pointer list-none items-center px-2 font-medium [&::-webkit-details-marker]:hidden">
-        Menu
-      </summary>
-      <div class="absolute top-full right-0 z-10 min-w-[170px] rounded-lg border border-ink/15 bg-white p-1.5 shadow-lg">
-        {navigation.map((item) => <a class={subLink} href={item.href} lang={item.lang}>{item.label}</a>)}
-      </div>
+    <details class="site-nav-mobile" data-nav-mobile>
+      <summary>Menu <span class="site-nav-chevron" aria-hidden="true"></span></summary>
+      <div class="site-nav-mobile__panel"><NavigationLinks mobile /></div>
     </details>
 
-    <a
-      href={CONTACT}
-      {...hasWhatsapp ? { target: "_blank", rel: "noopener noreferrer" } : {}}
-      class="hidden min-h-[44px] shrink-0 items-center rounded-full border border-transparent bg-ink px-5 text-[0.92rem] font-[650] text-[#f7f9fc] transition-colors hover:bg-accent lg:inline-flex">
+    <a class="site-nav-cta" href={contact} {...hasWhatsapp ? { target: "_blank", rel: "noopener noreferrer" } : {}}>
       Démarrer
     </a>
   </nav>
 </header>
 
+<style is:global>
+  .site-header { position: fixed; inset: 0 0 auto; z-index: 50; background: #542bbb; color: #fff; }
+  .site-nav {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    min-height: 72px;
+    width: min(100% - clamp(36px, 9vw, 144px), 1320px);
+    margin-inline: auto;
+  }
+  .site-nav-brand { display: inline-flex; align-items: center; gap: 8px; white-space: nowrap; }
+  .site-nav-brand img { width: 40px; height: 40px; flex: none; object-fit: contain; filter: brightness(0) invert(1); }
+  .site-nav-brand strong { font-weight: 720; }
+  .site-nav :is(a, summary):focus-visible { outline: 2px solid white; outline-offset: 2px; }
+  .site-nav-links { display: flex; align-items: center; gap: 4px; list-style: none; padding: 0; margin: 0; }
+  .site-nav-links > li { position: relative; }
+  .site-nav-links > li > a, .site-nav summary {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 9px;
+    min-height: 44px;
+    padding: 8px 12px;
+    border-radius: 6px;
+    font-weight: 560;
+    cursor: pointer;
+    list-style: none;
+    white-space: nowrap;
+  }
+  .site-nav summary::-webkit-details-marker { display: none; }
+  .site-nav-links > li > a:hover, .site-nav summary:hover, .site-nav details[open] > summary { background: #ffffff24; }
+  .site-nav-chevron { width: 7px; height: 7px; border: solid currentColor; border-width: 0 1.5px 1.5px 0; transform: translateY(-2px) rotate(45deg); }
+  .site-nav details[open] > summary .site-nav-chevron { transform: translateY(2px) rotate(225deg); }
+  .site-nav-submenu {
+    position: absolute;
+    inset: 100% auto auto 0;
+    min-width: 222px;
+    margin: 0;
+    padding: 7px;
+    list-style: none;
+    border: 1px solid #d9d0ed;
+    border-radius: 9px;
+    background: #fff;
+    color: #211637;
+    box-shadow: 0 14px 32px #21163722;
+  }
+  .site-nav-submenu a { display: flex; align-items: center; min-height: 44px; padding: 9px 12px; border-radius: 5px; }
+  .site-nav-submenu a:hover { background: #eee8fb; color: #49209e; }
+  .site-nav-submenu a:focus-visible { outline: 2px solid #542bbb; outline-offset: -2px; }
+  .site-nav-cta { display: inline-flex; align-items: center; min-height: 44px; padding: 8px 20px; border-radius: 30px; color: #40208f; background: #fff; font-weight: 640; }
+  .site-nav-cta:hover { background: #eee8fb; }
+  .site-nav-mobile { display: none; }
+
+  @media (max-width: 900px) {
+    .site-nav-desktop, .site-nav-cta { display: none; }
+    .site-nav-mobile { display: block; }
+    .site-nav-mobile__panel { position: absolute; inset: 100% 0 auto; max-height: min(70dvh, 540px); overflow: auto; overscroll-behavior: contain; padding: 8px; border-radius: 0 0 10px 10px; background: #48239e; box-shadow: 0 14px 32px #21163733; }
+    .site-nav-links--mobile { display: grid; gap: 2px; }
+    .site-nav-links--mobile .site-nav-submenu { position: static; min-width: 0; margin: 2px 0 5px 8px; box-shadow: none; }
+  }
+  @media (max-width: 345px) {
+    .site-nav-brand { font-size: .85rem; }
+    .site-nav-brand img { width: 32px; height: 32px; }
+  }
+</style>
+
 <script>
-  for (const menu of document.querySelectorAll<HTMLDetailsElement>("header nav details")) {
-    menu.addEventListener("click", (event) => {
-      if (event.target instanceof Element && event.target.closest("a")) menu.open = false;
-    });
-    menu.addEventListener("keydown", (event) => {
-      if (event.key === "Escape" && menu.open) {
-        menu.open = false;
-        menu.querySelector("summary")?.focus();
+  const header = document.querySelector<HTMLElement>("[data-site-header]");
+  if (header) {
+    const disclosures = Array.from(header.querySelectorAll<HTMLDetailsElement>("details"));
+    const groups = disclosures.filter((menu) => menu.hasAttribute("data-nav-group"));
+
+    header.addEventListener("click", (event) => {
+      if (event.target instanceof Element && event.target.closest("a")) {
+        for (const menu of disclosures) menu.open = false;
       }
+    });
+
+    for (const group of groups) {
+      group.addEventListener("toggle", () => {
+        if (!group.open) return;
+        for (const other of groups) if (other !== group) other.open = false;
+      });
+    }
+
+    header.addEventListener("keydown", (event) => {
+      if (event.key !== "Escape" || !(event.target instanceof Element)) return;
+      const menu = event.target.closest<HTMLDetailsElement>("details[open]");
+      if (!menu) return;
+      menu.open = false;
+      menu.querySelector("summary")?.focus();
+    });
+
+    document.addEventListener("click", (event) => {
+      if (event.target instanceof Node && !header.contains(event.target)) {
+        for (const menu of disclosures) menu.open = false;
+      }
+    });
+
+    const desktop = matchMedia("(min-width: 901px)");
+    desktop.addEventListener("change", () => {
+      for (const menu of disclosures) menu.open = false;
     });
   }
 </script>

@@ -1,0 +1,33 @@
+---
+import { serviceHref, services } from "../services";
+
+const { mobile = false } = Astro.props as { mobile?: boolean };
+const projects = [
+  { label: "Toutes les réalisations", href: "/#projets" },
+  { label: "Forge", href: "https://forge.domilix.com" },
+  { label: "Ujamora", href: "/projets/ujamora/" },
+];
+---
+
+<ul class:list={["site-nav-links", { "site-nav-links--mobile": mobile }]}>
+  <li>
+    <details data-nav-group>
+      <summary>Services <span class="site-nav-chevron" aria-hidden="true"></span></summary>
+      <ul class="site-nav-submenu">
+        <li><a href="/#expertises">Ce qu’on sait faire</a></li>
+        {services.map((service) => <li><a href={serviceHref(service.slug)} lang="en">{service.label}</a></li>)}
+      </ul>
+    </details>
+  </li>
+  <li>
+    <details data-nav-group>
+      <summary>Projets <span class="site-nav-chevron" aria-hidden="true"></span></summary>
+      <ul class="site-nav-submenu">
+        {projects.map((project) => <li><a href={project.href}>{project.label}</a></li>)}
+      </ul>
+    </details>
+  </li>
+  <li><a href="/#jeux">Jeux</a></li>
+  <li><a href="/about/" lang="en">About us</a></li>
+  <li><a href="/#contact">Contact</a></li>
+</ul>

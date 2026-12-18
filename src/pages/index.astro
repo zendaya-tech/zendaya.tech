@@ -4,6 +4,7 @@ import Header from "../components/Header.astro";
 import Faq from "../components/Faq.astro";
 import ContactCta from "../components/ContactCta.astro";
 import Footer from "../components/Footer.astro";
+import { serviceHref } from "../services";
 import "../styles/studio.css";
 
 const projects = [
@@ -24,10 +25,10 @@ const projects = [
 ];
 
 const services = [
-  { title: "Sites et e-commerce", text: "Sites vitrines et boutiques rapides, simples à mettre à jour." },
-  { title: "Applications métier", text: "Des outils adaptés à vos équipes, du bureau jusqu’au terrain." },
-  { title: "Automatisation et IA", text: "Des outils connectés pour réduire les ressaisies et les tâches répétitives." },
-  { title: "Marketing digital", text: "Référencement, contenus et campagnes pour aider vos clients à vous trouver." },
+  { title: "Sites et e-commerce", text: "Sites vitrines et boutiques rapides, simples à mettre à jour.", href: serviceHref("web-development") },
+  { title: "Applications métier", text: "Des outils adaptés à vos équipes, du bureau jusqu’au terrain.", href: serviceHref("app-development") },
+  { title: "Automatisation et IA", text: "Des outils connectés pour réduire les ressaisies et les tâches répétitives.", href: serviceHref("app-development") },
+  { title: "Marketing digital", text: "Référencement, contenus et campagnes pour aider vos clients à vous trouver.", href: serviceHref("marketing") },
 ];
 
 const whooitemUrl = "https://zendaya.tech/projets/whooitem/play/";
@@ -43,6 +44,21 @@ const whooitemUrl = "https://zendaya.tech/projets/whooitem/play/";
         <div class="studio-actions">
           <a class="studio-button" href="#contact">Parler de votre projet <span aria-hidden="true">→</span></a>
           <a class="studio-button studio-button--outline" href="#projets">Voir nos réalisations <span aria-hidden="true">→</span></a>
+        </div>
+      </div>
+    </section>
+
+    <section class="studio-client-proof" aria-labelledby="client-proof-title">
+      <div class="studio-shell studio-client-proof__grid">
+        <div>
+          <p class="studio-label">La confiance de nos clients</p>
+          <h2 id="client-proof-title">Une centaine de clients nous ont déjà fait confiance.</h2>
+          <p class="studio-client-proof__intro">Sites web, applications métier et marketing digital. Nous accompagnons les entreprises du premier échange à la mise en ligne.</p>
+          <a class="studio-link" href="#projets">Découvrir nos réalisations <span aria-hidden="true">→</span></a>
+        </div>
+        <div class="studio-client-proof__stat">
+          <span class="studio-client-proof__number" aria-hidden="true">100</span>
+          <span class="studio-client-proof__caption">Environ 100 clients satisfaits</span>
         </div>
       </div>
     </section>
@@ -79,7 +95,10 @@ const whooitemUrl = "https://zendaya.tech/projets/whooitem/play/";
         </header>
         <dl>
           {services.map((service) => (
-            <div><dt>{service.title}</dt><dd>{service.text}</dd></div>
+            <div>
+              <dt><a class="studio-service-link" href={service.href}>{service.title} <span aria-hidden="true">→</span></a></dt>
+              <dd>{service.text}</dd>
+            </div>
           ))}
         </dl>
       </div>
@@ -109,6 +128,7 @@ const whooitemUrl = "https://zendaya.tech/projets/whooitem/play/";
         <div class="studio-about__copy">
           <p>Zendaya Technology conçoit des produits numériques pour les entreprises. Nous accompagnons nos clients du cadrage à la mise en ligne, puis formons leurs équipes à la prise en main.</p>
           <p>Nous développons aussi nos propres produits, comme Forge, Ujamora et le jeu Whooitem.</p>
+          <a class="studio-link" href="/about/">À propos de nous <span aria-hidden="true">→</span></a>
         </div>
       </div>
     </section>

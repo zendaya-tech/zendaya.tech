@@ -1,0 +1,45 @@
+---
+import BaseLayout from "../layouts/BaseLayout.astro";
+import Header from "../components/Header.astro";
+import ContactCta from "../components/ContactCta.astro";
+import Footer from "../components/Footer.astro";
+import "../styles/studio.css";
+---
+
+<BaseLayout title="À propos | Zendaya Technology" description="Découvrez Zendaya Technology, notre façon de travailler et les produits que nous développons.">
+  <Header />
+  <main class="studio">
+    <section class="studio-hero" aria-labelledby="about-title">
+      <div class="studio-shell">
+        <p class="studio-label">À propos</p>
+        <h1 id="about-title">Nous sommes Zendaya Technology.</h1>
+        <p class="studio-lead">Nous concevons des sites, des applications et des outils numériques pour résoudre les problèmes concrets des entreprises.</p>
+        <div class="studio-actions">
+          <a class="studio-button" href="#contact">Parler à l’équipe <span aria-hidden="true">→</span></a>
+          <a class="studio-button studio-button--outline" href="/#projets">Voir nos réalisations <span aria-hidden="true">→</span></a>
+        </div>
+      </div>
+    </section>
+    <section class="studio-services" aria-labelledby="method-title">
+      <div class="studio-shell studio-services__grid">
+        <header class="studio-heading"><h2 id="method-title">Comment nous travaillons.</h2></header>
+        <dl>
+          <div><dt>Cadrer le besoin</dt><dd>Nous clarifions les usages, les priorités, le budget et les étapes avant de commencer.</dd></div>
+          <div><dt>Concevoir et développer</dt><dd>Nous transformons le besoin en produit et validons les choix avec vous au fil du travail.</dd></div>
+          <div><dt>Mettre en ligne et transmettre</dt><dd>Nous formons vos équipes à l’utilisation de l’outil et restons disponibles pour les évolutions.</dd></div>
+        </dl>
+      </div>
+    </section>
+    <section class="studio-about" aria-labelledby="products-title">
+      <div class="studio-shell studio-split">
+        <header class="studio-heading"><h2 id="products-title">Nos propres produits.</h2></header>
+        <div class="studio-about__copy">
+          <p>Nous développons aussi Forge pour la gestion d’entreprise, Ujamora pour le partage de fichiers en communauté et Whooitem, notre jeu multijoueur de cache-cache.</p>
+          <a class="studio-link" href="/#projets">Découvrir les réalisations <span aria-hidden="true">→</span></a>
+        </div>
+      </div>
+    </section>
+    <ContactCta />
+  </main>
+  <Footer />
+</BaseLayout>
