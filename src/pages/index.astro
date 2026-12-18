@@ -9,14 +9,14 @@ import "../styles/studio.css";
 
 const projects = [
   {
-    name: "Forge", category: "ERP métier", theme: "forge", image: "forge.webp",
+    name: "Forge", category: "ERP métier", theme: "forge", image: "forge.png", width: 1478, height: 746,
     alt: "Tableau de bord de Forge",
     headline: "Relier le terrain et le bureau.",
     description: "Un ERP pour gérer les plannings, les équipes, les stocks et les finances au même endroit.",
     url: "https://forge.domilix.com",
   },
   {
-    name: "Ujamora", category: "Communauté", theme: "ujamora", image: "ujamora.webp",
+    name: "Ujamora", category: "Communauté", theme: "ujamora", image: "ujamora.png", width: 1486, height: 746,
     alt: "Interface des canaux Ujamora",
     headline: "Donner un espace aux communautés.",
     description: "Des espaces communautaires pour partager et consulter fichiers, vidéos et documents.",
@@ -73,7 +73,7 @@ const whooitemUrl = "https://zendaya.tech/projets/whooitem/play/";
           {projects.map((project) => (
             <article class={`studio-project studio-project--${project.theme}`}>
               <div class="studio-project__image">
-                <img src={`/assets/images/projects/${project.image}`} alt={project.alt} width="1600" height="900" loading="lazy" decoding="async" />
+                <img src={`/assets/images/${project.image}`} alt={project.alt} width={project.width} height={project.height} loading="lazy" decoding="async" />
               </div>
               <div class="studio-project__info">
                 <p class="studio-label">{project.name} / {project.category}</p>
