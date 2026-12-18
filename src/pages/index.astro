@@ -1,25 +1,124 @@
 ---
 import BaseLayout from "../layouts/BaseLayout.astro";
 import Header from "../components/Header.astro";
-import Hero from "../components/Hero.astro";
-import ScrollStory from "../components/ScrollStory.astro";
-import ProjectShowcase from "../components/ProjectShowcase.astro";
 import Faq from "../components/Faq.astro";
 import ContactCta from "../components/ContactCta.astro";
 import Footer from "../components/Footer.astro";
-import ContactFab from "../components/ContactFab.astro";
+import "../styles/studio.css";
+
+const projects = [
+  {
+    name: "Forge", category: "ERP métier", theme: "forge", image: "forge.webp",
+    alt: "Tableau de bord de Forge",
+    description: "Un ERP pour gérer les plannings, les équipes, les stocks et les finances au même endroit.",
+    url: "https://forge.domilix.com",
+  },
+  {
+    name: "Domilix", category: "Immobilier", theme: "domilix", image: "domilix.webp",
+    alt: "Illustration architecturale du projet Domilix", imageHeight: 800,
+    description: "Une plateforme pour trouver un logement au Cameroun, quartier par quartier.",
+    url: "https://domilix.com",
+  },
+  {
+    name: "Ujamora", category: "Communauté", theme: "ujamora", image: "ujamora.webp",
+    alt: "Interface des canaux Ujamora",
+    description: "Des espaces communautaires pour partager et consulter fichiers, vidéos et documents.",
+    url: "/projets/ujamora",
+  },
+];
+
+const services = [
+  { title: "Sites et e-commerce", text: "Sites vitrines et boutiques rapides, simples à mettre à jour." },
+  { title: "Applications métier", text: "Des outils adaptés à vos équipes, du bureau jusqu’au terrain." },
+  { title: "Automatisation et IA", text: "Des outils connectés pour réduire les ressaisies et les tâches répétitives." },
+  { title: "Marketing digital", text: "Référencement, contenus et campagnes pour aider vos clients à vous trouver." },
+];
 ---
 
 <BaseLayout>
   <Header />
-  <main id="accueil">
-    <Hero />
-    <ScrollStory />
-    <ProjectShowcase />
+  <main id="accueil" class="studio">
+    <section class="studio-hero" aria-labelledby="hero-title">
+      <div class="studio-shell studio-hero__grid">
+        <div class="studio-hero__copy">
+          <p class="studio-label">Studio de création numérique</p>
+          <h1 id="hero-title">Des outils numériques pour <em>le travail réel.</em></h1>
+          <p class="studio-lead">Nous concevons des sites, des applications et des outils d’IA qui simplifient le quotidien de vos équipes.</p>
+          <div class="studio-actions">
+            <a class="studio-button" href="#projets">Voir nos réalisations <span aria-hidden="true">↓</span></a>
+            <a class="studio-button studio-button--outline" href="#contact">Parler de votre projet <span aria-hidden="true">↗</span></a>
+          </div>
+        </div>
+        <figure class="studio-hero__media">
+          <img src="/assets/images/forge.png" alt="Aperçu de l’interface de gestion Forge" width="1478" height="746" fetchpriority="high" />
+          <figcaption><strong>Forge</strong><span>ERP métier</span></figcaption>
+        </figure>
+      </div>
+    </section>
+
+    <section id="projets" class="studio-projects" aria-labelledby="studio-projects-title">
+      <div class="studio-shell">
+        <header class="studio-heading">
+          <p class="studio-label">Réalisations</p>
+          <h2 id="studio-projects-title">Des produits que nous avons construits.</h2>
+        </header>
+        <div class="studio-portfolio">
+          {projects.map((project) => (
+            <article class={`studio-project studio-project--${project.theme}`}>
+              <a class="studio-project__image" href={project.url} aria-label={`Découvrir ${project.name}`}>
+                <img src={`/assets/images/projects/${project.image}`} alt={project.alt} width="1600" height={project.imageHeight ?? 900} loading="lazy" decoding="async" />
+              </a>
+              <div class="studio-project__info">
+                <p class="studio-label">{project.category}</p>
+                <h3>{project.name}</h3>
+                <p>{project.description}</p>
+                <a class="studio-link" href={project.url}>{project.name === "Ujamora" ? "Découvrir le projet" : "Voir le site"} <span aria-hidden="true">↗</span></a>
+              </div>
+            </article>
+          ))}
+        </div>
+      </div>
+    </section>
+
+    <section id="expertises" class="studio-services" aria-labelledby="studio-services-title">
+      <div class="studio-shell studio-services__grid">
+        <header class="studio-heading">
+          <p class="studio-label">Expertises</p>
+          <h2 id="studio-services-title">De l’idée à la mise en ligne.</h2>
+        </header>
+        <dl>
+          {services.map((service) => (
+            <div><dt>{service.title}</dt><dd>{service.text}</dd></div>
+          ))}
+        </dl>
+      </div>
+    </section>
+
+    <section id="jeux" class="studio-games" aria-labelledby="studio-games-title">
+      <div class="studio-shell">
+        <header class="studio-heading"><h2 id="studio-games-title">Jeux du studio</h2></header>
+        <div class="studio-game-grid">
+          <article class="studio-game">
+            <a class="studio-game__art studio-game__art--whooitem" href="https://zendaya.tech/projets/whooitem/play/" aria-label="Jouer à Whooitem">
+              <img src="/assets/images/projects/whooitem.svg" alt="" loading="lazy" />
+            </a>
+            <h3>Whooitem</h3>
+            <p>Un cache-cache multijoueur où les joueurs se déguisent en objets.</p>
+            <a class="studio-link" href="https://zendaya.tech/projets/whooitem/play/">Jouer <span aria-hidden="true">↗</span></a>
+          </article>
+          <article class="studio-game">
+            <div class="studio-game__art">
+              <img src="/assets/images/projects/hordra.webp" alt="Illustration du jeu Hordra" width="960" height="540" loading="lazy" decoding="async" />
+            </div>
+            <h3>Hordra</h3>
+            <p>Un jeu d’action et de survie où il faut défendre le noyau contre des vagues de monstres.</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
     <Faq />
     <ContactCta />
   </main>
   <Footer />
-  <ContactFab />
-  <script src="../scripts/main.ts"></script>
 </BaseLayout>

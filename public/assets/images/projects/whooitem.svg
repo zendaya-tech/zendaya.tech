@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 140 160">
+  <defs>
+    <radialGradient id="mascot-shell" cx="35%" cy="28%" r="75%"><stop stop-color="#fffef5"/><stop offset=".62" stop-color="#e9faf4"/><stop offset="1" stop-color="#b5dcd7"/></radialGradient>
+    <radialGradient id="mascot-hand" cx="35%" cy="30%" r="70%"><stop stop-color="#fffff5"/><stop offset="1" stop-color="#88cbc7"/></radialGradient>
+  </defs>
+  <!-- Feet -->
+  <ellipse cx="50" cy="146" rx="20" ry="11" fill="#263d4e"/><ellipse cx="50" cy="143" rx="16" ry="8" fill="url(#mascot-hand)"/>
+  <ellipse cx="92" cy="146" rx="20" ry="11" fill="#263d4e"/><ellipse cx="92" cy="143" rx="16" ry="8" fill="url(#mascot-hand)"/>
+  <!-- Body -->
+  <circle cx="70" cy="82" r="58" fill="#263d4e"/>
+  <circle cx="70" cy="80" r="53" fill="url(#mascot-shell)"/>
+  <path d="M42 36c11-10 27-14 42-11" fill="none" stroke="#fff" stroke-opacity=".8" stroke-width="6" stroke-linecap="round"/>
+  <path d="M22 96a50 50 0 0 0 96 0" fill="none" stroke="#4dc2bb" stroke-width="8" stroke-linecap="round"/>
+  <!-- Face -->
+  <ellipse cx="56" cy="74" rx="6" ry="8" fill="#273f4e"/><ellipse cx="84" cy="74" rx="6" ry="8" fill="#273f4e"/>
+  <circle cx="58" cy="71" r="2.2" fill="#fff"/><circle cx="86" cy="71" r="2.2" fill="#fff"/>
+  <path d="M60 90c6 7 14 7 20 0" fill="none" stroke="#273f4e" stroke-width="4" stroke-linecap="round"/>
+  <ellipse cx="44" cy="86" rx="7" ry="4" fill="#ff9aa8" opacity=".7"/><ellipse cx="96" cy="86" rx="7" ry="4" fill="#ff9aa8" opacity=".7"/>
+  <!-- Hands: one at the side, one waving -->
+  <circle cx="14" cy="98" r="15" fill="#263d4e"/><circle cx="14" cy="96" r="12" fill="url(#mascot-hand)"/>
+  <g class="wave">
+    <circle cx="126" cy="44" r="15" fill="#263d4e"/><circle cx="126" cy="42" r="12" fill="url(#mascot-hand)"/>
+    <path d="M136 26c4 2 6 6 6 10M140 18c6 3 9 10 8 16" fill="none" stroke="#ffe067" stroke-width="3" stroke-linecap="round"/>
+  </g>
+</svg>

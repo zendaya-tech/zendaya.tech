@@ -61,17 +61,44 @@ const subLink =
         <div
           class="invisible absolute top-full left-0 min-w-[190px] translate-y-1 rounded-[8px] border border-[rgba(14,18,42,0.12)] bg-[rgba(252,253,255,0.97)] p-1.5 opacity-0 shadow-[0_18px_44px_rgba(16,22,52,0.14)] backdrop-blur-xl transition-[opacity,translate,visibility] duration-200 group-focus-within:visible group-focus-within:translate-y-0 group-focus-within:opacity-100 group-hover:visible group-hover:translate-y-0 group-hover:opacity-100">
           <a class={subLink} href="/projets/ujamora">Ujamora</a>
+          <a class={subLink} href="/#jeux">Jeux du studio</a>
         </div>
       </div>
 
       <a class={navLink} href="/#contact">Contact</a>
     </div>
 
+    <details class="group relative ml-auto md:hidden">
+      <summary class="flex min-h-11 cursor-pointer list-none items-center px-2 font-medium [&::-webkit-details-marker]:hidden">
+        Menu
+      </summary>
+      <div class="absolute top-full right-0 z-10 min-w-[170px] rounded-lg border border-ink/15 bg-white p-1.5 shadow-lg">
+        <a class={subLink} href="/#projets">Projets</a>
+        <a class={subLink} href="/#expertises">Expertises</a>
+        <a class={subLink} href="/#jeux">Jeux du studio</a>
+        <a class={subLink} href="/#contact">Contact</a>
+      </div>
+    </details>
+
     <a
       href={CONTACT}
       {...hasWhatsapp ? { target: "_blank", rel: "noopener noreferrer" } : {}}
-      class="inline-flex min-h-[44px] shrink-0 items-center rounded-full border border-transparent bg-ink px-5 text-[0.92rem] font-[650] text-[#f7f9fc] transition-[transform,background-color] duration-300 hover:-translate-y-0.5 hover:bg-[#251c4a] active:translate-y-px motion-safe:entering:animate-en-lift-short motion-safe:entering:[animation-delay:400ms]">
+      class="hidden min-h-[44px] shrink-0 items-center rounded-full border border-transparent bg-ink px-5 text-[0.92rem] font-[650] text-[#f7f9fc] transition-[transform,background-color] duration-300 hover:-translate-y-0.5 hover:bg-[#251c4a] active:translate-y-px md:inline-flex motion-safe:entering:animate-en-lift-short motion-safe:entering:[animation-delay:400ms]">
       Démarrer
     </a>
   </nav>
 </header>
+
+<script>
+  for (const menu of document.querySelectorAll<HTMLDetailsElement>("header nav details")) {
+    menu.addEventListener("click", (event) => {
+      if (event.target instanceof Element && event.target.closest("a")) menu.open = false;
+    });
+    menu.addEventListener("keydown", (event) => {
+      if (event.key === "Escape" && menu.open) {
+        menu.open = false;
+        menu.querySelector("summary")?.focus();
+      }
+    });
+  }
+</script>
