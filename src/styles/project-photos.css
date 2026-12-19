@@ -11,23 +11,26 @@
   object-fit: cover;
 }
 
-.studio-project--riizlou .studio-project__image {
+.studio-project.studio-project--riizlou {
   position: relative;
+  isolation: isolate;
+  overflow: clip;
 }
 
-.studio-project--riizlou .studio-project__image::after {
-  --tile: clamp(12px, 2vw, 24px);
+.studio-project--riizlou::before {
+  --tile: clamp(44px, 12vw, 168px);
   content: "";
   position: absolute;
-  z-index: 3;
-  inset-block-start: clamp(12px, 1.6vw, 20px);
-  inset-inline-start: clamp(12px, 1.6vw, 20px);
+  z-index: -1;
+  inset-block-start: 0;
+  inset-inline-start: 0;
   width: var(--tile);
   aspect-ratio: 1;
-  border-radius: 2px;
-  background: #ffaddc;
+  border-radius: clamp(6px, 1vw, 14px);
+  background: #f477bd38;
   box-shadow:
-    calc(var(--tile) * .68) calc(var(--tile) * .68) 0 #f477bd,
-    calc(var(--tile) * 1.36) calc(var(--tile) * 1.36) 0 #d74293;
+    calc(var(--tile) * .7) calc(var(--tile) * .44) 0 #f477bd30,
+    calc(var(--tile) * 1.4) calc(var(--tile) * .88) 0 #f477bd27,
+    calc(var(--tile) * 2.1) calc(var(--tile) * 1.32) 0 #f477bd1d;
   pointer-events: none;
 }
