@@ -6,47 +6,52 @@ import ContactCta from "../components/ContactCta.astro";
 import Footer from "../components/Footer.astro";
 import ProjectDevice from "../components/ProjectDevice.astro";
 import { serviceHref } from "../services";
+import { language, localizedHref, translate } from "../i18n";
 import "../styles/studio.css";
 import "../styles/project-photos.css";
 
+const locale = language(Astro.url.pathname);
+const t = translate(locale);
+const href = (path: string) => localizedHref(locale, path);
+
 const projects = [
   {
-    name: "Forge", category: "ERP pour les commerces", theme: "forge", image: "forge-commerce.webp", width: 1280, height: 720,
-    alt: "Une commerçante vérifie le stock sur une tablette pendant qu’un collègue prépare une commande.",
-    headline: "Gérez vos ventes, vos stocks et vos finances au même endroit.",
-    description: "Un ERP pour les commerces de tous types, de la boutique au grossiste, en magasin comme en ligne.",
+    name: "Forge", category: t("ERP pour les commerces", "Retail ERP"), theme: "forge", image: "forge-commerce.webp", width: 1280, height: 720,
+    alt: t("Une commerçante vérifie le stock sur une tablette pendant qu’un collègue prépare une commande.", "A shop owner checks stock on a tablet while a colleague prepares an order."),
+    headline: t("Gérez vos ventes, vos stocks et vos finances au même endroit.", "Manage sales, inventory and finances in one place."),
+    description: t("Un ERP pour les commerces de tous types, de la boutique au grossiste, en magasin comme en ligne.", "An ERP for every kind of retailer, from small shops to wholesalers, in store and online."),
     url: "https://forge.domilix.com",
-    linkLabel: "Voir le site",
+    linkLabel: t("Voir le site", "Visit website"),
   },
   {
-    name: "Ujamora", category: "Communauté", theme: "ujamora", image: "ujamora-collectif.webp", width: 1280, height: 720,
-    alt: "Trois membres d’un collectif préparent un événement autour d’un ordinateur.",
-    headline: "Donner un espace aux communautés.",
-    description: "Des espaces communautaires pour partager et consulter fichiers, vidéos et documents.",
-    url: "/projets/ujamora",
-    linkLabel: "Découvrir le projet",
+    name: "Ujamora", category: t("Communauté", "Community"), theme: "ujamora", image: "ujamora-collectif.webp", width: 1280, height: 720,
+    alt: t("Trois membres d’un collectif préparent un événement autour d’un ordinateur.", "Three members of a community group plan an event around a laptop."),
+    headline: t("Donner un espace aux communautés.", "Give communities a space of their own."),
+    description: t("Des espaces communautaires pour partager et consulter fichiers, vidéos et documents.", "Community spaces for sharing and viewing files, videos and documents."),
+    url: href("/projets/ujamora"),
+    linkLabel: t("Découvrir le projet", "Explore the project"),
   },
   {
-    name: "Riizlou", category: "Création avec l’IA", theme: "riizlou", image: "riizlou-garyson.webp", width: 1600, height: 804, mockup: true,
-    alt: "Éditeur Riizlou avec la conversation à gauche et l’aperçu du site de couture Garyson Clothing à droite",
-    headline: "Créer un site ou une application en décrivant son idée.",
-    description: "Une plateforme créée par Zendaya Technology pour concevoir, modifier et publier des sites web, des boutiques et des applications métier avec l’IA.",
+    name: "Riizlou", category: t("Création avec l’IA", "AI website builder"), theme: "riizlou", image: "riizlou-garyson.webp", width: 1600, height: 804, mockup: true,
+    alt: t("Éditeur Riizlou avec la conversation à gauche et l’aperçu du site de couture Garyson Clothing à droite", "Riizlou editor with the conversation on the left and a preview of the Garyson Clothing website on the right"),
+    headline: t("Créer un site ou une application en décrivant son idée.", "Describe an idea and turn it into a website or app."),
+    description: t("Une plateforme créée par Zendaya Technology pour concevoir, modifier et publier des sites web, des boutiques et des applications métier avec l’IA.", "A platform built by Zendaya Technology for designing, editing and publishing websites, online stores and business apps with AI."),
     url: "https://riizlou.com/",
-    linkLabel: "Découvrir Riizlou",
+    linkLabel: t("Découvrir Riizlou", "Explore Riizlou"),
   },
   {
-    name: "Cacao BIM", category: "En développement", theme: "cacao-bim", image: "cacao-bim.webp", width: 1200, height: 800,
+    name: "Cacao BIM", category: t("En développement", "In development"), theme: "cacao-bim", image: "cacao-bim.webp", width: 1200, height: 800,
     alt: "",
-    headline: "Faciliter la réception de virements internationaux en Afrique.",
-    description: "Nous développons Cacao BIM pour aider les particuliers et les entreprises en Afrique à recevoir des virements bancaires depuis l’étranger.",
+    headline: t("Faciliter la réception de virements internationaux en Afrique.", "Make it easier to receive international transfers in Africa."),
+    description: t("Nous développons Cacao BIM pour aider les particuliers et les entreprises en Afrique à recevoir des virements bancaires depuis l’étranger.", "We’re developing Cacao BIM to help people and businesses in Africa receive bank transfers from abroad."),
   },
 ];
 
 const services = [
-  { title: "Sites et e-commerce", text: "Sites vitrines et boutiques rapides, simples à mettre à jour.", href: serviceHref("web-development") },
-  { title: "Applications métier", text: "Des outils adaptés à vos équipes, du bureau jusqu’au terrain.", href: serviceHref("app-development") },
-  { title: "Automatisation et IA", text: "Des outils connectés pour réduire les ressaisies et les tâches répétitives.", href: serviceHref("app-development") },
-  { title: "Marketing digital", text: "Référencement, contenus et campagnes pour aider vos clients à vous trouver.", href: serviceHref("marketing") },
+  { title: t("Sites et e-commerce", "Websites and e-commerce"), text: t("Sites vitrines et boutiques rapides, simples à mettre à jour.", "Fast business websites and online stores that are easy to update."), href: serviceHref("web-development", locale) },
+  { title: t("Applications métier", "Business applications"), text: t("Des outils adaptés à vos équipes, du bureau jusqu’au terrain.", "Tools for your teams, from the office to the field."), href: serviceHref("app-development", locale) },
+  { title: t("Automatisation et IA", "Automation and AI"), text: t("Des outils connectés pour réduire les ressaisies et les tâches répétitives.", "Connect tools to cut down on duplicate data entry and repetitive tasks."), href: serviceHref("app-development", locale) },
+  { title: t("Marketing digital", "Digital marketing"), text: t("Référencement, contenus et campagnes pour aider vos clients à vous trouver.", "Search, content and campaigns to help customers find you."), href: serviceHref("marketing", locale) },
 ];
 
 const whooitemUrl = "https://zendaya.tech/projets/whooitem/play/";
@@ -57,11 +62,12 @@ const whooitemUrl = "https://zendaya.tech/projets/whooitem/play/";
   <main id="accueil" class="studio">
     <section class="studio-hero" aria-labelledby="hero-title">
       <div class="studio-shell">
-        <h1 id="hero-title">Nous concevons et développons des produits numériques.</h1>
-        <p class="studio-lead">Sites web, applications métier et outils d’IA pour simplifier le quotidien de vos équipes.</p>
+        <p class="studio-label">{t("Studio de produits numériques", "Digital product studio")}</p>
+        <h1 id="hero-title">{t("Des produits numériques nés au Cameroun, pensés pour le monde.", "Digital products born in Cameroon, built for the world.")}</h1>
+        <p class="studio-lead">{t("Un ERP métier, une plateforme communautaire, un créateur de sites par l’IA : nos propres produits tournent en production. Nous construisons les vôtres avec la même exigence.", "From an ERP and a community platform to an AI website builder, we run our own products in production. We bring the same care to yours.")}</p>
         <div class="studio-actions">
-          <a class="studio-button" href="#contact">Parler de votre projet <span aria-hidden="true">→</span></a>
-          <a class="studio-button studio-button--outline" href="#projets">Voir nos réalisations <span aria-hidden="true">→</span></a>
+          <a class="studio-button" href="#contact">{t("Parler de votre projet", "Discuss your project")} <span aria-hidden="true">→</span></a>
+          <a class="studio-button studio-button--outline" href="#projets">{t("Voir nos réalisations", "View our work")} <span aria-hidden="true">→</span></a>
         </div>
       </div>
     </section>
@@ -69,14 +75,14 @@ const whooitemUrl = "https://zendaya.tech/projets/whooitem/play/";
     <section class="studio-client-proof" aria-labelledby="client-proof-title">
       <div class="studio-shell studio-client-proof__grid">
         <div>
-          <p class="studio-label">La confiance de nos clients</p>
-          <h2 id="client-proof-title">Une centaine de clients nous ont déjà fait confiance.</h2>
-          <p class="studio-client-proof__intro">Sites web, applications métier et marketing digital. Nous accompagnons les entreprises du premier échange à la mise en ligne.</p>
-          <a class="studio-link" href="#projets">Découvrir nos réalisations <span aria-hidden="true">→</span></a>
+          <p class="studio-label">{t("La confiance de nos clients", "Trusted by our clients")}</p>
+          <h2 id="client-proof-title">{t("Une centaine de clients nous ont déjà fait confiance.", "Around 100 clients have already trusted us.")}</h2>
+          <p class="studio-client-proof__intro">{t("Sites web, applications métier et marketing digital. Nous accompagnons les entreprises du premier échange à la mise en ligne.", "Websites, business applications and digital marketing. We work with businesses from the first conversation to launch.")}</p>
+          <a class="studio-link" href="#projets">{t("Découvrir nos réalisations", "Explore our work")} <span aria-hidden="true">→</span></a>
         </div>
         <div class="studio-client-proof__stat">
           <span class="studio-client-proof__number" aria-hidden="true">100</span>
-          <span class="studio-client-proof__caption">Environ 100 clients satisfaits</span>
+          <span class="studio-client-proof__caption">{t("Environ 100 clients satisfaits", "Around 100 satisfied clients")}</span>
         </div>
       </div>
     </section>
@@ -84,17 +90,15 @@ const whooitemUrl = "https://zendaya.tech/projets/whooitem/play/";
     <section id="projets" class="studio-projects" aria-labelledby="studio-projects-title">
       <div class="studio-shell">
         <header class="studio-heading">
-          <p class="studio-label">Réalisations</p>
-          <h2 id="studio-projects-title">Les produits que nous développons.</h2>
+          <p class="studio-label">{t("Réalisations", "Our work")}</p>
+          <h2 id="studio-projects-title">{t("Les produits que nous développons.", "The products we build.")}</h2>
         </header>
         <div class="studio-portfolio">
           {projects.map((project) => (
             <article id={project.theme} class={`studio-project studio-project--${project.theme}`}>
               <div class="studio-project__image">
                 {project.mockup ? (
-                  <ProjectDevice>
-                    <img src={`/assets/images/${project.image}`} alt={project.alt} width={project.width} height={project.height} loading="lazy" decoding="async" />
-                  </ProjectDevice>
+                  <ProjectDevice><img src={`/assets/images/${project.image}`} alt={project.alt} width={project.width} height={project.height} loading="lazy" decoding="async" /></ProjectDevice>
                 ) : (
                   <img src={`/assets/images/${project.image}`} alt={project.alt} width={project.width} height={project.height} loading="lazy" decoding="async" />
                 )}
@@ -115,7 +119,7 @@ const whooitemUrl = "https://zendaya.tech/projets/whooitem/play/";
       <div class="studio-shell studio-services__grid">
         <header class="studio-heading">
           <p class="studio-label">Services</p>
-          <h2 id="studio-services-title">Ce qu’on sait faire.</h2>
+          <h2 id="studio-services-title">{t("Ce qu’on sait faire.", "What we do.")}</h2>
         </header>
         <dl>
           {services.map((service) => (
@@ -130,15 +134,15 @@ const whooitemUrl = "https://zendaya.tech/projets/whooitem/play/";
 
     <section id="jeux" class="studio-games" aria-labelledby="studio-games-title">
       <div class="studio-shell">
-        <header class="studio-heading"><h2 id="studio-games-title">Jeux du studio</h2></header>
+        <header class="studio-heading"><h2 id="studio-games-title">{t("Jeux du studio", "Studio games")}</h2></header>
         <article class="studio-game">
-          <a class="studio-game__art" href={whooitemUrl} aria-label="Jouer à Whooitem">
+          <a class="studio-game__art" href={whooitemUrl} aria-label={t("Jouer à Whooitem", "Play Whooitem")}>
             <img src="/assets/images/projects/whooitem.svg" alt="" loading="lazy" />
           </a>
           <div class="studio-game__info">
             <h3>Whooitem</h3>
-            <p>Un cache-cache multijoueur où les joueurs se déguisent en objets.</p>
-            <a class="studio-link" href={whooitemUrl}>Jouer <span aria-hidden="true">↗</span></a>
+            <p>{t("Un cache-cache multijoueur où les joueurs se déguisent en objets.", "A multiplayer hide-and-seek game where players disguise themselves as objects.")}</p>
+            <a class="studio-link" href={whooitemUrl}>{t("Jouer", "Play")} <span aria-hidden="true">↗</span></a>
           </div>
         </article>
       </div>
@@ -147,12 +151,12 @@ const whooitemUrl = "https://zendaya.tech/projets/whooitem/play/";
     <section id="a-propos" class="studio-about" aria-labelledby="studio-about-title">
       <div class="studio-shell studio-split">
         <header class="studio-heading">
-          <h2 id="studio-about-title">À propos de Zendaya Technology.</h2>
+          <h2 id="studio-about-title">{t("À propos de Zendaya Technology.", "About Zendaya Technology.")}</h2>
         </header>
         <div class="studio-about__copy">
-          <p>Zendaya Technology conçoit des produits numériques pour les entreprises. Nous accompagnons nos clients du cadrage à la mise en ligne, puis formons leurs équipes à la prise en main.</p>
-          <p>Nous développons aussi nos propres produits, dont Forge, Ujamora, Riizlou, Cacao BIM et le jeu Whooitem.</p>
-          <a class="studio-link" href="/about/">À propos de nous <span aria-hidden="true">→</span></a>
+          <p>{t("Zendaya Technology conçoit des produits numériques pour les entreprises. Nous accompagnons nos clients du cadrage à la mise en ligne, puis formons leurs équipes à la prise en main.", "Zendaya Technology builds digital products for businesses. We work with clients from scoping to launch and train their teams to use what we build.")}</p>
+          <p>{t("Nous développons aussi nos propres produits, dont Forge, Ujamora, Riizlou, Cacao BIM et le jeu Whooitem.", "We also develop our own products, including Forge, Ujamora, Riizlou, Cacao BIM and the game Whooitem.")}</p>
+          <a class="studio-link" href={href("/about/")}>{t("À propos de nous", "About us")} <span aria-hidden="true">→</span></a>
         </div>
       </div>
     </section>

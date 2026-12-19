@@ -1,13 +1,17 @@
 ---
 import { contactHref, hasWhatsapp } from "../config";
 import NavigationLinks from "./NavigationLinks.astro";
+import LanguageSwitcher from "./LanguageSwitcher.astro";
+import { language, localizedHref, translate } from "../i18n";
 
-const contact = contactHref("Bonjour, je souhaite discuter d’un projet avec Zendaya Technology.", "Discuter d’un projet");
+const locale = language(Astro.url.pathname);
+const t = translate(locale);
+const contact = contactHref(t("Bonjour, je souhaite discuter d’un projet avec Zendaya Technology.", "Hello, I’d like to discuss a project with Zendaya Technology."), t("Discuter d’un projet", "Discuss a project"));
 ---
 
 <header class="site-header" data-site-header>
-  <nav class="site-nav" aria-label="Navigation principale">
-    <a class="site-nav-brand" href="/#accueil" aria-label="Zendaya Technology, accueil">
+  <nav class="site-nav" aria-label={t("Navigation principale", "Main navigation")}>
+    <a class="site-nav-brand" href={localizedHref(locale, "/")} aria-label={t("Zendaya Technology, accueil", "Zendaya Technology, home")}>
       <img src="/assets/images/logo.png" alt="" width="40" height="40" />
       <span><strong>Zendaya</strong> Technology</span>
     </a>
@@ -19,9 +23,12 @@ const contact = contactHref("Bonjour, je souhaite discuter d’un projet avec Ze
       <div class="site-nav-mobile__panel"><NavigationLinks mobile /></div>
     </details>
 
-    <a class="site-nav-cta" href={contact} {...hasWhatsapp ? { target: "_blank", rel: "noopener noreferrer" } : {}}>
-      Démarrer
-    </a>
+    <div class="site-nav-end">
+      <LanguageSwitcher />
+      <a class="site-nav-cta" href={contact} {...hasWhatsapp ? { target: "_blank", rel: "noopener noreferrer" } : {}}>
+        {t("Démarrer", "Get in touch")}
+      </a>
+    </div>
   </nav>
 </header>
 
@@ -100,10 +107,12 @@ const contact = contactHref("Bonjour, je souhaite discuter d’un projet avec Ze
   .site-nav-panel__all span { font-size: 1.28rem; line-height: 1; }
   .site-nav-cta { display: inline-flex; align-items: center; min-height: 44px; padding: 8px 20px; border-radius: 30px; color: #40208f; background: #fff; font-weight: 640; }
   .site-nav-cta:hover { background: #eee8fb; }
+  .site-nav-end { display: inline-flex; align-items: center; gap: 8px; }
   .site-nav-mobile { display: none; }
 
-  @media (max-width: 900px) {
+  @media (max-width: 1020px) {
     .site-nav-desktop, .site-nav-cta { display: none; }
+    .site-nav-end { order: 1; }
     .site-nav-mobile { display: block; }
     .site-nav-mobile__panel { position: absolute; inset: 100% 0 auto; max-height: calc(100dvh - 72px); overflow: auto; overscroll-behavior: contain; background: var(--nav-open); border-top: 1px solid #ffffff26; box-shadow: 0 14px 32px #21163733; }
     .site-nav-links--mobile { display: grid; gap: 2px; width: var(--nav-width); margin-inline: auto; padding-block: 8px 16px; }
@@ -113,8 +122,8 @@ const contact = contactHref("Bonjour, je souhaite discuter d’un projet avec Ze
     .site-nav-links--mobile .site-nav-panel__project > span { font-size: inherit; }
     .site-nav-links--mobile .site-nav-panel__all { justify-self: start; margin-top: 6px; }
   }
-  @media (max-width: 345px) {
-    .site-nav-brand { font-size: .85rem; }
+  @media (max-width: 460px) {
+    .site-nav-brand span { display: none; }
     .site-nav-brand img { width: 32px; height: 32px; }
   }
 </style>
@@ -158,7 +167,7 @@ const contact = contactHref("Bonjour, je souhaite discuter d’un projet avec Ze
       }
     });
 
-    const desktop = matchMedia("(min-width: 901px)");
+    const desktop = matchMedia("(width > 1020px)");
     desktop.addEventListener("change", () => {
       for (const menu of disclosures) menu.open = false;
     });

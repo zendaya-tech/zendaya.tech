@@ -1,5 +1,15 @@
 ---
-const questions = [
+import { language, translate } from "../i18n";
+
+const locale = language(Astro.url.pathname);
+const t = translate(locale);
+const questions = locale === "en" ? [
+  { q: "How long does a project take?", a: "A business website takes a few weeks. A business platform or an application takes longer, depending on its scope. We agree on the delivery date when we define the project." },
+  { q: "What budget should I plan for?", a: "The budget depends on what the project involves. We put it in writing before you commit, so you know what you’re agreeing to." },
+  { q: "Do I own the code?", a: "Yes. The code, access credentials, domain names and hosting accounts are yours. You can take over the project or hand it to someone else at any time." },
+  { q: "What happens after launch?", a: "We train your teams to use the tool and stay available for improvements and maintenance. Ongoing support is optional." },
+  { q: "Do you work remotely?", a: "Yes. We check in regularly by WhatsApp, email or video call, whichever works for you." },
+] : [
   {
     q: "Combien de temps prend un projet ?",
     a: "Un site vitrine se livre en quelques semaines. Une plateforme métier ou une application demande davantage, selon le périmètre. La date de livraison est fixée au cadrage, pas en cours de route.",
@@ -26,7 +36,7 @@ const questions = [
 <section id="faq" class="studio-faq" aria-labelledby="faq-title">
   <div class="studio-shell studio-services__grid">
     <header class="studio-heading">
-      <h2 id="faq-title">Questions fréquentes.</h2>
+      <h2 id="faq-title">{t("Questions fréquentes.", "Frequently asked questions.")}</h2>
     </header>
 
     <div class="studio-faq__list">

@@ -3,7 +3,8 @@ import BaseLayout from "../../layouts/BaseLayout.astro";
 import Header from "../../components/Header.astro";
 import ContactCta from "../../components/ContactCta.astro";
 import Footer from "../../components/Footer.astro";
-import { serviceHref, services } from "../../services";
+import { localizedService, serviceHref, services } from "../../services";
+import { language, localizedHref, translate } from "../../i18n";
 import "../../styles/studio.css";
 
 export function getStaticPaths() {
@@ -11,7 +12,9 @@ export function getStaticPaths() {
 }
 
 interface Props { service: typeof services[number] }
-const { service } = Astro.props;
+const locale = language(Astro.url.pathname);
+const t = translate(locale);
+const service = localizedService(Astro.props.service, locale);
 ---
 
 <BaseLayout title={`${service.label} | Zendaya Technology`} description={service.description}>
@@ -20,11 +23,11 @@ const { service } = Astro.props;
     <section class="studio-detail-hero" aria-labelledby="service-title">
       <div class="studio-shell studio-detail-grid">
         <div>
-          <p class="studio-label" lang="en">{service.label}</p>
+          <p class="studio-label">{service.label}</p>
           <h1 id="service-title">{service.title}</h1>
           <p class="studio-lead">{service.description}</p>
           <div class="studio-actions">
-            <a class="studio-button" href="#contact">Parler de votre projet <span aria-hidden="true">→</span></a>
+            <a class="studio-button" href="#contact">{t("Parler de votre projet", "Discuss your project")} <span aria-hidden="true">→</span></a>
           </div>
         </div>
         <img class="studio-detail-art" src={`/assets/images/${service.image}`} alt="" width="880" height="880" fetchpriority="high" />
@@ -33,7 +36,7 @@ const { service } = Astro.props;
 
     <section class="studio-services" aria-labelledby="offerings-title">
       <div class="studio-shell studio-services__grid">
-        <header class="studio-heading"><h2 id="offerings-title">Ce qu’on sait faire.</h2></header>
+        <header class="studio-heading"><h2 id="offerings-title">{t("Ce qu’on sait faire.", "What we do.")}</h2></header>
         <dl>
           {service.offerings.map((offering) => <div id={offering.id}><dt>{offering.title}</dt><dd>{offering.text}</dd></div>)}
         </dl>
@@ -44,12 +47,12 @@ const { service } = Astro.props;
       <section class="studio-about" aria-labelledby="example-title">
         <div class="studio-shell studio-split">
           <header class="studio-heading">
-            <p class="studio-label">Réalisation</p>
+            <p class="studio-label">{t("Réalisation", "Selected work")}</p>
             <h2 id="example-title">{service.example.name}</h2>
           </header>
           <div class="studio-about__copy">
             <p>{service.example.text}</p>
-            <a class="studio-link" href={service.example.href}>Découvrir {service.example.name} <span aria-hidden="true">↗</span></a>
+            <a class="studio-link" href={localizedHref(locale, service.example.href)}>{t("Découvrir", "Explore")} {service.example.name} <span aria-hidden="true">↗</span></a>
           </div>
         </div>
       </section>
@@ -57,10 +60,10 @@ const { service } = Astro.props;
 
     <section class="studio-projects" aria-labelledby="other-services-title">
       <div class="studio-shell studio-split">
-        <header class="studio-heading"><h2 id="other-services-title">Autres services.</h2></header>
+        <header class="studio-heading"><h2 id="other-services-title">{t("Autres services.", "Other services.")}</h2></header>
         <ul class="studio-detail-links">
           {services.filter((item) => item.slug !== service.slug).map((item) => (
-            <li><a class="studio-link" href={serviceHref(item.slug)} lang="en">{item.label} <span aria-hidden="true">→</span></a></li>
+            <li><a class="studio-link" href={serviceHref(item.slug, locale)}>{localizedService(item, locale).label} <span aria-hidden="true">→</span></a></li>
           ))}
         </ul>
       </div>

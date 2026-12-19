@@ -1,49 +1,56 @@
 ---
 import BaseLayout from "../../layouts/BaseLayout.astro";
+import LanguageSwitcher from "../../components/LanguageSwitcher.astro";
+import { language, localizedHref, translate } from "../../i18n";
+
+const locale = language(Astro.url.pathname);
+const t = translate(locale);
+const href = (path: string) => localizedHref(locale, path);
 
 const SITE = "https://ujamora.zendaya.tech";
 
 const moments = [
   {
-    title: "Un canal pour tout votre groupe.",
-    text: "Réunissez vos membres, vos ressources et vos échanges dans un espace simple à retrouver.",
+    title: t("Un canal pour tout votre groupe.", "One channel for your whole group."),
+    text: t("Réunissez vos membres, vos ressources et vos échanges dans un espace simple à retrouver.", "Bring your members, resources and conversations together in one easy-to-find space."),
     image: "/assets/images/ujamora-main.png",
-    alt: "Canal Ujamora en mode sombre avec ses membres et ses fichiers",
+    alt: t("Canal Ujamora en mode sombre avec ses membres et ses fichiers", "Ujamora channel in dark mode with its members and files"),
   },
   {
-    title: "Vos fichiers se consultent sur place.",
-    text: "Vidéos, PDF, images et musique s’ouvrent directement, sans imposer un téléchargement.",
+    title: t("Vos fichiers se consultent sur place.", "View your files in the same space."),
+    text: t("Vidéos, PDF, images et musique s’ouvrent directement, sans imposer un téléchargement.", "Open videos, PDFs, images and music directly, without having to download them."),
     image: "/assets/images/ujamora-library.png",
-    alt: "Espace personnel Ujamora avec des fichiers et des dossiers",
+    alt: t("Espace personnel Ujamora avec des fichiers et des dossiers", "Personal Ujamora workspace with files and folders"),
   },
   {
-    title: "Public, protégé ou vraiment privé.",
-    text: "Choisissez qui peut voir, rejoindre, publier ou commenter dans chaque canal.",
+    title: t("Public, protégé ou vraiment privé.", "Public, protected or fully private."),
+    text: t("Choisissez qui peut voir, rejoindre, publier ou commenter dans chaque canal.", "Choose who can see, join, post or comment in each channel."),
     image: "/assets/images/ujamora-create.png",
-    alt: "Création d’un canal Ujamora avec le choix de visibilité",
+    alt: t("Création d’un canal Ujamora avec le choix de visibilité", "Creating a Ujamora channel and choosing its visibility"),
   },
 ];
 ---
 
 <BaseLayout
-  title="Ujamora | L’espace de partage pour votre communauté"
-  description="Ujamora rassemble les membres, les fichiers et les échanges de votre communauté dans un canal simple, vivant et organisé.">
+  title={t("Ujamora | L’espace de partage pour votre communauté", "Ujamora | A space to share with your community")}
+  description={t("Ujamora rassemble les membres, les fichiers et les échanges de votre communauté dans un canal simple, vivant et organisé.", "Ujamora brings your community’s members, files and conversations together in one organised channel.")}>
   <div class="uj-landing">
     <header class="uj-nav-wrap">
-      <nav class="uj-nav" aria-label="Navigation Ujamora">
-        <a class="uj-wordmark" href="/projets/ujamora" aria-label="Ujamora, accueil">
+      <nav class="uj-nav" aria-label={t("Navigation Ujamora", "Ujamora navigation")}>
+        <a class="uj-wordmark" href={href("/projets/ujamora")} aria-label={t("Ujamora, accueil", "Ujamora, home")}>
           <span class="uj-mark" aria-hidden="true">U</span>
           <span>Ujamora</span>
         </a>
 
         <div class="uj-nav-links">
-          <a href="#experience">Expérience</a>
-          <a href="#possibilites">Possibilités</a>
-          <a href="/#projets">Les projets Zendaya</a>
+          <a href="#experience">{t("Expérience", "Experience")}</a>
+          <a href="#possibilites">{t("Possibilités", "Features")}</a>
+          <a href={href("/#projets")}>{t("Les projets Zendaya", "Zendaya projects")}</a>
         </div>
 
+        <LanguageSwitcher />
         <a class="uj-button uj-button--small" href={SITE} target="_blank" rel="noopener noreferrer">
-          Ouvrir l’app
+          {t("Ouvrir l’app", "Open the app")}
         </a>
       </nav>
     </header>
@@ -54,16 +61,16 @@ const moments = [
         <div class="uj-orbit uj-orbit--two" aria-hidden="true"></div>
 
         <div class="uj-hero-copy">
-          <p class="uj-kicker">Le partage devient un lieu</p>
-          <h1 id="uj-title">Votre espace.<br />Vos fichiers.</h1>
+          <p class="uj-kicker">{t("Le partage devient un lieu", "A space for what you share")}</p>
+          <h1 id="uj-title">{t("Votre espace.", "Your space.")}<br />{t("Vos fichiers.", "Your files.")}</h1>
           <p class="uj-lede">
-            Créez un canal, invitez vos membres et partagez chaque ressource au même endroit.
+            {t("Créez un canal, invitez vos membres et partagez chaque ressource au même endroit.", "Create a channel, invite members and share every resource in one place.")}
           </p>
           <div class="uj-actions">
             <a class="uj-button" href={SITE} target="_blank" rel="noopener noreferrer">
-              Ouvrir Ujamora
+              {t("Ouvrir Ujamora", "Open Ujamora")}
             </a>
-            <a class="uj-button uj-button--ghost" href="#experience">Voir comment ça marche</a>
+            <a class="uj-button uj-button--ghost" href="#experience">{t("Voir comment ça marche", "See how it works")}</a>
           </div>
         </div>
 
@@ -73,7 +80,7 @@ const moments = [
               <span class="uj-camera" aria-hidden="true"></span>
               <img
                 src="/assets/images/ujamora-main.png"
-                alt="Interface Ujamora avec plusieurs canaux et leurs fichiers"
+                alt={t("Interface Ujamora avec plusieurs canaux et leurs fichiers", "Ujamora interface with multiple channels and their files")}
                 width="1486"
                 height="746"
                 loading="eager"
@@ -86,7 +93,7 @@ const moments = [
         </div>
       </section>
 
-      <section id="experience" class="uj-story" aria-label="Découvrir Ujamora">
+      <section id="experience" class="uj-story" aria-label={t("Découvrir Ujamora", "Discover Ujamora")}>
         {
           moments.map((moment, index) => (
             <article
@@ -118,57 +125,57 @@ const moments = [
 
       <section id="possibilites" class="uj-possibilities">
         <div class="uj-section-heading" data-reveal>
-          <h2>Publiez. Organisez. Rassemblez.</h2>
-          <p>Moins de liens perdus. Plus de ressources qui circulent.</p>
+          <h2>{t("Publiez. Organisez. Rassemblez.", "Publish. Organise. Bring people together.")}</h2>
+          <p>{t("Moins de liens perdus. Plus de ressources qui circulent.", "Fewer lost links. More resources within reach.")}</p>
         </div>
 
         <div class="uj-bento">
           <article class="uj-bento-main" data-reveal>
-            <p class="uj-bento-label">Pour chaque groupe</p>
-            <h3>Écoles, créateurs, associations et équipes.</h3>
-            <div class="uj-audiences" aria-label="Exemples de communautés">
-              <span>Cours</span>
-              <span>Vidéos</span>
+            <p class="uj-bento-label">{t("Pour chaque groupe", "For every group")}</p>
+            <h3>{t("Écoles, créateurs, associations et équipes.", "Schools, creators, associations and teams.")}</h3>
+            <div class="uj-audiences" aria-label={t("Exemples de communautés", "Community examples")}>
+              <span>{t("Cours", "Courses")}</span>
+              <span>{t("Vidéos", "Videos")}</span>
               <span>Documents</span>
               <span>Archives</span>
             </div>
           </article>
 
           <article class="uj-bento-side uj-bento-side--accent" data-reveal>
-            <strong>7 langues</strong>
-            <p>Une expérience pensée pour des communautés sans frontières.</p>
+            <strong>{t("7 langues", "7 languages")}</strong>
+            <p>{t("Une expérience pensée pour des communautés sans frontières.", "Built for communities across borders.")}</p>
           </article>
 
           <article class="uj-bento-side uj-bento-side--image" data-reveal>
             <img
               src="/assets/images/projects/ujamora.webp"
-              alt="Communauté connectée autour de ses ressources"
+              alt={t("Communauté connectée autour de ses ressources", "A community brought together by shared resources")}
               width="1024"
               height="1024"
               loading="lazy"
             />
             <div>
-              <strong>Un lieu qui vous ressemble.</strong>
-              <p>Votre nom, votre image, vos membres.</p>
+              <strong>{t("Un lieu qui vous ressemble.", "A space that feels like yours.")}</strong>
+              <p>{t("Votre nom, votre image, vos membres.", "Your name, your look, your members.")}</p>
             </div>
           </article>
         </div>
       </section>
 
       <section class="uj-cta" data-reveal>
-        <h2>Donnez enfin une vraie place à ce que vous partagez.</h2>
+        <h2>{t("Donnez enfin une vraie place à ce que vous partagez.", "Give what you share a place of its own.")}</h2>
         <a class="uj-button uj-button--light" href={SITE} target="_blank" rel="noopener noreferrer">
-          Créer mon espace
+          {t("Créer mon espace", "Create my space")}
         </a>
       </section>
     </main>
 
     <footer class="uj-footer">
-      <a class="uj-wordmark" href="/projets/ujamora" aria-label="Ujamora, accueil">
+      <a class="uj-wordmark" href={href("/projets/ujamora")} aria-label={t("Ujamora, accueil", "Ujamora, home")}>
         <span class="uj-mark" aria-hidden="true">U</span>
         <span>Ujamora</span>
       </a>
-      <p>Un produit conçu et développé par <a href="/">Zendaya Technology</a>.</p>
+      <p>{t("Un produit conçu et développé par", "Designed and developed by")} <a href={href("/")}>Zendaya Technology</a>.</p>
       <a href="mailto:contact@zendaya.tech">contact@zendaya.tech</a>
     </footer>
   </div>
@@ -892,6 +899,7 @@ const moments = [
       min-height: 56px;
       padding-left: 11px;
       border-radius: 16px;
+      gap: 8px;
     }
 
     .uj-mark {

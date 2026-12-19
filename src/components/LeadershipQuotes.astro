@@ -1,14 +1,17 @@
 ---
+import { language, translate } from "../i18n";
+
+const t = translate(language(Astro.url.pathname));
 const quotes = [
   {
     name: "Nguewo Fossong Christian",
     role: "CEO",
-    text: "Un bon produit commence par une question simple : qu’est-ce qui rendra la journée de nos clients plus facile ?",
+    text: t("Un bon produit commence par une question simple : qu’est-ce qui rendra la journée de nos clients plus facile ?", "A good product starts with a simple question: what will make our customers’ day easier?"),
   },
   {
     name: "Follah Pokem Brandon",
     role: "CTO",
-    text: "La qualité d’un logiciel se voit aussi après sa mise en ligne, quand l’équipe qui l’utilise peut encore le comprendre et le faire évoluer.",
+    text: t("La qualité d’un logiciel se voit aussi après sa mise en ligne, quand l’équipe qui l’utilise peut encore le comprendre et le faire évoluer.", "The quality of software also shows after launch, when the team using it can still understand it and keep improving it."),
   },
 ];
 ---
@@ -16,15 +19,15 @@ const quotes = [
 <section class="leadership-quotes" aria-labelledby="leadership-quotes-title">
   <div class="studio-shell">
     <header class="studio-heading">
-      <h2 id="leadership-quotes-title">Ce qui guide notre travail.</h2>
+      <h2 id="leadership-quotes-title">{t("Ce qui guide notre travail.", "What guides our work.")}</h2>
     </header>
     <div class="leadership-quotes__grid">
       {quotes.map(({ name, role, text }) => (
         <figure>
-          <blockquote><p>« {text} »</p></blockquote>
+          <blockquote><p>{t(`« ${text} »`, `“${text}”`)}</p></blockquote>
           <figcaption>
             <strong>{name}</strong>
-            <span>Proposition de citation · {role}</span>
+            <span>{t("Proposition de citation", "Proposed quote")} · {role}</span>
           </figcaption>
         </figure>
       ))}

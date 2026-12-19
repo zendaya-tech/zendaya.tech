@@ -5,29 +5,33 @@ import ContactCta from "../components/ContactCta.astro";
 import Footer from "../components/Footer.astro";
 import LeadershipQuotes from "../components/LeadershipQuotes.astro";
 import "../styles/studio.css";
+import { language, localizedHref, translate } from "../i18n";
+
+const locale = language(Astro.url.pathname);
+const t = translate(locale);
 ---
 
-<BaseLayout title="À propos | Zendaya Technology" description="Découvrez Zendaya Technology, notre façon de travailler et les produits que nous développons.">
+<BaseLayout title={t("À propos | Zendaya Technology", "About us | Zendaya Technology")} description={t("Découvrez Zendaya Technology, notre façon de travailler et les produits que nous développons.", "Meet Zendaya Technology, learn how we work and discover the products we build.")}>
   <Header />
   <main class="studio">
     <section class="studio-hero" aria-labelledby="about-title">
       <div class="studio-shell">
-        <p class="studio-label">À propos</p>
-        <h1 id="about-title">Nous sommes Zendaya Technology.</h1>
-        <p class="studio-lead">Nous concevons des sites, des applications et des outils numériques pour résoudre les problèmes concrets des entreprises.</p>
+        <p class="studio-label">{t("À propos", "About us")}</p>
+        <h1 id="about-title">{t("Nous sommes Zendaya Technology.", "We are Zendaya Technology.")}</h1>
+        <p class="studio-lead">{t("Nous concevons des sites, des applications et des outils numériques pour résoudre les problèmes concrets des entreprises.", "We build websites, applications and digital tools that solve practical problems for businesses.")}</p>
         <div class="studio-actions">
-          <a class="studio-button" href="#contact">Parler à l’équipe <span aria-hidden="true">→</span></a>
-          <a class="studio-button studio-button--outline" href="/#projets">Voir nos réalisations <span aria-hidden="true">→</span></a>
+          <a class="studio-button" href="#contact">{t("Parler à l’équipe", "Talk to our team")} <span aria-hidden="true">→</span></a>
+          <a class="studio-button studio-button--outline" href={localizedHref(locale, "/#projets")}>{t("Voir nos réalisations", "View our work")} <span aria-hidden="true">→</span></a>
         </div>
       </div>
     </section>
     <section class="studio-services" aria-labelledby="method-title">
       <div class="studio-shell studio-services__grid">
-        <header class="studio-heading"><h2 id="method-title">Comment nous travaillons.</h2></header>
+        <header class="studio-heading"><h2 id="method-title">{t("Comment nous travaillons.", "How we work.")}</h2></header>
         <dl>
-          <div><dt>Cadrer le besoin</dt><dd>Nous clarifions les usages, les priorités, le budget et les étapes avant de commencer.</dd></div>
-          <div><dt>Concevoir et développer</dt><dd>Nous transformons le besoin en produit et validons les choix avec vous au fil du travail.</dd></div>
-          <div><dt>Mettre en ligne et transmettre</dt><dd>Nous formons vos équipes à l’utilisation de l’outil et restons disponibles pour les évolutions.</dd></div>
+          <div><dt>{t("Cadrer le besoin", "Define what you need")}</dt><dd>{t("Nous clarifions les usages, les priorités, le budget et les étapes avant de commencer.", "We clarify how the product will be used, what matters most, the budget and the next steps before we start.")}</dd></div>
+          <div><dt>{t("Concevoir et développer", "Design and build")}</dt><dd>{t("Nous transformons le besoin en produit et validons les choix avec vous au fil du travail.", "We turn your brief into a product and review decisions with you as we go.")}</dd></div>
+          <div><dt>{t("Mettre en ligne et transmettre", "Launch and hand over")}</dt><dd>{t("Nous formons vos équipes à l’utilisation de l’outil et restons disponibles pour les évolutions.", "We train your teams to use the product and stay available for future improvements.")}</dd></div>
         </dl>
       </div>
     </section>
@@ -35,10 +39,10 @@ import "../styles/studio.css";
 
     <section class="studio-about" aria-labelledby="products-title">
       <div class="studio-shell studio-split">
-        <header class="studio-heading"><h2 id="products-title">Nos propres produits.</h2></header>
+        <header class="studio-heading"><h2 id="products-title">{t("Nos propres produits.", "Our own products.")}</h2></header>
         <div class="studio-about__copy">
-          <p>Nous développons nos propres produits, dont Forge, Ujamora, Riizlou et Whooitem. Nous travaillons aussi sur Cacao BIM, qui vise à faciliter la réception de virements bancaires internationaux en Afrique.</p>
-          <a class="studio-link" href="/#projets">Découvrir les réalisations <span aria-hidden="true">→</span></a>
+          <p>{t("Nous développons nos propres produits, dont Forge, Ujamora, Riizlou et Whooitem. Nous travaillons aussi sur Cacao BIM, qui vise à faciliter la réception de virements bancaires internationaux en Afrique.", "We build our own products, including Forge, Ujamora, Riizlou and Whooitem. We’re also developing Cacao BIM to make it easier to receive international bank transfers in Africa.")}</p>
+          <a class="studio-link" href={localizedHref(locale, "/#projets")}>{t("Découvrir les réalisations", "Explore our work")} <span aria-hidden="true">→</span></a>
         </div>
       </div>
     </section>

@@ -1,64 +1,63 @@
 ---
 import { EMAIL, SOCIALS, contactHref, hasWhatsapp } from "../config";
-import { services, serviceHref } from "../services";
+import { localizedService, services, serviceHref } from "../services";
+import { language, localizedHref, translate } from "../i18n";
 
 const year = new Date().getFullYear();
-const serviceNames: Record<string, string> = {
-  "app-development": "Développement d’applications",
-  "web-development": "Développement web",
-  marketing: "Marketing digital",
-};
+const locale = language(Astro.url.pathname);
+const t = translate(locale);
+const href = (path: string) => localizedHref(locale, path);
 const explore = [
-  { label: "À propos", href: "/about/" },
-  { label: "Nos produits", href: "/#projets" },
-  { label: "Jeux du studio", href: "/#jeux" },
-  { label: "Questions fréquentes", href: "/#faq" },
+  { label: t("À propos", "About us"), href: "/about/" },
+  { label: t("Nos produits", "Our products"), href: "/#projets" },
+  { label: t("Jeux du studio", "Studio games"), href: "/#jeux" },
+  { label: t("Questions fréquentes", "Frequently asked questions"), href: "/#faq" },
 ];
-const whatsapp = contactHref("Bonjour, je viens du site Zendaya Technology.");
+const whatsapp = contactHref(t("Bonjour, je viens du site Zendaya Technology.", "Hello, I’m contacting you from the Zendaya Technology website."));
 ---
 
 <footer class="site-footer">
   <div class="site-footer__shell">
     <div class="site-footer__grid">
       <div class="site-footer__brand">
-        <a class="site-footer__wordmark" href="/" aria-label="Zendaya Technology, accueil">
+        <a class="site-footer__wordmark" href={href("/")} aria-label={t("Zendaya Technology, accueil", "Zendaya Technology, home")}>
           <img src="/assets/images/logo.png" alt="" width="42" height="42" loading="lazy" decoding="async" />
           <span><strong>Zendaya</strong> Technology</span>
         </a>
-        <p>Nous concevons des sites web et des applications pour les entreprises, de la première idée à la mise en ligne.</p>
+        <p>{t("Nous concevons des sites web et des applications pour les entreprises, de la première idée à la mise en ligne.", "We build websites and applications for businesses, from the first idea to launch.")}</p>
       </div>
 
       <nav aria-labelledby="footer-services">
         <h2 id="footer-services">Services</h2>
         <ul>
           {services.map((service) => (
-            <li><a href={serviceHref(service.slug)}>{serviceNames[service.slug] ?? service.label}</a></li>
+            <li><a href={serviceHref(service.slug, locale)}>{localizedService(service, locale).label}</a></li>
           ))}
         </ul>
       </nav>
 
       <nav aria-labelledby="footer-explore">
-        <h2 id="footer-explore">Explorer</h2>
+        <h2 id="footer-explore">{t("Explorer", "Explore")}</h2>
         <ul>
-          {explore.map(({ label, href }) => <li><a href={href}>{label}</a></li>)}
+          {explore.map((item) => <li><a href={href(item.href)}>{item.label}</a></li>)}
         </ul>
       </nav>
 
       <div class="site-footer__contact">
         <h2>Contact</h2>
         <a href={`mailto:${EMAIL}`}>{EMAIL}</a>
-        {hasWhatsapp && <a class="site-footer__whatsapp" href={whatsapp} target="_blank" rel="noopener noreferrer">Écrire sur WhatsApp <span aria-hidden="true">↗</span></a>}
-        <ul class="site-footer__socials" aria-label="Réseaux sociaux">
+        {hasWhatsapp && <a class="site-footer__whatsapp" href={whatsapp} target="_blank" rel="noopener noreferrer">{t("Écrire sur WhatsApp", "Message us on WhatsApp")} <span aria-hidden="true">↗</span></a>}
+        <ul class="site-footer__socials" aria-label={t("Réseaux sociaux", "Social media")}>
           {SOCIALS.map(({ label, href }) => <li><a href={href} target="_blank" rel="noopener noreferrer">{label}</a></li>)}
         </ul>
       </div>
     </div>
 
     <div class="site-footer__bottom">
-      <p>© {year} Zendaya Technology. Tous droits réservés.</p>
-      <nav aria-label="Informations légales">
-        <a href="/cgu/">Conditions d’utilisation et de prestation</a>
-        <a href="#">Retour en haut <span aria-hidden="true">↑</span></a>
+      <p>© {year} Zendaya Technology. {t("Tous droits réservés.", "All rights reserved.")}</p>
+      <nav aria-label={t("Informations légales", "Legal information")}>
+        <a href={href("/cgu/")}>{t("Conditions d’utilisation et de prestation", "Terms of use and service")}</a>
+        <a href="#">{t("Retour en haut", "Back to top")} <span aria-hidden="true">↑</span></a>
       </nav>
     </div>
   </div>

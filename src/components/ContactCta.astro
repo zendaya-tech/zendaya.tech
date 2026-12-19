@@ -1,20 +1,22 @@
 ---
 import { EMAIL, contactHref, hasWhatsapp } from "../config";
+import { language, translate } from "../i18n";
 
-const message = "Bonjour, je souhaite discuter d’un projet avec Zendaya Technology.";
-const primary = contactHref(message, "Discuter d’un projet");
+const t = translate(language(Astro.url.pathname));
+const message = t("Bonjour, je souhaite discuter d’un projet avec Zendaya Technology.", "Hello, I’d like to discuss a project with Zendaya Technology.");
+const primary = contactHref(message, t("Discuter d’un projet", "Discuss a project"));
 ---
 
 <section id="contact" class="studio-contact" aria-labelledby="contact-title">
   <div class="studio-shell studio-contact__grid">
     <header class="studio-heading">
       <p class="studio-label">Contact</p>
-      <h2 id="contact-title">Parlons de votre projet.</h2>
+      <h2 id="contact-title">{t("Parlons de votre projet.", "Let’s talk about your project.")}</h2>
     </header>
     <div class="studio-contact__details">
-      <p>Décrivez votre besoin en quelques mots. On vous répond avec une première piste, sans engagement.</p>
+      <p>{t("Décrivez votre besoin en quelques mots. On vous répond avec une première piste, sans engagement.", "Tell us what you need in a few words. We’ll suggest an initial direction, with no obligation.")}</p>
       <a class="studio-button" href={primary} {...hasWhatsapp ? { target: "_blank", rel: "noopener noreferrer" } : {}}>
-        {hasWhatsapp ? "Écrire sur WhatsApp" : "Écrire à l’équipe"} <span aria-hidden="true">↗</span>
+        {hasWhatsapp ? t("Écrire sur WhatsApp", "Message us on WhatsApp") : t("Écrire à l’équipe", "Email the team")} <span aria-hidden="true">↗</span>
       </a>
       {hasWhatsapp && <a class="studio-link" href={`mailto:${EMAIL}`}>{EMAIL}</a>}
     </div>

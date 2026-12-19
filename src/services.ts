@@ -1,3 +1,5 @@
+import { localizedHref, type Locale } from "./i18n";
+
 export const services = [
   {
     slug: "app-development",
@@ -39,4 +41,55 @@ export const services = [
   },
 ];
 
-export const serviceHref = (slug: string) => `/services/${slug}/`;
+export const serviceHref = (slug: string, locale: Locale = "fr") => localizedHref(locale, `/services/${slug}/`);
+
+const english = {
+  "app-development": {
+    title: "Applications built around your teams.",
+    description: "We design web and mobile applications that simplify field work and office operations.",
+    offerings: [
+      { title: "Business applications", text: "Manage requests, inventory, schedules or field operations in one tool built for your workflow." },
+      { title: "Mobile apps", text: "Give your teams and customers an interface designed for the way they use their phones." },
+      { title: "Integrations and automation", text: "Connect your tools and automate data entry, approvals and notifications." },
+    ],
+    example: "An ERP that brings scheduling, inventory and finances together.",
+  },
+  "web-development": {
+    title: "Websites that work for your business.",
+    description: "We build websites, online stores and web platforms that are easy to use on desktop and mobile.",
+    offerings: [
+      { title: "Business websites", text: "Explain your services clearly and give visitors an easy way to contact you." },
+      { title: "E-commerce", text: "Organise your catalogue and make the journey from discovering a product to placing an order easier." },
+      { title: "Redesign and performance", text: "Improve navigation, load times and page structure on an existing website." },
+    ],
+    example: "A web platform for communities to share files.",
+  },
+  marketing: {
+    title: "Help the right customers find you.",
+    description: "We work on search, content and campaigns to make your offer easier to find and understand.",
+    offerings: [
+      { title: "Search engine optimisation", text: "Organise your pages around what customers search for and fix technical issues that limit visibility." },
+      { title: "Content and campaign pages", text: "Explain your offer in clear language and build a page that helps visitors take the next step." },
+      { title: "Campaigns and measuring results", text: "Choose your channels, decide what to track and use the results to refine campaigns." },
+    ],
+    example: "",
+  },
+};
+
+const frenchLabels: Record<string, string> = {
+  "app-development": "Développement d’applications",
+  "web-development": "Développement web",
+  marketing: "Marketing digital",
+};
+
+export function localizedService(service: (typeof services)[number], locale: Locale) {
+  if (locale === "fr") return { ...service, label: frenchLabels[service.slug] ?? service.label };
+  const copy = english[service.slug as keyof typeof english];
+  return {
+    ...service,
+    title: copy.title,
+    description: copy.description,
+    offerings: service.offerings.map((item, index) => ({ ...item, ...copy.offerings[index] })),
+    example: service.example ? { ...service.example, text: copy.example } : undefined,
+  };
+}

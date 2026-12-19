@@ -1,0 +1,30 @@
+---
+import { language, localizedHref, locales, translate } from "../i18n";
+
+const locale = language(Astro.url.pathname);
+const t = translate(locale);
+---
+
+<div class="language-switcher" role="group" aria-label={t("Langue", "Language")}>
+  {locales.map((option) => (
+    <a href={localizedHref(option, Astro.url.pathname)} hreflang={option} lang={option}
+      aria-label={option === "fr" ? "Français" : "English"}
+      aria-current={locale === option ? "page" : undefined} data-language-link>{option.toUpperCase()}</a>
+  ))}
+</div>
+
+<style>
+  .language-switcher { display: inline-flex; gap: 2px; flex: none; align-items: center; padding: 3px; border: 1px solid currentColor; border-radius: 999px; }
+  .language-switcher a { display: grid; place-items: center; min-width: 32px; min-height: 32px; border-radius: 999px; font: 650 .75rem/1 var(--font-sans); }
+  .language-switcher a[aria-current="page"] { background: #fff; color: #32166c; }
+  .language-switcher a:hover { text-decoration: underline; text-underline-offset: .2em; }
+</style>
+
+<script>
+  document.querySelectorAll<HTMLAnchorElement>("[data-language-link]").forEach((link) => {
+    link.addEventListener("click", () => {
+      link.search = location.search;
+      link.hash = location.hash;
+    });
+  });
+</script>
