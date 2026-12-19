@@ -17,6 +17,19 @@
   overflow: clip;
 }
 
+.studio-project.studio-project--riizlou .studio-project__image {
+  aspect-ratio: auto;
+  padding: 0;
+}
+
+.studio-project.studio-project--riizlou .studio-project__image > img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border: 0;
+  border-radius: 0;
+}
+
 .studio-project--riizlou::before {
   --tile: clamp(44px, 12vw, 168px);
   content: "";
