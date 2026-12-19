@@ -1,0 +1,59 @@
+<div class="project-device">
+  <div class="project-device__screen">
+    <span class="project-device__camera" aria-hidden="true"></span>
+    <slot />
+  </div>
+  <div class="project-device__base" aria-hidden="true"></div>
+</div>
+
+<style>
+  .project-device {
+    position: relative;
+    width: 100%;
+    padding: 0 4% clamp(12px, 1.8vw, 22px);
+  }
+  .project-device__screen {
+    position: relative;
+    z-index: 1;
+    overflow: hidden;
+    padding: clamp(7px, .9vw, 13px);
+    border: 1px solid #707580;
+    border-radius: clamp(9px, 1.5vw, 19px);
+    background: linear-gradient(145deg, #454a55, #13151b 45%, #050608);
+    box-shadow: 0 12px 28px #0f152634;
+  }
+  .project-device__camera {
+    position: absolute;
+    top: 3px;
+    left: 50%;
+    width: 4px;
+    aspect-ratio: 1;
+    translate: -50% 0;
+    border-radius: 50%;
+    background: #20242e;
+    box-shadow: 0 0 0 1px #596b8b70;
+  }
+  .project-device__screen :global(img) {
+    display: block;
+    width: 100%;
+    height: auto;
+    border: 0;
+    border-radius: 4px;
+  }
+  .project-device__base {
+    position: absolute;
+    inset: auto 0 0;
+    height: clamp(14px, 2vw, 24px);
+    border-radius: 2px 2px 12px 12px;
+    background: linear-gradient(#e5e8ec, #969da7 55%, #d6dae0 86%, #7e8690);
+    clip-path: polygon(4% 0, 96% 0, 100% 70%, 98% 100%, 2% 100%, 0 70%);
+  }
+  .project-device__base::after {
+    content: "";
+    position: absolute;
+    inset: 0 42% auto;
+    height: 40%;
+    border-radius: 0 0 8px 8px;
+    background: #777e8a;
+  }
+</style>

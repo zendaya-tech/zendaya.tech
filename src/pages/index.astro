@@ -4,6 +4,7 @@ import Header from "../components/Header.astro";
 import Faq from "../components/Faq.astro";
 import ContactCta from "../components/ContactCta.astro";
 import Footer from "../components/Footer.astro";
+import ProjectDevice from "../components/ProjectDevice.astro";
 import { serviceHref } from "../services";
 import "../styles/studio.css";
 import "../styles/project-photos.css";
@@ -26,7 +27,7 @@ const projects = [
     linkLabel: "Découvrir le projet",
   },
   {
-    name: "Riizlou", category: "Création avec l’IA", theme: "riizlou", image: "riizlou-garyson.webp", width: 1600, height: 804,
+    name: "Riizlou", category: "Création avec l’IA", theme: "riizlou", image: "riizlou-garyson.webp", width: 1600, height: 804, mockup: true,
     alt: "Éditeur Riizlou avec la conversation à gauche et l’aperçu du site de couture Garyson Clothing à droite",
     headline: "Créer un site ou une application en décrivant son idée.",
     description: "Une plateforme créée par Zendaya Technology pour concevoir, modifier et publier des sites web, des boutiques et des applications métier avec l’IA.",
@@ -90,7 +91,13 @@ const whooitemUrl = "https://zendaya.tech/projets/whooitem/play/";
           {projects.map((project) => (
             <article id={project.theme} class={`studio-project studio-project--${project.theme}`}>
               <div class="studio-project__image">
-                <img src={`/assets/images/${project.image}`} alt={project.alt} width={project.width} height={project.height} loading="lazy" decoding="async" />
+                {project.mockup ? (
+                  <ProjectDevice>
+                    <img src={`/assets/images/${project.image}`} alt={project.alt} width={project.width} height={project.height} loading="lazy" decoding="async" />
+                  </ProjectDevice>
+                ) : (
+                  <img src={`/assets/images/${project.image}`} alt={project.alt} width={project.width} height={project.height} loading="lazy" decoding="async" />
+                )}
               </div>
               <div class="studio-project__info">
                 <p class="studio-label">{project.name} / {project.category}</p>
