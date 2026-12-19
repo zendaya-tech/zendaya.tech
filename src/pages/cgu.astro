@@ -1,0 +1,114 @@
+---
+import BaseLayout from "../layouts/BaseLayout.astro";
+import Header from "../components/Header.astro";
+import Footer from "../components/Footer.astro";
+import { EMAIL, WHATSAPP_NUMBER, hasWhatsapp } from "../config";
+
+const sections = [
+  { id: "prestataire", title: "Prestataire et contact" },
+  { id: "champ", title: "Services concernés" },
+  { id: "devis", title: "Devis et commande" },
+  { id: "paiement", title: "Prix et paiement" },
+  { id: "execution", title: "Réalisation et livraison" },
+  { id: "droits", title: "Droits et livrables" },
+  { id: "confidentialite", title: "Confidentialité et données" },
+  { id: "utilisation", title: "Utilisation du site" },
+  { id: "suivi", title: "Maintenance et responsabilités" },
+  { id: "reclamations", title: "Annulation et réclamations" },
+];
+---
+
+<BaseLayout title="Conditions d’utilisation et de prestation | Zendaya Technology" description="Consultez les conditions d’utilisation de zendaya.tech et le cadre des prestations de Zendaya Technology SARL.">
+  <Header />
+  <main class="terms">
+    <header class="terms__intro">
+      <h1>Conditions d’utilisation et de prestation</h1>
+      <p>Le cadre d’utilisation du site et des prestations de Zendaya Technology SARL.</p>
+      <p class="terms__notice">Projet de conditions à valider. Pour une prestation en cours, reportez-vous aux documents acceptés pour votre commande.</p>
+    </header>
+
+    <div class="terms__layout">
+      <nav aria-labelledby="terms-toc">
+        <h2 id="terms-toc">Sur cette page</h2>
+        <ol>
+          {sections.map(({ id, title }) => <li><a href={`#${id}`}>{title}</a></li>)}
+        </ol>
+      </nav>
+
+      <div class="terms__body">
+        <section id="prestataire">
+          <h2>Prestataire et contact</h2>
+          <p>Les prestations sont proposées par <strong>Zendaya Technology SARL</strong>, au marché Mendong, Yaoundé, Cameroun.</p>
+          <p>Pour contacter l’entreprise, écrivez à <a href={`mailto:${EMAIL}`}>{EMAIL}</a>{hasWhatsapp && <> ou au <a href={`tel:+${WHATSAPP_NUMBER}`}>+237 672 00 59 34</a></>}.</p>
+        </section>
+
+        <section id="champ">
+          <h2>Services concernés</h2>
+          <p>Ces conditions couvrent l’utilisation de zendaya.tech et les prestations sur devis, notamment la création et la refonte de sites, le développement d’applications, les intégrations, l’automatisation et le marketing digital. Les produits accessibles depuis la vitrine peuvent avoir leurs propres conditions.</p>
+        </section>
+
+        <section id="devis">
+          <h2>Devis et commande</h2>
+          <p>Une demande de contact ne constitue pas une commande. Avant de s’engager, le client reçoit un devis ou un contrat indiquant le périmètre, les livrables, le prix, le calendrier prévisionnel, les modalités de validation et les éventuelles options. Il peut vérifier les éléments de la proposition et demander une correction avant de l’accepter. Les conditions particulières convenues par écrit précisent les engagements propres au projet, dans le respect des dispositions impératives applicables.</p>
+        </section>
+
+        <section id="paiement">
+          <h2>Prix et paiement</h2>
+          <p>Le devis précise la devise, les taxes applicables, l’échéancier et le mode de paiement. Il indique l’acompte s’il en prévoit un. Les frais récurrents d’hébergement, de domaine, de licences, d’outils ou de publicité sont identifiés avant engagement lorsqu’ils sont à la charge du client. Toute prestation supplémentaire fait l’objet d’un accord écrit sur son coût et ses effets sur le calendrier.</p>
+        </section>
+
+        <section id="execution">
+          <h2>Réalisation et livraison</h2>
+          <p>Le client fournit les contenus, les accès nécessaires et ses validations selon le calendrier convenu. Zendaya Technology informe le client des écarts de délai et lui propose un calendrier révisé si le projet est affecté. Lors de la livraison, le client vérifie les livrables au regard des critères convenus et communique les écarts constatés par écrit.</p>
+        </section>
+
+        <section id="droits">
+          <h2>Droits et livrables</h2>
+          <p>Le devis ou le contrat précise les éléments remis au client, notamment les fichiers, les accès et le code source lorsque leur remise est prévue. Il précise aussi les droits accordés ou cédés sur les créations et leurs modalités. Les logiciels, polices, visuels et autres éléments de tiers restent soumis à leurs licences. Le client s’assure qu’il dispose des droits nécessaires sur les éléments qu’il fournit.</p>
+        </section>
+
+        <section id="confidentialite">
+          <h2>Confidentialité et données</h2>
+          <p>Les parties limitent l’accès aux informations confidentielles du projet aux personnes qui en ont besoin pour l’exécuter. Si la prestation implique le traitement de données personnelles pour le compte du client, les conditions de ce traitement sont précisées dans le contrat ou dans un accord dédié. Les coordonnées transmises lors d’une demande de contact servent à répondre et à assurer le suivi de la demande.</p>
+        </section>
+
+        <section id="utilisation">
+          <h2>Utilisation du site</h2>
+          <p>Le site présente les services et permet de contacter l’équipe. L’utilisateur respecte les droits de tiers et s’abstient de perturber le fonctionnement du site ou de tenter d’accéder à des espaces réservés. Les sites tiers accessibles par des liens appliquent leurs propres conditions.</p>
+        </section>
+
+        <section id="suivi">
+          <h2>Maintenance et responsabilités</h2>
+          <p>Le contrat précise la durée et le périmètre de la maintenance, du support et de l’hébergement lorsqu’ils sont inclus. Les objectifs de visibilité ou de conversion servent au suivi des campagnes. Une garantie de résultat ou de disponibilité s’applique lorsqu’elle est prévue au contrat ou par la loi.</p>
+        </section>
+
+        <section id="reclamations">
+          <h2>Annulation et réclamations</h2>
+          <p>Les modalités d’annulation, de résiliation et, le cas échéant, de remboursement sont précisées avant la commande. Les droits impératifs du client, notamment le droit de rétractation lorsqu’il s’applique, restent réservés. Pour signaler un problème, écrivez à <a href={`mailto:${EMAIL}`}>{EMAIL}</a> en précisant le projet et votre demande. Une solution amiable peut être recherchée et les voies de recours prévues par la loi restent accessibles.</p>
+        </section>
+      </div>
+    </div>
+  </main>
+  <Footer />
+</BaseLayout>
+
+<style>
+  .terms { width: min(100% - clamp(36px, 9vw, 144px), 1150px); margin-inline: auto; padding-block: clamp(120px, 12vw, 180px) clamp(52px, 8vw, 112px); }
+  .terms__intro { max-width: 760px; margin-bottom: clamp(28px, 5vw, 64px); }
+  .terms h1 { margin-bottom: 16px; font-size: clamp(2.4rem, 5.5vw, 5rem); font-weight: 560; line-height: 1.05; letter-spacing: -.055em; text-wrap: balance; }
+  .terms p, .terms li { color: var(--color-sub); line-height: 1.65; }
+  .terms__notice { margin-top: 18px; padding: 10px 14px; border-left: 2px solid var(--color-accent); background: var(--color-bg-deep); }
+  .terms__layout { display: grid; grid-template-columns: minmax(0, 235px) minmax(0, 1fr); gap: clamp(22px, 5vw, 76px); align-items: start; }
+  .terms nav { position: sticky; top: 98px; max-height: calc(100dvh - 118px); overflow-y: auto; }
+  .terms nav h2 { font-weight: 660; margin-bottom: 12px; }
+  .terms nav ol { padding-left: 1.3rem; list-style: decimal; }
+  .terms nav a { display: inline-block; padding-block: 5px; }
+  .terms a { color: var(--color-accent); text-decoration: underline; text-underline-offset: .18em; }
+  .terms__body section { scroll-margin-top: 95px; padding-block: 21px; border-top: 1px solid var(--color-hair); }
+  .terms__body h2 { margin-bottom: 9px; font-size: clamp(1.25rem, 2vw, 1.65rem); font-weight: 640; }
+  .terms__body p + p { margin-top: 9px; }
+  @media (max-width: 740px) {
+    .terms__layout { grid-template-columns: minmax(0, 1fr); }
+    .terms nav { position: static; max-height: none; }
+  }
+</style>

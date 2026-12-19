@@ -1,84 +1,98 @@
 ---
 import { EMAIL, SOCIALS, contactHref, hasWhatsapp } from "../config";
+import { services, serviceHref } from "../services";
 
 const year = new Date().getFullYear();
-
-const nav = [
-  { label: "Services", href: "/#expertises" },
-  { label: "Projets", href: "/#projets" },
-  { label: "Jeux du studio", href: "/#jeux" },
+const serviceNames: Record<string, string> = {
+  "app-development": "Développement d’applications",
+  "web-development": "Développement web",
+  marketing: "Marketing digital",
+};
+const explore = [
   { label: "À propos", href: "/about/" },
-  { label: "Ujamora", href: "/projets/ujamora" },
-  { label: "Questions", href: "/#faq" },
-  { label: "Contact", href: "/#contact" },
+  { label: "Nos produits", href: "/#projets" },
+  { label: "Jeux du studio", href: "/#jeux" },
+  { label: "Questions fréquentes", href: "/#faq" },
 ];
-
 const whatsapp = contactHref("Bonjour, je viens du site Zendaya Technology.");
-const linkClass = "text-sub transition-colors duration-200 hover:text-ink";
 ---
 
-<footer class="border-t border-[rgba(14,18,42,0.12)] bg-bg-deep px-[clamp(20px,5vw,78px)] py-[clamp(48px,6vw,80px)]">
-  <div class="mx-auto grid w-full max-w-[1180px] gap-[clamp(36px,4.5vw,60px)]">
-    <div class="grid gap-[clamp(30px,4vw,56px)] md:grid-cols-[minmax(0,1.3fr)_repeat(2,minmax(0,1fr))]">
-      <div class="grid content-start gap-4">
-        <a class="flex w-fit items-center gap-3" href="/#accueil" aria-label="Zendaya Technology, accueil">
-          <img
-            src="/assets/images/logo.png"
-            alt=""
-            width="48"
-            height="48"
-            class="size-[38px] object-contain"
-          />
-          <span class="grid leading-none">
-            <strong class="text-[0.98rem] font-[700]">Zendaya</strong>
-            <small class="mt-1 text-[0.66rem] font-[700] tracking-[0.06em] text-accent uppercase">
-              Technology
-            </small>
-          </span>
+<footer class="site-footer">
+  <div class="site-footer__shell">
+    <div class="site-footer__grid">
+      <div class="site-footer__brand">
+        <a class="site-footer__wordmark" href="/" aria-label="Zendaya Technology, accueil">
+          <img src="/assets/images/logo.png" alt="" width="42" height="42" loading="lazy" decoding="async" />
+          <span><strong>Zendaya</strong> Technology</span>
         </a>
-        <p class="m-0 max-w-[34ch] text-[0.95rem] leading-[1.5] text-sub">
-          Sites, applications, automatisations et IA utile pour les équipes qui veulent
-          avancer vite et proprement.
-        </p>
+        <p>Nous concevons des sites web et des applications pour les entreprises, de la première idée à la mise en ligne.</p>
       </div>
 
-      <nav class="grid content-start gap-3" aria-label="Navigation de pied de page">
-        <h2 class="m-0 text-[0.78rem] font-[650] tracking-[0.14em] text-ink/55 uppercase">Le site</h2>
-        {nav.map((item) => <a class={`${linkClass} text-[0.95rem]`} href={item.href}>{item.label}</a>)}
+      <nav aria-labelledby="footer-services">
+        <h2 id="footer-services">Services</h2>
+        <ul>
+          {services.map((service) => (
+            <li><a href={serviceHref(service.slug)}>{serviceNames[service.slug] ?? service.label}</a></li>
+          ))}
+        </ul>
       </nav>
 
-      <div class="grid content-start gap-3">
-        <h2 class="m-0 text-[0.78rem] font-[650] tracking-[0.14em] text-ink/55 uppercase">Contact</h2>
-        <a class={`${linkClass} text-[0.95rem]`} href={`mailto:${EMAIL}`}>{EMAIL}</a>
-        {
-          hasWhatsapp && (
-            <a
-              class={`${linkClass} text-[0.95rem]`}
-              href={whatsapp}
-              target="_blank"
-              rel="noopener noreferrer">
-              WhatsApp
-            </a>
-          )
-        }
-        {
-          SOCIALS.map((social) => (
-            <a
-              class={`${linkClass} text-[0.95rem]`}
-              href={social.href}
-              target="_blank"
-              rel="noopener noreferrer">
-              {social.label}
-            </a>
-          ))
-        }
+      <nav aria-labelledby="footer-explore">
+        <h2 id="footer-explore">Explorer</h2>
+        <ul>
+          {explore.map(({ label, href }) => <li><a href={href}>{label}</a></li>)}
+        </ul>
+      </nav>
+
+      <div class="site-footer__contact">
+        <h2>Contact</h2>
+        <a href={`mailto:${EMAIL}`}>{EMAIL}</a>
+        {hasWhatsapp && <a class="site-footer__whatsapp" href={whatsapp} target="_blank" rel="noopener noreferrer">Écrire sur WhatsApp <span aria-hidden="true">↗</span></a>}
+        <ul class="site-footer__socials" aria-label="Réseaux sociaux">
+          {SOCIALS.map(({ label, href }) => <li><a href={href} target="_blank" rel="noopener noreferrer">{label}</a></li>)}
+        </ul>
       </div>
     </div>
 
-    <div
-      class="flex flex-wrap items-center justify-between gap-3 border-t border-[rgba(14,18,42,0.1)] pt-6 text-[0.86rem] text-sub">
-      <p class="m-0">© {year} Zendaya Technology. Tous droits réservés.</p>
-      <a class="m-0 transition-colors hover:text-ink" href="/#accueil">Retour en haut</a>
+    <div class="site-footer__bottom">
+      <p>© {year} Zendaya Technology. Tous droits réservés.</p>
+      <nav aria-label="Informations légales">
+        <a href="/cgu/">Conditions d’utilisation et de prestation</a>
+        <a href="#">Retour en haut <span aria-hidden="true">↑</span></a>
+      </nav>
     </div>
   </div>
 </footer>
+
+<style>
+  .site-footer {
+    padding-block: clamp(46px, 6vw, 88px) 24px;
+    color: #f6f4fb;
+    background: #151022;
+    border-top: 1px solid #ffffff26;
+  }
+  .site-footer__shell { width: min(100% - clamp(36px, 9vw, 144px), 1320px); margin-inline: auto; }
+  .site-footer__grid { display: grid; grid-template-columns: minmax(0, 1.3fr) repeat(2, minmax(0, 1fr)) minmax(0, 1.15fr); gap: clamp(24px, 4vw, 52px); }
+  .site-footer__wordmark { display: inline-flex; align-items: center; gap: 7px; color: #fff; font-size: clamp(1rem, 1.55vw, 1.2rem); white-space: nowrap; }
+  .site-footer__wordmark img { filter: brightness(0) invert(1); }
+  .site-footer__brand p { max-width: 30ch; margin-top: 14px; color: #c3b9d4; }
+  .site-footer h2 { margin-bottom: 11px; font-size: 1rem; font-weight: 650; }
+  .site-footer ul { list-style: none; padding: 0; margin: 0; }
+  .site-footer :is(li, .site-footer__contact) a { display: inline-flex; align-items: center; gap: 7px; min-height: 40px; }
+  .site-footer a { color: #d9cee9; }
+  .site-footer a:hover { color: #fff; text-decoration: underline; text-underline-offset: .25em; }
+  .site-footer a:focus-visible { outline: 2px solid #d7bfff; outline-offset: 3px; }
+  .site-footer__contact > a { display: flex; width: fit-content; overflow-wrap: anywhere; }
+  .site-footer__contact .site-footer__whatsapp { color: #e2ccff; font-weight: 620; }
+  .site-footer__socials { display: flex; flex-wrap: wrap; gap: 0 16px; }
+  .site-footer__bottom { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px 24px; margin-top: clamp(28px, 5vw, 60px); padding-top: 14px; border-top: 1px solid #ffffff26; color: #c3b9d4; font-size: .88rem; }
+  .site-footer__bottom nav { display: flex; flex-wrap: wrap; gap: 0 22px; }
+  .site-footer__bottom a { display: inline-flex; align-items: center; gap: 6px; min-height: 40px; }
+  @media (max-width: 950px) {
+    .site-footer__grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
+  @media (max-width: 520px) {
+    .site-footer__brand, .site-footer__contact { grid-column: 1 / -1; }
+    .site-footer__grid { gap: 22px 14px; }
+  }
+</style>
