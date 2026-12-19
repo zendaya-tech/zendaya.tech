@@ -34,10 +34,10 @@
   width: var(--tile);
   aspect-ratio: 1;
   border-radius: clamp(6px, 1vw, 14px);
-  background: #f477bd38;
+  background: #82b78338;
   box-shadow:
-    calc(var(--tile) * -.7) calc(var(--tile) * .44) 0 #f477bd30,
-    calc(var(--tile) * -1.4) calc(var(--tile) * .88) 0 #f477bd27,
-    calc(var(--tile) * -2.1) calc(var(--tile) * 1.32) 0 #f477bd1d;
+    calc(var(--tile) * -.7) calc(var(--tile) * .44) 0 #82b78330,
+    calc(var(--tile) * -1.4) calc(var(--tile) * .88) 0 #82b78327,
+    calc(var(--tile) * -2.1) calc(var(--tile) * 1.32) 0 #82b7831d;
   pointer-events: none;
 }
