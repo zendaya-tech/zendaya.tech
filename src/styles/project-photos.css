@@ -10,3 +10,24 @@
   border-radius: 0;
   object-fit: cover;
 }
+
+.studio-project--riizlou .studio-project__image {
+  position: relative;
+}
+
+.studio-project--riizlou .studio-project__image::after {
+  --tile: clamp(12px, 2vw, 24px);
+  content: "";
+  position: absolute;
+  z-index: 3;
+  inset-block-start: clamp(12px, 1.6vw, 20px);
+  inset-inline-start: clamp(12px, 1.6vw, 20px);
+  width: var(--tile);
+  aspect-ratio: 1;
+  border-radius: 2px;
+  background: #ffaddc;
+  box-shadow:
+    calc(var(--tile) * .68) calc(var(--tile) * .68) 0 #f477bd,
+    calc(var(--tile) * 1.36) calc(var(--tile) * 1.36) 0 #d74293;
+  pointer-events: none;
+}
