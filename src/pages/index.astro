@@ -6,19 +6,20 @@ import ContactCta from "../components/ContactCta.astro";
 import Footer from "../components/Footer.astro";
 import { serviceHref } from "../services";
 import "../styles/studio.css";
+import "../styles/project-photos.css";
 
 const projects = [
   {
-    name: "Forge", category: "ERP métier", theme: "forge", image: "forge.png", width: 1478, height: 746,
-    alt: "Tableau de bord de Forge",
-    headline: "Relier le terrain et le bureau.",
-    description: "Un ERP pour gérer les plannings, les équipes, les stocks et les finances au même endroit.",
+    name: "Forge", category: "ERP pour les commerces", theme: "forge", image: "forge-commerce.webp", width: 1280, height: 720,
+    alt: "Une commerçante vérifie le stock sur une tablette pendant qu’un collègue prépare une commande.",
+    headline: "Gérez vos ventes, vos stocks et vos finances au même endroit.",
+    description: "Un ERP pour les commerces de tous types, de la boutique au grossiste, en magasin comme en ligne.",
     url: "https://forge.domilix.com",
     linkLabel: "Voir le site",
   },
   {
-    name: "Ujamora", category: "Communauté", theme: "ujamora", image: "ujamora.png", width: 1486, height: 746,
-    alt: "Interface des canaux Ujamora",
+    name: "Ujamora", category: "Communauté", theme: "ujamora", image: "ujamora-collectif.webp", width: 1280, height: 720,
+    alt: "Trois membres d’un collectif préparent un événement autour d’un ordinateur.",
     headline: "Donner un espace aux communautés.",
     description: "Des espaces communautaires pour partager et consulter fichiers, vidéos et documents.",
     url: "/projets/ujamora",
