@@ -28,7 +28,7 @@ function Overview() {
       </header>
 
       {demo && (
-        <p className={ui.empty}>
+        <p className={ui.notice}>
           Données d’exemple : l’API n’est pas encore branchée. Les compteurs
           réels viendront de GET /admin/metrics.
         </p>

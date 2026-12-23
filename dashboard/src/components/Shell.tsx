@@ -57,7 +57,7 @@ const nav = [
   },
   {
     to: "/applications",
-    label: "Applications connectées",
+    label: "Applications",
     icon: (
       <>
         <path d="M8.4 11.6a3.6 3.6 0 0 1 0-5.1l2.4-2.4a3.6 3.6 0 0 1 5.1 5.1l-1 1" />

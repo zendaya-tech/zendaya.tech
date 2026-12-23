@@ -1,103 +1,116 @@
 // Chaînes de classes réutilisées par les écrans. Les couleurs viennent des
-// jetons de @zendaya/theme : aucune valeur en dur ici.
+// jetons de @zendaya/theme : aucune valeur de marque en dur ici.
+//
+// Parti pris : des surfaces très légèrement éclaircies par une couche
+// blanche translucide plutôt que des aplats opaques, un liseré clair à la
+// place d'une bordure franche, et des angles généreux. Sur un fond sombre
+// c'est ce qui donne de la profondeur sans alourdir.
+
+const surface =
+  "rounded-2xl bg-white/[0.025] ring-1 ring-white/[0.07] ring-inset backdrop-blur-[2px]";
 
 export const eyebrow =
-  "m-0 mb-[7px] text-[12.5px] font-[680] uppercase tracking-[0.14em] text-z-violet";
+  "m-0 mb-2 text-[11.5px] font-[700] uppercase tracking-[0.16em] text-z-violet";
 
 export const pageTitle =
-  "m-0 text-[clamp(1.8rem,3vw,2.25rem)] font-bold leading-[1.08] tracking-[-0.035em]";
+  "m-0 text-[clamp(2rem,3.4vw,2.6rem)] font-[760] leading-[1.04] tracking-[-0.04em]";
 
 export const head =
-  "flex flex-wrap items-end justify-between gap-4";
+  "flex flex-wrap items-end justify-between gap-5 border-b border-white/[0.06] pb-7";
 
-export const section = "flex flex-col gap-3.5";
+export const section = "flex flex-col gap-4";
 
 export const sectionTitle =
-  "m-0 text-[13px] font-[680] uppercase tracking-[0.12em] text-z-muted";
+  "m-0 text-[11.5px] font-[700] uppercase tracking-[0.16em] text-z-soft";
 
-export const grid = "grid grid-cols-1 gap-3.5 md:grid-cols-3";
+export const grid = "grid grid-cols-1 gap-4 md:grid-cols-3";
 
-export const card =
-  "grid content-start gap-2 rounded-z border border-z-line bg-z-surface p-5";
+export const card = `${surface} grid content-start gap-2.5 p-6`;
 
 export const cardWarn =
-  "grid content-start gap-2 rounded-z border border-z-warn-line bg-z-warn-bg p-5";
+  "grid content-start gap-2.5 rounded-2xl bg-z-warn/[0.07] p-6 ring-1 ring-z-warn/25 ring-inset";
 
 export const cardLabel =
-  "inline-flex items-center gap-[7px] text-[13px] text-z-muted";
+  "inline-flex items-center gap-2 text-[12.5px] font-[560] text-z-muted";
 
 export const cardValue =
-  "text-[17px] font-[640] tracking-[-0.015em] break-words";
+  "text-[19px] font-[660] tracking-[-0.02em] break-words";
 
 export const btn =
-  "inline-flex min-h-11 items-center justify-center gap-2.5 rounded-full bg-z-cta px-5 text-[0.9rem] font-[640] text-white no-underline transition-colors hover:bg-z-cta-hover hover:text-white";
+  "inline-flex min-h-11 items-center justify-center gap-2.5 rounded-full bg-z-cta px-6 text-[0.9rem] font-[640] text-white no-underline shadow-[0_1px_0_rgba(255,255,255,0.18)_inset,0_6px_20px_-6px_rgba(91,50,206,0.9)] transition-all hover:bg-z-cta-hover hover:text-white disabled:pointer-events-none disabled:opacity-40";
 
 export const btnGhost =
-  "inline-flex min-h-10 items-center justify-center gap-2 rounded-full border border-z-line-strong bg-transparent px-4 text-[0.84rem] font-[620] text-z-ink no-underline transition-colors hover:bg-white/5 hover:text-z-ink cursor-pointer";
+  "inline-flex min-h-10 cursor-pointer items-center justify-center gap-2 rounded-full bg-white/[0.04] px-4 text-[0.84rem] font-[620] text-z-ink no-underline ring-1 ring-white/[0.1] ring-inset transition-colors hover:bg-white/[0.09] hover:text-z-ink";
 
-export const list =
-  "m-0 list-none overflow-hidden rounded-z border border-z-line bg-z-surface p-0";
+export const list = `${surface} m-0 list-none overflow-hidden p-0`;
 
 export const listItem =
-  "flex flex-wrap items-center gap-3.5 border-b border-z-line px-5 py-[18px] last:border-b-0";
+  "flex flex-wrap items-center gap-4 border-b border-white/[0.06] px-6 py-5 transition-colors last:border-b-0 hover:bg-white/[0.02]";
 
-export const listBody = "grid min-w-0 flex-[999_1_240px] gap-[3px]";
+export const listBody = "grid min-w-0 flex-[999_1_240px] gap-1";
 
 export const tile =
-  "grid size-10 flex-none place-items-center rounded-[11px] text-base font-[720]";
+  "grid size-10 flex-none place-items-center rounded-xl text-base font-[720] ring-1 ring-white/10 ring-inset";
 
 export const empty =
-  "rounded-z border border-dashed border-z-line-strong px-5 py-7 text-center text-sm text-z-muted";
+  "rounded-2xl border border-dashed border-white/[0.12] px-6 py-10 text-center text-sm text-z-muted";
+
+/** Bandeau d'information en ligne, avec un filet d'accent à gauche. */
+export const notice =
+  "flex items-start gap-3 rounded-xl border-l-2 border-z-violet bg-z-violet/[0.07] px-5 py-4 text-[13.5px] leading-relaxed text-z-muted";
 
 export const note = "m-0 text-[13.5px] leading-relaxed text-z-muted";
 
 export const link =
-  "text-z-violet underline underline-offset-4 hover:text-[#c9b6ff]";
+  "font-[600] text-z-violet underline decoration-z-violet/40 underline-offset-4 transition-colors hover:text-z-ink hover:decoration-z-ink/40";
 
 // coquille
 export const shell = "flex min-h-screen flex-wrap";
 
 export const side =
-  "flex max-w-[272px] flex-[1_1_232px] flex-col gap-[26px] border-r border-z-line px-5 pt-[26px] pb-[34px] max-md:max-w-none max-md:border-r-0 max-md:border-b";
+  "flex max-w-[278px] flex-[1_1_240px] flex-col gap-8 border-r border-white/[0.06] bg-black/20 px-4 pt-7 pb-8 max-md:max-w-none max-md:border-r-0 max-md:border-b";
 
 export const navLink =
-  "flex min-h-11 items-center gap-[11px] rounded-[9px] px-3 text-[14.5px] font-[520] text-[#b4acc9] no-underline transition-colors hover:bg-white/5 hover:text-z-ink [&.is-active]:bg-z-surface-2 [&.is-active]:font-semibold [&.is-active]:text-z-ink [&_svg]:flex-none [&_svg]:stroke-z-soft [&.is-active_svg]:stroke-z-violet";
+  "relative flex min-h-11 items-center gap-3 rounded-xl px-3.5 text-[14px] font-[540] text-z-muted no-underline transition-colors hover:bg-white/[0.04] hover:text-z-ink [&.is-active]:bg-white/[0.07] [&.is-active]:font-[620] [&.is-active]:text-z-ink [&_svg]:flex-none [&_svg]:stroke-z-soft [&.is-active_svg]:stroke-z-violet [&.is-active]:before:absolute [&.is-active]:before:left-0 [&.is-active]:before:top-1/2 [&.is-active]:before:h-5 [&.is-active]:before:w-[2px] [&.is-active]:before:-translate-y-1/2 [&.is-active]:before:rounded-full [&.is-active]:before:bg-z-violet";
 
 export const main =
-  "flex min-w-0 flex-[999_1_620px] flex-col gap-[30px] px-[clamp(22px,3.4vw,48px)] pt-[34px] pb-14";
+  "flex min-w-0 flex-[999_1_620px] flex-col gap-10 px-[clamp(22px,4vw,56px)] pt-10 pb-20";
 
 export const truncate = "overflow-hidden text-ellipsis whitespace-nowrap";
 
-export const productCard =
-  "grid content-start gap-2.5 rounded-z border border-z-line bg-z-surface p-5";
+export const productCard = `${surface} grid content-start gap-3 p-6 transition-all hover:ring-white/[0.14]`;
 
 export const productMark =
-  "grid size-9 place-items-center rounded-[10px] text-[15px] font-[720]";
+  "grid size-10 place-items-center rounded-xl text-[15px] font-[720] ring-1 ring-white/10 ring-inset";
 
 export const productName =
-  "m-0 text-[17.5px] font-[680] tracking-[-0.02em]";
+  "m-0 text-[19px] font-[680] tracking-[-0.025em]";
 
-export const productText = "m-0 text-[13.5px] leading-snug text-z-muted";
+export const productText = "m-0 text-[13.5px] leading-relaxed text-z-muted";
 
-export const statusOk =
-  "inline-flex items-center gap-[7px] text-[13px] font-semibold text-z-ok";
+/** Pastille d'état, à la place d'un texte coloré nu. */
+export const pillOk =
+  "inline-flex items-center gap-1.5 rounded-full bg-z-ok/[0.12] px-2.5 py-1 text-[11.5px] font-[650] text-z-ok";
 
-export const statusWarn =
-  "inline-flex items-center gap-[7px] text-[13px] font-semibold text-z-warn";
+export const pillWarn =
+  "inline-flex items-center gap-1.5 rounded-full bg-z-warn/[0.14] px-2.5 py-1 text-[11.5px] font-[650] text-z-warn";
 
-export const form = "grid max-w-[520px] gap-[18px]";
+export const statusOk = pillOk;
+export const statusWarn = pillWarn;
 
-export const field = "grid gap-1.5";
+export const form = "grid max-w-[560px] gap-5";
 
-export const fieldLabel = "text-[13px] font-semibold text-z-muted";
+export const field = "grid gap-2";
+
+export const fieldLabel = "text-[12.5px] font-[620] text-z-muted";
 
 export const input =
-  "min-h-[46px] rounded-[9px] border border-z-line-strong bg-z-bg px-3.5 text-[15px] text-z-ink";
+  "min-h-[48px] rounded-xl bg-black/30 px-4 text-[15px] text-z-ink ring-1 ring-white/[0.1] ring-inset transition-shadow placeholder:text-z-soft/60 focus:ring-z-violet/60";
 
 export const badge =
-  "inline-flex items-center rounded-full px-2.5 py-[3px] text-xs font-[650]";
+  "inline-flex items-center rounded-full px-2.5 py-1 text-[11.5px] font-[650]";
 
 export const mono =
-  "font-mono text-[12.5px] break-words text-z-muted";
+  "font-mono text-[12px] break-words text-z-soft";
 
-export const meta = "text-[13px] text-z-muted";
+export const meta = "text-[12.5px] text-z-soft";

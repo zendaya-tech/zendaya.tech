@@ -35,7 +35,7 @@ function Overview() {
       </header>
 
       {demo && (
-        <p className={ui.empty}>
+        <p className={ui.notice}>
           Données d’exemple : l’API n’est pas encore branchée. Définissez
           ZENDAYA_API_URL pour afficher le compte réel.
         </p>
