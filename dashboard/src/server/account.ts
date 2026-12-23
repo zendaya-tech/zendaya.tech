@@ -93,18 +93,23 @@ const demoApps: ConnectedApp[] = [
   },
 ];
 
+/**
+ * Le jeu d'exemple ne sert QUE tant qu'aucune API n'est configurée.
+ *
+ * Une fois ZENDAYA_API_URL définie, une panne doit remonter : se rabattre
+ * sur les données d'exemple afficherait le compte d'un inconnu comme s'il
+ * s'agissait de celui du visiteur, sans même le bandeau d'avertissement,
+ * puisque isDemo serait alors faux.
+ */
 async function fromApi<T>(path: string, fallback: T): Promise<T> {
   if (!API) return fallback;
-  try {
-    const response = await fetch(`${API}${path}`, {
-      headers: { accept: "application/json" },
-    });
-    if (!response.ok) return fallback;
-    return (await response.json()) as T;
-  } catch {
-    // L'API injoignable ne doit pas rendre le dashboard inutilisable.
-    return fallback;
+  const response = await fetch(`${API}${path}`, {
+    headers: { accept: "application/json" },
+  });
+  if (!response.ok) {
+    throw new Error(`L'API a répondu ${response.status} sur ${path}.`);
   }
+  return (await response.json()) as T;
 }
 
 export const getAccount = createServerFn({ method: "GET" }).handler(() =>
@@ -162,5 +167,8 @@ export const saveProviderKey = createServerFn({ method: "POST" })
       headers: { "content-type": "application/json" },
       body: JSON.stringify(data),
     });
-    return { preview, saved: response.ok };
+    if (!response.ok) {
+      throw new Error("La clé n'a pas pu être enregistrée. Réessayez.");
+    }
+    return { preview, saved: true as const };
   });

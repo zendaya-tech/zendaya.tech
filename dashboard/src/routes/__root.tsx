@@ -5,7 +5,9 @@ import {
   HeadContent,
   Scripts,
 } from "@tanstack/react-router";
+import type { ErrorComponentProps } from "@tanstack/react-router";
 import appCss from "../styles.css?url";
+import * as ui from "../ui";
 import { getAccount } from "../server/account";
 import { Shell } from "../components/Shell";
 
@@ -26,7 +28,29 @@ export const Route = createRootRoute({
   // en a besoin sur chaque page
   loader: () => getAccount(),
   component: RootComponent,
+  // Sans cela, une API en panne donnerait une page blanche. Mieux vaut dire
+  // ce qui se passe que de laisser croire à un compte vide.
+  errorComponent: ErrorComponent,
 });
+
+function ErrorComponent({ error }: ErrorComponentProps) {
+  const message = error instanceof Error ? error.message : String(error);
+  return (
+    <RootDocument>
+      <main className="grid min-h-screen place-items-center bg-z-bg px-6 text-center">
+        <div className="grid max-w-[46ch] gap-3">
+          <p className={ui.eyebrow}>Service indisponible</p>
+          <h1 className={ui.pageTitle}>Compte momentanément injoignable.</h1>
+          <p className={ui.note}>
+            Vos données sont intactes : c’est l’accès au compte qui ne répond
+            pas. Réessayez dans un instant.
+          </p>
+          <p className="m-0 font-mono text-[12px] text-z-soft">{message}</p>
+        </div>
+      </main>
+    </RootDocument>
+  );
+}
 
 function RootComponent() {
   const account = Route.useLoaderData();

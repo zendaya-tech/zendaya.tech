@@ -13,7 +13,10 @@ function Cles() {
   const router = useRouter();
   const [value, setValue] = useState("");
   const [state, setState] = useState<
-    { kind: "idle" } | { kind: "ok"; preview: string } | { kind: "error"; message: string }
+    | { kind: "idle" }
+    | { kind: "ok"; preview: string }
+    | { kind: "demo"; preview: string }
+    | { kind: "error"; message: string }
   >({ kind: "idle" });
 
   const deepseek = keys.find((key) => key.provider === "deepseek");
@@ -25,7 +28,13 @@ function Cles() {
         data: { provider: "deepseek", key: value },
       });
       setValue(""); // la clé ne reste pas dans le champ
-      setState({ kind: "ok", preview: result.preview });
+      // En démonstration (API absente) rien n'est conservé : le dire, plutôt
+      // que d'annoncer un enregistrement qui n'a pas eu lieu.
+      setState(
+        result.saved
+          ? { kind: "ok", preview: result.preview }
+          : { kind: "demo", preview: result.preview },
+      );
       router.invalidate();
     } catch (error) {
       setState({
@@ -93,6 +102,12 @@ function Cles() {
           {state.kind === "ok" && (
             <p className="m-0 text-[13.5px] font-semibold text-z-ok">
               Clé enregistrée ({state.preview}).
+            </p>
+          )}
+          {state.kind === "demo" && (
+            <p className="m-0 text-[13.5px] font-semibold text-z-warn">
+              Clé reçue ({state.preview}) mais non conservée : l’API n’est pas
+              encore branchée.
             </p>
           )}
           {state.kind === "error" && (
