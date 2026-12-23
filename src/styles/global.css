@@ -44,16 +44,16 @@
 @theme {
     --font-sans: "Outfit Variable", system-ui, -apple-system, "Segoe UI", sans-serif;
 
-    --color-bg: #f7f8fc;
-    --color-bg-deep: #eceff7;
-    --color-ink: #0e1124;
-    --color-sub: #565d78;
-    --color-nav: #1b2038;
-    --color-feat: #2a3050;
-    --color-hair: rgba(14, 18, 42, 0.18);
-    --color-chev: rgba(22, 28, 60, 0.62);
-    --color-accent: #6d3ff5;
-    --color-aqua: #0c84c4;
+    --color-bg: #0c0a14;
+    --color-bg-deep: #08060f;
+    --color-ink: #f6f4fb;
+    --color-sub: #a39cba;
+    --color-nav: #e8e4f4;
+    --color-feat: #d5cfe6;
+    --color-hair: rgba(255, 255, 255, 0.2);
+    --color-chev: rgba(240, 236, 252, 0.62);
+    --color-accent: #a88bff;
+    --color-aqua: #5ec8f5;
 
     --animate-en-wipe: en-wipe 0.95s cubic-bezier(0.16, 1, 0.3, 1) backwards;
     --animate-en-lift: en-lift 0.7s cubic-bezier(0.25, 0.8, 0.35, 1) backwards;
@@ -137,6 +137,20 @@
             opacity: 1;
         }
     }
+}
+
+/* Jetons du theme clair : le sombre est la valeur par defaut dans @theme. */
+:root[data-theme="light"] {
+    --color-bg: #f7f8fc;
+    --color-bg-deep: #eceff7;
+    --color-ink: #0e1124;
+    --color-sub: #565d78;
+    --color-nav: #1b2038;
+    --color-feat: #2a3050;
+    --color-hair: rgba(14, 18, 42, 0.18);
+    --color-chev: rgba(22, 28, 60, 0.62);
+    --color-accent: #6d3ff5;
+    --color-aqua: #0c84c4;
 }
 
 @layer base {

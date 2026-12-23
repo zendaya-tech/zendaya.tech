@@ -7,6 +7,7 @@ import Footer from "../components/Footer.astro";
 import ProjectDevice from "../components/ProjectDevice.astro";
 import { serviceHref } from "../services";
 import { language, localizedHref, translate } from "../i18n";
+import { FEATURED } from "../data/team";
 import "../styles/studio.css";
 import "../styles/project-photos.css";
 
@@ -60,6 +61,8 @@ const whooitemUrl = "https://zendaya.tech/projets/whooitem/play/";
 <BaseLayout>
   <Header />
   <main id="accueil" class="studio">
+    <canvas class="studio-globe" data-globe aria-hidden="true"></canvas>
+
     <section class="studio-hero" aria-labelledby="hero-title">
       <div class="studio-shell">
         <p class="studio-label">{t("Studio de produits numériques", "Digital product studio")}</p>
@@ -96,7 +99,7 @@ const whooitemUrl = "https://zendaya.tech/projets/whooitem/play/";
         <div class="studio-portfolio">
           {projects.map((project) => (
             <article id={project.theme} class={`studio-project studio-project--${project.theme}`}>
-              <div class="studio-project__image">
+              <div class:list={["studio-project__image", project.mockup && "studio-project__image--bare"]}>
                 {project.mockup ? (
                   <ProjectDevice><img src={`/assets/images/${project.image}`} alt={project.alt} width={project.width} height={project.height} loading="lazy" decoding="async" /></ProjectDevice>
                 ) : (
@@ -115,20 +118,40 @@ const whooitemUrl = "https://zendaya.tech/projets/whooitem/play/";
       </div>
     </section>
 
-    <section id="expertises" class="studio-services" aria-labelledby="studio-services-title">
-      <div class="studio-shell studio-services__grid">
-        <header class="studio-heading">
-          <p class="studio-label">Services</p>
-          <h2 id="studio-services-title">{t("Ce qu’on sait faire.", "What we do.")}</h2>
-        </header>
-        <dl>
-          {services.map((service) => (
-            <div>
-              <dt><a class="studio-service-link" href={service.href}>{service.title} <span aria-hidden="true">→</span></a></dt>
-              <dd>{service.text}</dd>
+    <section id="expertises" class="studio-services" aria-labelledby="studio-services-title" data-services>
+      <div class="studio-services__scroll" style={`--panels:${services.length}`}>
+        <div class="studio-services__stage">
+          <div class="studio-shell studio-services__inner">
+            <header class="studio-heading">
+              <p class="studio-label">Services</p>
+              <h2 id="studio-services-title">{t("Ce qu'on sait faire.", "What we do.")}</h2>
+            </header>
+
+            <div class="studio-services__body">
+              <ol class="studio-rail">
+                {services.map((service, index) => (
+                  <li class="studio-rail__item" data-rail={index}>
+                    <span class="studio-rail__num">{String(index + 1).padStart(2, "0")}</span>
+                    <span>{service.title}</span>
+                  </li>
+                ))}
+              </ol>
+
+              <div class="studio-decks">
+                {services.map((service, index) => (
+                  <article class="studio-deck" data-deck={index}>
+                    <p class="studio-label">{String(index + 1).padStart(2, "0")} / {services.length}</p>
+                    <h3>{service.title}</h3>
+                    <p>{service.text}</p>
+                    <a class="studio-button studio-button--outline" href={service.href}>
+                      {t("En savoir plus", "Learn more")} <span aria-hidden="true">→</span>
+                    </a>
+                  </article>
+                ))}
+              </div>
             </div>
-          ))}
-        </dl>
+          </div>
+        </div>
       </div>
     </section>
 
@@ -150,8 +173,19 @@ const whooitemUrl = "https://zendaya.tech/projets/whooitem/play/";
 
     <section id="a-propos" class="studio-about" aria-labelledby="studio-about-title">
       <div class="studio-shell studio-split">
-        <header class="studio-heading">
-          <h2 id="studio-about-title">{t("À propos de Zendaya Technology.", "About Zendaya Technology.")}</h2>
+        <header class="studio-heading studio-portrait">
+          <h2 id="studio-about-title" class="studio-sr">{t("À propos de Zendaya Technology.", "About Zendaya Technology.")}</h2>
+          <figure class="studio-portrait__figure">
+            {FEATURED.photo ? (
+              <img src={FEATURED.photo} alt={`${FEATURED.name}, ${FEATURED.role}, Zendaya Technology`} width="800" height="800" loading="lazy" decoding="async" />
+            ) : (
+              <span class="studio-portrait__initials" aria-hidden="true">{FEATURED.initials}</span>
+            )}
+            <figcaption>
+              <strong>{FEATURED.name}</strong>
+              <span>{FEATURED.role}, Zendaya Technology</span>
+            </figcaption>
+          </figure>
         </header>
         <div class="studio-about__copy">
           <p>{t("Zendaya Technology conçoit des produits numériques pour les entreprises. Nous accompagnons nos clients du cadrage à la mise en ligne, puis formons leurs équipes à la prise en main.", "Zendaya Technology builds digital products for businesses. We work with clients from scoping to launch and train their teams to use what we build.")}</p>
@@ -165,4 +199,6 @@ const whooitemUrl = "https://zendaya.tech/projets/whooitem/play/";
     <ContactCta />
   </main>
   <Footer />
+  <script src="../scripts/globe.ts"></script>
+  <script src="../scripts/services.ts"></script>
 </BaseLayout>

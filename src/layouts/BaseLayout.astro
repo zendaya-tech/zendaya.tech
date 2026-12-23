@@ -90,6 +90,14 @@ const organization = {
     <meta name="theme-color" content="#f7f8fc" />
     <meta name="contact" content="contact@zendaya.tech" />
 
+    <script is:inline>
+      // pose le theme avant le premier rendu, pour eviter le flash
+      (() => {
+        const stored = localStorage.getItem("theme");
+        const preferred = matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark";
+        document.documentElement.dataset.theme = stored || preferred;
+      })();
+    </script>
     <script type="application/ld+json" set:html={JSON.stringify(organization)} />
   </head>
   <body>

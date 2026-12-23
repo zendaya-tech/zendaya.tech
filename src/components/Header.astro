@@ -25,6 +25,16 @@ const contact = contactHref(t("Bonjour, je souhaite discuter d’un projet avec 
 
     <div class="site-nav-end">
       <LanguageSwitcher />
+      <button class="site-nav-theme" type="button" data-theme-toggle aria-label={t("Changer de thème", "Change theme")} data-light-label={t("Passer au thème clair", "Switch to light mode")} data-dark-label={t("Passer au thème sombre", "Switch to dark mode")}>
+        <svg class="site-nav-theme__sun" viewBox="0 0 24 24" aria-hidden="true">
+          <circle cx="12" cy="12" r="4.2" />
+          <path d="M12 2.6v2.2M12 19.2v2.2M4.2 12H2M22 12h-2.2M6.5 6.5 5 5M19 19l-1.5-1.5M6.5 17.5 5 19M19 5l-1.5 1.5" />
+        </svg>
+        <svg class="site-nav-theme__moon" viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M20.5 14.3A8.6 8.6 0 0 1 9.7 3.5a8.6 8.6 0 1 0 10.8 10.8Z" />
+        </svg>
+      </button>
+
       <a class="site-nav-cta" href={contact} {...hasWhatsapp ? { target: "_blank", rel: "noopener noreferrer" } : {}}>
         {t("Démarrer", "Get in touch")}
       </a>
@@ -72,7 +82,8 @@ const contact = contactHref(t("Bonjour, je souhaite discuter d’un projet avec 
     white-space: nowrap;
   }
   .site-nav summary::-webkit-details-marker { display: none; }
-  .site-nav-links > li > a:hover, .site-nav summary:hover, .site-nav details[open] > summary { background: #ffffff24; }
+  .site-nav-links > li > a:hover, .site-nav summary:hover { text-decoration: underline; text-underline-offset: .33em; }
+  .site-nav details[open] > summary { text-decoration: underline; text-underline-offset: .33em; }
   .site-nav-chevron { width: 7px; height: 7px; border: solid currentColor; border-width: 0 1.5px 1.5px 0; transform: translateY(-2px) rotate(45deg); }
   .site-nav details[open] > summary .site-nav-chevron { transform: translateY(2px) rotate(225deg); }
   .site-nav-panel {
@@ -102,12 +113,31 @@ const contact = contactHref(t("Bonjour, je souhaite discuter d’un projet avec 
   .site-nav-panel__project { display: grid; justify-items: start; gap: 4px; padding-block: 8px; }
   .site-nav-panel__project > span { font-size: clamp(1.4rem, 2.5vw, 2.2rem); font-weight: 620; line-height: 1.15; }
   .site-nav-panel__project small { color: #ddd0f7; font-size: .95rem; }
-  .site-nav-panel__all { display: inline-flex; align-items: center; justify-content: space-between; gap: 14px; min-height: 48px; padding: 8px 13px; border: 1px solid #ffffff80; border-radius: 6px; font-weight: 580; }
-  .site-nav-panel__all:hover { background: #ffffff24; }
+  .site-nav-panel__all { display: inline-flex; align-items: center; justify-content: space-between; gap: 14px; min-height: 48px; padding: 8px 18px; border: 1px solid #ffffff80; border-radius: 999px; font-weight: 580; }
+  .site-nav-panel__all:hover { border-color: #fff; }
   .site-nav-panel__all span { font-size: 1.28rem; line-height: 1; }
-  .site-nav-cta { display: inline-flex; align-items: center; min-height: 44px; padding: 8px 20px; border-radius: 30px; color: #40208f; background: #fff; font-weight: 640; }
+  .site-nav-cta { display: inline-flex; align-items: center; min-height: 44px; padding: 8px 22px; border-radius: 999px; color: #40208f; background: #fff; font-weight: 640; }
   .site-nav-cta:hover { background: #eee8fb; }
   .site-nav-end { display: inline-flex; align-items: center; gap: 8px; }
+  .site-nav-theme {
+    display: inline-grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    padding: 0;
+    border: 1px solid #ffffff5c;
+    border-radius: 999px;
+    background: none;
+    color: inherit;
+    cursor: pointer;
+    transition: border-color .2s;
+  }
+  .site-nav-theme:hover { border-color: #fff; }
+  .site-nav-theme svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+  /* en sombre on propose le clair (soleil), et inversement */
+  .site-nav-theme__moon { display: none; }
+  :root[data-theme="light"] .site-nav-theme__sun { display: none; }
+  :root[data-theme="light"] .site-nav-theme__moon { display: block; }
   .site-nav-mobile { display: none; }
 
   @media (max-width: 1020px) {
@@ -129,6 +159,24 @@ const contact = contactHref(t("Bonjour, je souhaite discuter d’un projet avec 
 </style>
 
 <script>
+  // bascule de theme : la valeur est posee avant le rendu par BaseLayout,
+  // on ne fait ici que l'inverser et la retenir
+  const themeToggle = document.querySelector<HTMLButtonElement>("[data-theme-toggle]");
+  const root = document.documentElement;
+
+  const describe = (): void => {
+    const dark = root.dataset.theme !== "light";
+    if (themeToggle) themeToggle.setAttribute("aria-label", (dark ? themeToggle.dataset.lightLabel : themeToggle.dataset.darkLabel) ?? "");
+  };
+
+  describe();
+  themeToggle?.addEventListener("click", () => {
+    root.dataset.theme = root.dataset.theme === "light" ? "dark" : "light";
+    localStorage.setItem("theme", root.dataset.theme);
+    describe();
+    window.dispatchEvent(new CustomEvent("themechange"));
+  });
+
   const header = document.querySelector<HTMLElement>("[data-site-header]");
   if (header) {
     const disclosures = Array.from(header.querySelectorAll<HTMLDetailsElement>("details"));
