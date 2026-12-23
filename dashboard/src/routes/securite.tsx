@@ -24,7 +24,7 @@ function Securite() {
           Méthodes de connexion
         </h2>
         <ul className={ui.list}>
-          <li>
+          <li className={ui.listItem}>
             <span className={ui.listBody}>
               <strong>Mot de passe</strong>
               <span>Dernière modification inconnue</span>
@@ -33,7 +33,7 @@ function Securite() {
               Changer
             </button>
           </li>
-          <li>
+          <li className={ui.listItem}>
             <span className={ui.listBody}>
               <strong>Double authentification</strong>
               <span>

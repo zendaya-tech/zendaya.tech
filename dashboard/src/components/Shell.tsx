@@ -96,8 +96,8 @@ export function Shell({
   return (
     <div className={ui.shell}>
       <aside className={ui.side}>
-        <a className="flex items-center gap-2.5 text-[15px] tracking-[-0.01em] text-z-ink no-underline" href="https://zendaya.tech">
-          <span className="grid size-[34px] flex-none place-items-center rounded-[9px] bg-z-nav text-[17px] font-extrabold text-white">Z</span>
+        <a className="flex items-center gap-2.5 text-[15px] tracking-[-0.01em] text-z-ink no-underline hover:text-z-ink" href="https://zendaya.tech">
+          <span className={`${ui.brandMark} bg-z-nav`}>Z</span>
           <span>
             <strong>Zendaya</strong>{" "}
             <span className="text-z-violet">Technology</span>
@@ -120,7 +120,7 @@ export function Shell({
         </nav>
 
         <div className="mt-auto flex items-center gap-2.5 rounded-[11px] border border-z-line p-[11px]">
-          <span className="grid size-[34px] flex-none place-items-center rounded-full bg-gradient-to-br from-[#2a1f4d] to-[#1a1430] text-[13px] font-bold text-z-violet">{account.initials}</span>
+          <span className={ui.avatar}>{account.initials}</span>
           <span className="grid min-w-0 leading-tight">
             <strong className={`${ui.truncate} text-[13.5px] font-[640]`}>{account.name}</strong>
             <span

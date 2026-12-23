@@ -60,8 +60,8 @@ export function Shell({ operator, children }: { operator: Operator; children: Re
   return (
     <div className={ui.shell}>
       <aside className={ui.side}>
-        <a className="flex items-center gap-2.5 text-[15px] tracking-[-0.01em] text-z-ink no-underline" href="https://zendaya.tech">
-          <span className="grid size-[34px] flex-none place-items-center rounded-[9px] bg-z-admin text-[17px] font-extrabold text-white">Z</span>
+        <a className="flex items-center gap-2.5 text-[15px] tracking-[-0.01em] text-z-ink no-underline hover:text-z-ink" href="https://zendaya.tech">
+          <span className={`${ui.brandMark} bg-z-admin`}>Z</span>
           <span>
             <strong>Zendaya</strong> <span className="text-z-violet">Admin</span>
           </span>
@@ -80,7 +80,7 @@ export function Shell({ operator, children }: { operator: Operator; children: Re
         </nav>
 
         <div className="mt-auto flex items-center gap-2.5 rounded-[11px] border border-z-line p-[11px]">
-          <span className="grid size-[34px] flex-none place-items-center rounded-full bg-gradient-to-br from-[#2a1f4d] to-[#1a1430] text-[13px] font-bold text-z-violet">{operator.initials}</span>
+          <span className={ui.avatar}>{operator.initials}</span>
           <span className="grid min-w-0 leading-tight">
             <strong className={`${ui.truncate} text-[13.5px] font-[640]`}>{operator.name}</strong>
             <span className={`${ui.truncate} text-xs text-z-muted`}>

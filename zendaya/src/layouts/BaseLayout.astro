@@ -93,9 +93,9 @@ const organization = {
     <script is:inline>
       // pose le theme avant le premier rendu, pour eviter le flash
       (() => {
+        // clair par defaut ; le choix de l'utilisateur, s'il en a fait un, prime
         const stored = localStorage.getItem("theme");
-        const preferred = matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark";
-        document.documentElement.dataset.theme = stored || preferred;
+        document.documentElement.dataset.theme = stored || "light";
       })();
     </script>
     <script type="application/ld+json" set:html={JSON.stringify(organization)} />
