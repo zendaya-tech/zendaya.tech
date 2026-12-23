@@ -175,7 +175,7 @@ if (canvas && ctx) {
     }
   };
 
-  const draw = (): void => {
+  const draw = (): boolean => {
     const raw = progress();
     // le zoom et la rotation sont bouclés sur la première moitié de la course :
     // au-delà, la tuile de la section suivante passe devant le globe
@@ -192,7 +192,7 @@ if (canvas && ctx) {
     const fade = 1 - Math.max(0, (raw - 0.55) / 0.3);
 
     ctx.clearRect(0, 0, width, height);
-    if (fade <= 0) return;
+    if (fade <= 0) return false;
     ctx.globalAlpha = fade * strength;
     ctx.lineJoin = "round";
     ctx.lineCap = "round";
@@ -252,13 +252,27 @@ if (canvas && ctx) {
     }
 
     ctx.globalAlpha = 1;
+    return true;
+  };
+
+  const setVisible = (visible: boolean): void => {
+    canvas.style.visibility = visible ? "" : "hidden";
   };
 
   const tick = (now: number): void => {
     const delta = last ? Math.min(now - last, 80) : 16;
     last = now;
     spin = (spin + delta * 0.0055) % 360; // ~ un tour en 65 s
-    draw();
+
+    if (!draw()) {
+      // plus rien a montrer : on rend la main au navigateur et on libere
+      // la couche de composition jusqu'au prochain retour vers le haut
+      setVisible(false);
+      stop();
+      return;
+    }
+
+    setVisible(true);
     frame = window.requestAnimationFrame(tick);
   };
 
@@ -290,9 +304,18 @@ if (canvas && ctx) {
     measure();
     if (reduced.matches) draw();
   });
-  window.addEventListener("scroll", () => {
-    if (reduced.matches) draw();
-  }, { passive: true });
+  window.addEventListener(
+    "scroll",
+    () => {
+      if (reduced.matches) {
+        setVisible(draw());
+        return;
+      }
+      // la boucle s'est arretee hors champ : on la relance en remontant
+      if (!frame) start();
+    },
+    { passive: true },
+  );
   reduced.addEventListener("change", start);
   window.addEventListener("pagehide", stop, { once: true });
 }

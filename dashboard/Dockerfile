@@ -1,0 +1,32 @@
+# Image de l'application dashboard (TanStack Start, rendu serveur).
+# Contexte de build : la racine du monorepo, pour le lockfile partagé.
+FROM node:22-alpine AS build
+
+WORKDIR /app
+
+COPY package.json package-lock.json ./
+COPY packages/theme/package.json packages/theme/package.json
+COPY packages/node-server/package.json packages/node-server/package.json
+COPY zendaya/package.json zendaya/package.json
+COPY dashboard/package.json dashboard/package.json
+COPY admin/package.json admin/package.json
+RUN npm ci
+
+COPY packages/ packages/
+COPY dashboard/ dashboard/
+RUN npm run build -w @zendaya/dashboard
+
+FROM node:22-alpine AS runtime
+
+ENV NODE_ENV=production
+WORKDIR /app
+
+COPY --from=build /app/dashboard/dist ./dist
+COPY --from=build /app/packages/node-server ./server
+
+EXPOSE 3000
+
+HEALTHCHECK --interval=30s --timeout=5s --start-period=10s --retries=3 \
+  CMD wget --quiet --spider http://127.0.0.1:3000/healthz || exit 1
+
+CMD ["node", "server/serve.js", "dist", "3000"]

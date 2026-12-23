@@ -4,7 +4,10 @@
   "private": true,
   "description": "Monorepo Zendaya : site public, dashboard, admin et API.",
   "workspaces": [
-    "zendaya"
+    "packages/*",
+    "zendaya",
+    "dashboard",
+    "admin"
   ],
   "scripts": {
     "dev": "npm run dev -w @zendaya/site",

@@ -1,0 +1,32 @@
+/* Jetons Zendaya exposés à Tailwind 4.
+   Un seul endroit où une couleur de marque est définie : les deux
+   applications importent ce fichier et n'écrivent aucune valeur en dur. */
+
+@theme {
+  --font-sans: "Outfit", system-ui, -apple-system, "Segoe UI", sans-serif;
+
+  --color-z-bg: #0c0a14;
+  --color-z-surface: #110d1e;
+  --color-z-surface-2: #1b1430;
+  --color-z-line: #221c38;
+  --color-z-line-strong: #38306b;
+
+  --color-z-ink: #f6f4fb;
+  --color-z-muted: #9b93b4;
+  --color-z-soft: #8d85a6;
+
+  --color-z-violet: #a88bff;
+  --color-z-cta: #5b32ce;
+  --color-z-cta-hover: #6d44e2;
+  --color-z-nav: #542bbb;
+  --color-z-admin: #b0560c;
+
+  --color-z-ok: #6fd3a8;
+  --color-z-warn: #e0b771;
+  --color-z-warn-bg: #1a1409;
+  --color-z-warn-line: #4a3a16;
+  --color-z-danger: #f0867d;
+
+  --radius-z: 13px;
+  --radius-z-lg: 20px;
+}
