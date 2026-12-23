@@ -1,23 +1,14 @@
 {
-  "name": "zendaya-tech",
+  "name": "zendaya",
   "version": "1.0.0",
   "private": true,
-  "type": "module",
+  "description": "Monorepo Zendaya : site public, dashboard, admin et API.",
+  "workspaces": [
+    "zendaya"
+  ],
   "scripts": {
-    "dev": "astro dev",
-    "build": "astro build",
-    "preview": "astro preview",
-    "check": "astro check"
-  },
-  "dependencies": {
-    "@fontsource-variable/outfit": "^5.3.0",
-    "@tailwindcss/vite": "^4.3.3",
-    "astro": "^7.3.3",
-    "gsap": "^3.15.0",
-    "tailwindcss": "^4.3.3"
-  },
-  "devDependencies": {
-    "@astrojs/check": "^0.9.10",
-    "typescript": "^6.0.3"
+    "dev": "npm run dev -w @zendaya/site",
+    "check": "npm run check --workspaces --if-present",
+    "build": "npm run build --workspaces --if-present"
   }
 }

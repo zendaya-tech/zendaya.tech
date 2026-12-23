@@ -73,7 +73,7 @@ jobs:
         uses: docker/build-push-action@v7
         with:
           context: .
-          file: ./Dockerfile
+          file: ./zendaya/Dockerfile
           push: true
           tags: |
             ${{ steps.image.outputs.value }}
