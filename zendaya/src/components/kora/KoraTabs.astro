@@ -1,0 +1,23 @@
+---
+// Une liste d'onglets de la barre latérale : un groupe, puis des onglets seuls.
+import KoraIcon from "./KoraIcon.astro";
+
+export interface Tab { title: string; letter: string; hue: number; id?: string; active?: boolean; asleep?: boolean }
+export interface TabList { group: string; hue: number; grouped: Tab[]; tabs: Tab[] }
+interface Props { list: TabList }
+const { list } = Astro.props;
+---
+
+<div class="kt">
+  <div class="kt-group" style={`--g:${list.hue}`}>
+    <p class="kt-name"><KoraIcon name="fold" /><span>{list.group}</span></p>
+    {list.grouped.map((tab) => (
+      <p class:list={["kt-tab", { "is-active": tab.active }]} data-tab={tab.id}><i style={`--f:${tab.hue}`}>{tab.letter}</i><span>{tab.title}</span></p>
+    ))}
+  </div>
+  {list.tabs.map((tab) => (
+    <p class:list={["kt-tab", { "is-active": tab.active, "is-asleep": tab.asleep }]} data-tab={tab.id}>
+      <i style={`--f:${tab.hue}`}>{tab.letter}</i><span>{tab.title}</span>{tab.asleep && <KoraIcon name="moon" />}
+    </p>
+  ))}
+</div>

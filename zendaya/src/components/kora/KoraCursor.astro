@@ -1,0 +1,10 @@
+---
+// Trois mains : la vôtre (encre), l'assistant (violet), une IA par MCP (orange).
+interface Props { hand: "you" | "ai" | "mcp"; id: string }
+const { hand, id } = Astro.props;
+---
+
+<span class={`kc kc--${hand}`} data-cursor={id}>
+  <i></i>
+  <svg viewBox="0 0 24 24"><path d="M5 3.200l14.500 7.600-6.400 1.900-2.900 6.100z" /></svg>
+</span>

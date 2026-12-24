@@ -6,6 +6,8 @@ import { language, localizedHref, locales, translate } from "../i18n";
 interface Props {
   title?: string;
   description?: string;
+  /** Image de partage, chemin depuis la racine du site. */
+  image?: string;
 }
 
 const locale = language(Astro.url.pathname);
@@ -13,6 +15,7 @@ const t = translate(locale);
 const {
   title = t("Zendaya Technology | Innovation digitale et solutions IA", "Zendaya Technology | Digital innovation and AI solutions"),
   description = t("Zendaya Technology transforme vos idées en plateformes digitales, automatisations intelligentes et expériences IA utiles.", "Zendaya Technology turns your ideas into digital products, automated workflows and useful AI tools."),
+  image = "/assets/images/imagen-hero-violet.png",
 } = Astro.props;
 const canonical = (option: typeof locale) => new URL(localizedHref(option, Astro.url.pathname), Astro.site ?? "https://zendaya.tech").href;
 
@@ -63,7 +66,7 @@ const organization = {
     />
     <meta
       property="og:image"
-      content="https://zendaya.tech/assets/images/imagen-hero-violet.png"
+      content={new URL(image, Astro.site ?? "https://zendaya.tech").href}
     />
     <meta property="og:site_name" content="Zendaya Technology" />
     <meta property="og:locale" content={t("fr_CM", "en_CM")} />
@@ -77,7 +80,7 @@ const organization = {
     />
     <meta
       name="twitter:image"
-      content="https://zendaya.tech/assets/images/imagen-hero-violet.png"
+      content={new URL(image, Astro.site ?? "https://zendaya.tech").href}
     />
 
     <link rel="icon" type="image/png" sizes="32x32" href="/assets/images/logo.png" />

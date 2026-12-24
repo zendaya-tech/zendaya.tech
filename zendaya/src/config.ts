@@ -13,6 +13,15 @@ export const SOCIALS = [
   { label: "TikTok", href: "https://www.tiktok.com/@zendaya_tech" },
 ];
 
+// Installateur de Kora Browser (.exe). Il pèse environ 150 Mo : il ne va pas dans
+// git, on met ici l'adresse complète où il est hébergé.
+// Si cette chaîne est vide, le bouton de la page Kora affiche « Bientôt
+// disponible / Être prévenu » et mène au contact, pour ne jamais exposer de lien mort.
+export const KORA_DOWNLOAD_URL = "";
+
+/** true quand l'installateur est en ligne. */
+export const koraAvailable = KORA_DOWNLOAD_URL.trim().length > 0;
+
 /** true quand le numéro est renseigné : sert à choisir le libellé des boutons. */
 export const hasWhatsapp = WHATSAPP_NUMBER.trim().length > 0;
 
