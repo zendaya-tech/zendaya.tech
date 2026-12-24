@@ -1,0 +1,63 @@
+---
+import { localizedService, serviceHref, services } from "../services";
+import { language, localizedHref, translate } from "../i18n";
+
+const { mobile = false } = Astro.props as { mobile?: boolean };
+const locale = language(Astro.url.pathname);
+const t = translate(locale);
+const href = (path: string) => localizedHref(locale, path);
+const serviceList = services.map((service) => localizedService(service, locale));
+const projects = [
+  { label: "Forge", category: t("ERP métier", "Business ERP"), href: "https://forge.domilix.com" },
+  { label: "Ujamora", category: t("Plateforme communautaire", "Community platform"), href: "/projets/ujamora/" },
+  { label: "Riizlou", category: t("Création avec l’IA", "AI website builder"), href: "/#riizlou" },
+  { label: "Cacao BIM", category: t("En développement", "In development"), href: "/#cacao-bim" },
+];
+---
+
+<ul class:list={["site-nav-links", { "site-nav-links--mobile": mobile }]}>
+  <li>
+    <details data-nav-group>
+      <summary>Services <span class="site-nav-chevron" aria-hidden="true"></span></summary>
+      <div class="site-nav-panel">
+        <div class="site-nav-panel__inner">
+          {serviceList.map((service) => (
+            <div class="site-nav-panel__group">
+              <a class="site-nav-panel__title" href={serviceHref(service.slug, locale)}>{service.label}</a>
+              {!mobile && (
+                <ul class="site-nav-panel__links">
+                  {service.offerings.map((offering) => (
+                    <li><a href={`${serviceHref(service.slug, locale)}#${offering.id}`}>{offering.title}</a></li>
+                  ))}
+                </ul>
+              )}
+            </div>
+          ))}
+          <a class="site-nav-panel__all" href={href("/#expertises")}>{t("Voir tous les services", "View all services")} <span aria-hidden="true">↘</span></a>
+        </div>
+      </div>
+    </details>
+  </li>
+  <li>
+    <details data-nav-group>
+      <summary>{t("Projets", "Projects")} <span class="site-nav-chevron" aria-hidden="true"></span></summary>
+      <div class="site-nav-panel">
+        <div class="site-nav-panel__inner site-nav-panel__inner--projects">
+          {projects.map((project) => (
+            <div class="site-nav-panel__group">
+              <a class="site-nav-panel__project" href={href(project.href)}>
+                <span>{project.label}</span>
+                {!mobile && <small>{project.category}</small>}
+              </a>
+            </div>
+          ))}
+          <a class="site-nav-panel__all" href={href("/#projets")}>{t("Voir les réalisations", "View our work")} <span aria-hidden="true">↘</span></a>
+        </div>
+      </div>
+    </details>
+  </li>
+  <li><a href={href("/kora/")}>Kora</a></li>
+  <li><a href={href("/#jeux")}>{t("Jeux", "Games")}</a></li>
+  <li><a href={href("/about/")}>{t("À propos", "About us")}</a></li>
+  <li><a href={href("/#contact")}>Contact</a></li>
+</ul>

@@ -1,0 +1,13 @@
+{
+  "name": "@zendaya/theme",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Jetons Tailwind partagés entre le dashboard et l'admin.",
+  "type": "module",
+  "exports": {
+    "./theme.css": "./theme.css"
+  },
+  "files": [
+    "theme.css"
+  ]
+}

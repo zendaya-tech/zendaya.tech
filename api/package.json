@@ -1,0 +1,18 @@
+{
+  "name": "@zendaya/api",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "API de Zendaya : le compte, et ce dont Kora a besoin sous /api/browser.",
+  "engines": { "node": ">=22.18" },
+  "scripts": {
+    "dev": "node --watch src/main.ts",
+    "start": "node src/main.ts",
+    "check": "tsc --noEmit",
+    "test": "node --test test/*.test.ts"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "typescript": "^6.0.3"
+  }
+}

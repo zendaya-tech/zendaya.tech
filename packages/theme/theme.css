@@ -1,0 +1,59 @@
+/* Jetons Zendaya exposés à Tailwind 4.
+   Un seul endroit où une couleur de marque est définie : les deux
+   applications importent ce fichier et n'écrivent aucune valeur en dur.
+
+   Le thème clair est la valeur par défaut. Le sombre reste disponible
+   en posant data-theme="dark" sur <html>. */
+
+@theme {
+  --font-sans: "Outfit", system-ui, -apple-system, "Segoe UI", sans-serif;
+
+  --color-z-bg: #f7f7fb;
+  --color-z-surface: #ffffff;
+  --color-z-surface-2: #efecf9;
+  --color-z-line: #e2dfec;
+  --color-z-line-strong: #cfc9e0;
+
+  --color-z-ink: #16132a;
+  --color-z-muted: #5d5873;
+  --color-z-soft: #817b96;
+
+  --color-z-violet: #5b32ce;
+  --color-z-cta: #5b32ce;
+  --color-z-cta-hover: #4a26b0;
+  --color-z-nav: #542bbb;
+  --color-z-admin: #b0560c;
+
+  --color-z-ok: #117a58;
+  --color-z-warn: #8a5a08;
+  --color-z-warn-bg: #fdf4e3;
+  --color-z-warn-line: #e6cf9f;
+  --color-z-danger: #b3261e;
+
+  --radius-z: 13px;
+  --radius-z-lg: 20px;
+}
+
+/* Variante sombre, conservée pour plus tard : elle redéclare les mêmes
+   variables, donc aucune classe utilitaire n'a besoin de changer. */
+[data-theme="dark"] {
+  --color-z-bg: #0c0a14;
+  --color-z-surface: #110d1e;
+  --color-z-surface-2: #1b1430;
+  --color-z-line: #221c38;
+  --color-z-line-strong: #38306b;
+
+  --color-z-ink: #f6f4fb;
+  --color-z-muted: #9b93b4;
+  --color-z-soft: #8d85a6;
+
+  --color-z-violet: #a88bff;
+  --color-z-cta: #5b32ce;
+  --color-z-cta-hover: #6d44e2;
+
+  --color-z-ok: #6fd3a8;
+  --color-z-warn: #e0b771;
+  --color-z-warn-bg: #1a1409;
+  --color-z-warn-line: #4a3a16;
+  --color-z-danger: #f0867d;
+}

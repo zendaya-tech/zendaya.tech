@@ -1,0 +1,10 @@
+{
+  "name": "@zendaya/node-server",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Lanceur Node pour les applications TanStack Start (statique + handler fetch).",
+  "bin": { "zendaya-serve": "serve.js" },
+  "exports": { ".": "./serve.js" },
+  "files": ["serve.js"]
+}
