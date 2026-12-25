@@ -101,6 +101,19 @@ services:
       - traefik.http.routers.zendaya-api.tls=true
       - traefik.http.routers.zendaya-api.tls.certresolver=${TRAEFIK_CERTRESOLVER:-le}
       - traefik.http.services.zendaya-api.loadbalancer.server.port=3000
+      - traefik.http.routers.zendaya-auth.rule=Host(`${AUTH_HOST:-auth.zendaya.tech}`) && (Path(`/healthz`) || PathPrefix(`/api/oauth/`) || PathPrefix(`/api/browser/auth/`))
+      - traefik.http.routers.zendaya-auth.entrypoints=${TRAEFIK_ENTRYPOINT:-websecure}
+      - traefik.http.routers.zendaya-auth.tls=true
+      - traefik.http.routers.zendaya-auth.tls.certresolver=${TRAEFIK_CERTRESOLVER:-le}
+      - traefik.http.routers.zendaya-auth.service=zendaya-api
+      - traefik.http.routers.zendaya-auth-home.rule=Host(`${AUTH_HOST:-auth.zendaya.tech}`) && Path(`/`)
+      - traefik.http.routers.zendaya-auth-home.entrypoints=${TRAEFIK_ENTRYPOINT:-websecure}
+      - traefik.http.routers.zendaya-auth-home.tls=true
+      - traefik.http.routers.zendaya-auth-home.tls.certresolver=${TRAEFIK_CERTRESOLVER:-le}
+      - traefik.http.routers.zendaya-auth-home.service=zendaya-api
+      - traefik.http.routers.zendaya-auth-home.middlewares=zendaya-auth-login
+      - traefik.http.middlewares.zendaya-auth-login.redirectregex.regex=^https?://[^/]+/.*
+      - traefik.http.middlewares.zendaya-auth-login.redirectregex.replacement=https://${DASHBOARD_HOST:-dashboard.zendaya.tech}/connexion
 
 volumes:
   zendaya-api:

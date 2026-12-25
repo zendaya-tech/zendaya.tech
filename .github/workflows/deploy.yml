@@ -179,7 +179,7 @@ jobs:
       - name: Verify public HTTPS routing
         run: |
           set -euo pipefail
-          for host in zendaya.tech api.zendaya.tech dashboard.zendaya.tech admin.zendaya.tech; do
+          for host in zendaya.tech api.zendaya.tech auth.zendaya.tech dashboard.zendaya.tech admin.zendaya.tech; do
             curl --fail --silent --show-error --max-time 12 --retry 8 --retry-delay 5 \
               --retry-all-errors "https://$host/healthz" -o /dev/null
             echo "$host is healthy"
