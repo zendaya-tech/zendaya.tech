@@ -1,18 +1,13 @@
 ---
-// Tant que KORA_DOWNLOAD_URL est vide, le bouton propose d'être prévenu.
 import KoraIcon from "./KoraIcon.astro";
-import { KORA_DOWNLOAD_URL, contactHref, hasWhatsapp, koraAvailable } from "../../config";
+import { KORA_DOWNLOAD_URL } from "../../config";
 import { koraContent } from "../../data/kora";
 import { language, translate } from "../../i18n";
 
 const { hero } = koraContent(translate(language(Astro.url.pathname)));
-const outside = !koraAvailable && hasWhatsapp;
 ---
 
-{koraAvailable ? (
+<div class="kd-box">
   <a class="kd" href={KORA_DOWNLOAD_URL} download><strong>{hero.download}</strong><KoraIcon name="down" /></a>
-) : (
-  <a class="kd kd--soon" href={contactHref(hero.message, hero.subject)} {...outside ? { target: "_blank", rel: "noopener noreferrer" } : {}}>
-    <span>{hero.soon}</span><strong>{hero.notify}</strong><KoraIcon name="next" />
-  </a>
-)}
+  <small>{hero.systems}</small>
+</div>

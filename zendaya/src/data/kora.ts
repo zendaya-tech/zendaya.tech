@@ -18,13 +18,7 @@ export const koraContent = (t: Translate) => ({
   hero: {
     slogan: t("Le seul logiciel dont vous avez besoin.", "The only software you need."),
     download: t("Télécharger pour Windows", "Download for Windows"),
-    soon: t("Bientôt disponible", "Coming soon"),
-    notify: t("Être prévenu", "Notify me"),
-    message: t(
-      "Bonjour, prévenez-moi quand Kora Browser est disponible au téléchargement.",
-      "Hello, please let me know when Kora Browser is available to download.",
-    ),
-    subject: t("Kora Browser : être prévenu", "Kora Browser: notify me"),
+    systems: t("Windows 11 et Windows 10 (version 1809 ou plus récente), en 64 bits.", "Windows 11 and Windows 10 (version 1809 or later), 64-bit."),
     scene: t(
       "La fenêtre de Kora : une barre latérale avec des onglets épinglés, un groupe et des Espaces, et la page dans un cadre arrondi.",
       "The Kora window: a sidebar with pinned tabs, a group and Spaces, and the page inside a rounded frame.",
@@ -168,10 +162,6 @@ export const koraContent = (t: Translate) => ({
       "Kora est écrit en Rust et son interface est dessinée par la carte graphique. Chromium affiche les pages, dans son bac à sable.",
       "Kora is written in Rust and its interface is drawn by the graphics card. Chromium renders the pages, inside its sandbox.",
     ),
-  },
-
-  end: {
-    requirements: t("Windows 10 (version 1809 ou plus récente) et Windows 11, en 64 bits.", "Windows 10 (version 1809 or later) and Windows 11, 64-bit."),
   },
 
   motion: {
