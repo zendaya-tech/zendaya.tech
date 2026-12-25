@@ -2,7 +2,7 @@ import { Body, Controller, Delete, Get, HttpCode, Param, Patch, Post, Put, UseGu
 import { ClientsService } from "../clients/clients.service.js";
 import { Id, Slug } from "../common/params.js";
 import { PlansService } from "../plans/plans.service.js";
-import { AvatarDto, ChangeEmailDto, ChangePasswordDto, OtpDto, PasswordDto, RenameDto } from "./accounts.dto.js";
+import { AvatarDto, BioDto, ChangeEmailDto, ChangePasswordDto, OtpDto, PasswordDto, RenameDto } from "./accounts.dto.js";
 import { AccountsService, profile } from "./accounts.service.js";
 import { ExportService } from "./export.service.js";
 import { MailLinksService } from "./mail-links.service.js";
@@ -34,6 +34,11 @@ export class AccountController {
   @Patch()
   rename(@Me() me: SignedIn, @Body() { name }: RenameDto) {
     return this.accounts.rename(me.userId, name);
+  }
+
+  @Put("bio")
+  setBio(@Me() me: SignedIn, @Body() { bio }: BioDto) {
+    return this.accounts.setBio(me.userId, bio);
   }
 
   @Put("avatar")

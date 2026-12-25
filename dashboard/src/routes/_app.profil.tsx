@@ -3,7 +3,7 @@ import { useRef, useState } from "react";
 import { createFileRoute, useRouter } from "@tanstack/react-router";
 import { useAction, Wrong } from "../components/action";
 import { Field, read } from "../components/form";
-import { changeEmail, getAccount, saveAvatar, saveName, verifyEmail, type Account } from "../server/account";
+import { changeEmail, getAccount, saveAvatar, saveBio, saveName, verifyEmail, type Account } from "../server/account";
 import { getOptions } from "../server/auth";
 
 export const Route = createFileRoute("/_app/profil")({
@@ -125,6 +125,35 @@ function Email({ account, mail }: { account: Account; mail: boolean }) {
         )}
         <Wrong>{error}</Wrong>
       </div>
+    </section>
+  );
+}
+
+function About({ initial }: { initial: string }) {
+  const [bio, setBio] = useState(initial);
+  const [saved, setSaved] = useState(initial);
+  const { busy, error, run } = useAction();
+
+  async function save(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const result = await run(async () => ({ bio: await saveBio({ data: { bio } }) }));
+    if (result) {
+      setBio(result.bio);
+      setSaved(result.bio);
+    }
+  }
+
+  return (
+    <section className={ui.section} aria-labelledby="a-propos">
+      <h2 id="a-propos" className={ui.sectionTitle}>À propos de vous</h2>
+      <form className={`${ui.card} ${ui.form}`} onSubmit={save}>
+        <label htmlFor="bio">Que voulez-vous nous dire à propos de vous ?</label>
+        <textarea id="bio" name="bio" className={ui.input} rows={4} maxLength={1000}
+          value={bio} onChange={(event) => setBio(event.target.value)} disabled={busy} />
+        <p className={ui.note}>{bio.length} / 1 000 caractères</p>
+        <button className={`${ui.btn} sm:justify-self-start`} disabled={busy || bio === saved}>Enregistrer</button>
+        <Wrong>{error}</Wrong>
+      </form>
     </section>
   );
 }
@@ -291,6 +320,7 @@ function Profil() {
         </form>
       </section>
 
+      <About initial={account.bio} />
       <Email account={account} mail={mail} />
     </>
   );

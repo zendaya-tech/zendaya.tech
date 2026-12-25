@@ -13,6 +13,7 @@ export const MIN_PASSWORD = 10;
 /** Ce que Kora et le tableau de bord savent du compte. */
 export const profile = (user: User) => ({
   name: user.name,
+  bio: user.bio,
   email: user.email,
   email_verified: user.emailVerifiedAt !== null,
   avatar: user.avatar,
@@ -97,6 +98,10 @@ export class AccountsService {
 
   async rename(id: number, name: string) {
     return profile(await this.prisma.user.update({ where: { id }, data: { name } }));
+  }
+
+  async setBio(id: number, bio: string) {
+    return profile(await this.prisma.user.update({ where: { id }, data: { bio } }));
   }
 
   async setAvatar(id: number, avatar: string | null) {

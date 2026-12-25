@@ -55,6 +55,11 @@ test("un code ne sert qu'une fois, et seulement à qui l'a demandé", async () =
   assert.equal(session.account.password, undefined);
   assert.equal((await call("GET", "/account", undefined, session.access)).body.name, "Awa");
   assert.equal((await call("GET", "/account")).status, 401);
+  assert.equal((await call("PUT", "/account/bio", { bio: "Awa" })).status, 401);
+  assert.equal((await call("PUT", "/account/bio", { bio: "x".repeat(1001) }, session.access)).status, 400);
+  assert.equal((await call("PUT", "/account/bio", { bio: " Awa " }, session.access)).body.bio, "Awa");
+  assert.equal((await call("GET", "/account", undefined, session.access)).body.bio, "Awa");
+  assert.equal((await call("PUT", "/account/bio", { bio: "" }, session.access)).body.bio, "");
 });
 
 test("le formulaire refuse et échappe ce qu'on lui donne", async () => {

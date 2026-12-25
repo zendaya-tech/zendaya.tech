@@ -6,6 +6,7 @@ import { api, clearSession, day, moment } from "./session.ts";
 
 export type Account = {
   name: string;
+  bio: string;
   email: string;
   emailVerified: boolean;
   initials: string;
@@ -34,10 +35,11 @@ const markOf = (id: string) => MARKS[[...id].reduce((sum, letter) => sum + lette
 
 export const getAccount = createServerFn({ method: "GET" }).handler(async (): Promise<Account> => {
   const user = await api<{
-    name: string; email: string; email_verified: boolean; avatar: string | null; two_factor: boolean; password_at: number | null;
+    name: string; bio?: string; email: string; email_verified: boolean; avatar: string | null; two_factor: boolean; password_at: number | null;
   }>("/browser/account");
   return {
     name: user.name,
+    bio: user.bio ?? "",
     email: user.email,
     emailVerified: user.email_verified,
     initials: initialsOf(user.name),
@@ -51,6 +53,13 @@ export const saveName = createServerFn({ method: "POST" })
   .validator((input: { name: string }) => input)
   .handler(async ({ data }) => {
     await api("/browser/account", "PATCH", data);
+  });
+
+export const saveBio = createServerFn({ method: "POST" })
+  .validator((input: { bio: string }) => input)
+  .handler(async ({ data }) => {
+    const { bio } = await api<{ bio: string }>("/browser/account/bio", "PUT", data);
+    return bio;
   });
 
 /** Un lien part à la nouvelle adresse : rien ne change avant qu'il soit ouvert. */

@@ -1,5 +1,5 @@
 import { Transform } from "class-transformer";
-import { IsString, Matches, ValidateIf } from "class-validator";
+import { IsString, Matches, MaxLength, ValidateIf } from "class-validator";
 import { Free, Password, plain, Word } from "../common/validation.js";
 
 /** Le nom que la personne verra dans la liste de ses appareils. */
@@ -31,6 +31,13 @@ export class RefreshDto {
 
 export class RenameDto {
   @Word("ton nom", 80) name: string;
+}
+
+export class BioDto {
+  @Transform(({ value }) => typeof value === "string" ? value.trim() : value)
+  @IsString()
+  @MaxLength(1000)
+  bio: string;
 }
 
 export const MAX_AVATAR = 700_000;
