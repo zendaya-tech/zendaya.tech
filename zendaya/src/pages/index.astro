@@ -8,12 +8,22 @@ import ProjectDevice from "../components/ProjectDevice.astro";
 import { serviceHref } from "../services";
 import { language, localizedHref, translate } from "../i18n";
 import { FEATURED } from "../data/team";
+import { offres } from "../data/offres";
+import { contactHref, hasAccounts, hasWhatsapp, signUpHref } from "../config";
 import "../styles/studio.css";
 import "../styles/project-photos.css";
 
 const locale = language(Astro.url.pathname);
 const t = translate(locale);
 const href = (path: string) => localizedHref(locale, path);
+
+const abonnements = offres(locale);
+/** Un message pré-rempli par offre : la conversation démarre déjà cadrée. */
+const souscrire = (nom: string) =>
+  contactHref(
+    t(`Bonjour, je voudrais prendre l’abonnement ${nom}.`, `Hello, I’d like to take the ${nom} plan.`),
+    t("Abonnement Zendaya", "Zendaya plan"),
+  );
 
 const projects = [
   {
@@ -152,6 +162,56 @@ const whooitemUrl = "https://zendaya.tech/projets/whooitem/play/";
             </div>
           </div>
         </div>
+      </div>
+    </section>
+
+    <section id="abonnements" class="studio-plans" aria-labelledby="studio-plans-title">
+      <div class="studio-shell">
+        <header class="studio-heading">
+          <p class="studio-label">{t("Abonnements", "Plans")}</p>
+          <h2 id="studio-plans-title">{t("Un abonnement à votre allure.", "A plan at your pace.")}</h2>
+          <p class="studio-plans__lead">
+            {t(
+              "Riizlou pour vos sites et Kora pour naviguer. Puis Forge pour votre gestion et notre équipe pour vous aider, quand vous grandissez.",
+              "Riizlou for your sites and Kora to browse. Then Forge for your back office and our team to help, as you grow.",
+            )}
+          </p>
+        </header>
+
+        <div class="studio-plans__grid">
+          {abonnements.map((offre) => (
+            <article class:list={["studio-plan", { "studio-plan--featured": offre.featured }]}>
+              {offre.featured && <p class="studio-plan__flag">{t("Notre conseil", "Our pick")}</p>}
+              <h3>{offre.name}</h3>
+              <p class="studio-plan__summary">{offre.summary}</p>
+
+              <ul class="studio-plan__list">
+                {offre.benefits.map((avantage) => (
+                  <li>
+                    <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10.5 8 14.5 16 6" /></svg>
+                    {avantage}
+                  </li>
+                ))}
+              </ul>
+
+              <p class="studio-plan__price">{offre.price ?? t("Tarif sur demande", "Price on request")}</p>
+              <a
+                class:list={["studio-button", { "studio-button--outline": !offre.featured }]}
+                href={souscrire(offre.name)}
+                {...hasWhatsapp ? { target: "_blank", rel: "noopener noreferrer" } : {}}
+              >
+                {t("Choisir", "Choose")} {offre.name.replace("Zendaya ", "")} <span aria-hidden="true">→</span>
+              </a>
+            </article>
+          ))}
+        </div>
+
+        {hasAccounts && (
+          <p class="studio-plans__foot">
+            {t("Déjà client ?", "Already a client?")}{" "}
+            <a class="studio-link" href={signUpHref}>{t("Suivez votre abonnement depuis votre compte Zendaya", "Track your plan from your Zendaya account")} <span aria-hidden="true">↗</span></a>
+          </p>
+        )}
       </div>
     </section>
 

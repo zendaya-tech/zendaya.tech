@@ -5,6 +5,7 @@ FROM node:22-alpine AS build
 WORKDIR /app
 
 COPY package.json package-lock.json ./
+COPY api/package.json api/package.json
 COPY packages/theme/package.json packages/theme/package.json
 COPY packages/node-server/package.json packages/node-server/package.json
 COPY zendaya/package.json zendaya/package.json
@@ -15,6 +16,7 @@ RUN npm ci
 COPY packages/ packages/
 COPY admin/ admin/
 RUN npm run build -w @zendaya/admin
+RUN npm ci --omit=dev --workspace @zendaya/admin --include-workspace-root=false
 
 FROM node:22-alpine AS runtime
 
@@ -23,6 +25,7 @@ WORKDIR /app
 
 COPY --from=build /app/admin/dist ./dist
 COPY --from=build /app/packages/node-server ./server
+COPY --from=build /app/node_modules ./node_modules
 
 EXPOSE 3000
 

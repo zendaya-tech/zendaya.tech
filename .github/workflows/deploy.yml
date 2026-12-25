@@ -1,94 +1,115 @@
-name: Build and deploy Docker image
+name: Build and deploy Zendaya
 
 on:
   pull_request:
-    branches:
-      - master
+    branches: [master]
   push:
-    branches:
-      - master
+    branches: [master]
   workflow_dispatch:
 
 concurrency:
   group: zendaya-tech-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 permissions:
   contents: read
-  packages: write
 
 env:
   IMAGE_NAME: ghcr.io/${{ github.repository_owner }}/zendaya-tech
 
 jobs:
   validate:
-    name: Validate Astro site
+    name: Check and test the monorepo
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout
-        uses: actions/checkout@v7
-
-      - name: Set up Node.js
-        uses: actions/setup-node@v7
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
           node-version: 22
           cache: npm
-
-      - name: Install dependencies
-        run: npm ci
-
-      - name: Check project
-        run: npm run check
-
-      - name: Build static site
-        run: npm run build
+      - run: npm ci
+      - run: npm run check
+      - run: npm test -w @zendaya/api
+      - run: npm run build
 
   publish:
-    name: Publish website image
+    name: Publish ${{ matrix.service }} image
     runs-on: ubuntu-latest
     needs: validate
-    if: github.event_name != 'pull_request'
-    outputs:
-      image: ${{ steps.image.outputs.value }}
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/master'
+    permissions:
+      contents: read
+      packages: write
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - service: website
+            port: 80
+            dockerfile: zendaya/Dockerfile
+            suffix: ''
+          - service: dashboard
+            port: 3000
+            dockerfile: dashboard/Dockerfile
+            suffix: -dashboard
+          - service: admin
+            port: 3000
+            dockerfile: admin/Dockerfile
+            suffix: -admin
+          - service: api
+            port: 3000
+            dockerfile: api/Dockerfile
+            suffix: -api
     steps:
-      - name: Checkout
-        uses: actions/checkout@v7
-
-      - name: Set up Docker Buildx
-        uses: docker/setup-buildx-action@v4
-
-      - name: Log in to GHCR
-        uses: docker/login-action@v4
+      - uses: actions/checkout@v7
+      - uses: docker/setup-buildx-action@v4
+      - uses: docker/login-action@v4
         with:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
-
-      - name: Prepare immutable image name
-        id: image
-        shell: bash
-        run: echo "value=${IMAGE_NAME}:${GITHUB_SHA}" >> "$GITHUB_OUTPUT"
-
-      - name: Build and push image
-        uses: docker/build-push-action@v7
+      - uses: docker/build-push-action@v7
         with:
           context: .
-          file: ./zendaya/Dockerfile
-          push: true
+          file: ${{ matrix.dockerfile }}
+          load: true
+          labels: org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
           tags: |
-            ${{ steps.image.outputs.value }}
-            ${{ env.IMAGE_NAME }}:latest
-          cache-from: type=gha
-          cache-to: type=gha,mode=max
+            ${{ env.IMAGE_NAME }}${{ matrix.suffix }}:${{ github.sha }}
+            ${{ env.IMAGE_NAME }}${{ matrix.suffix }}:latest
+          cache-from: type=gha,scope=${{ matrix.service }}
+          cache-to: type=gha,mode=max,scope=${{ matrix.service }}
+      - name: Verify the image starts and serves HTTPS-origin traffic
+        env:
+          SMOKE_IMAGE: ${{ env.IMAGE_NAME }}${{ matrix.suffix }}:${{ github.sha }}
+          CONTAINER_PORT: ${{ matrix.port }}
+        run: |
+          set -eu
+          container=$(docker run -d -e ZENDAYA_DATA_KEY="$(openssl rand -hex 32)" \
+            -p "127.0.0.1::${CONTAINER_PORT}" "$SMOKE_IMAGE")
+          trap 'docker rm -f "$container" >/dev/null' EXIT
+          endpoint=$(docker port "$container" "${CONTAINER_PORT}/tcp")
+          if ! curl --silent --show-error --fail --connect-timeout 2 --max-time 4 \
+            --retry 12 --retry-delay 1 --retry-all-errors "http://$endpoint/healthz" -o /dev/null; then
+            docker logs "$container"
+            exit 1
+          fi
+      - name: Push verified image
+        env:
+          PUBLISHED_IMAGE: ${{ env.IMAGE_NAME }}${{ matrix.suffix }}
+        run: |
+          docker push "$PUBLISHED_IMAGE:$GITHUB_SHA"
+          docker push "$PUBLISHED_IMAGE:latest"
 
-  prepare-deploy:
-    name: Upload deployment files
+  deploy:
+    name: Deploy and verify production
     runs-on: ubuntu-latest
     needs: publish
+    permissions:
+      contents: read
+      packages: read
     steps:
-      - name: Checkout
-        uses: actions/checkout@v7
-
+      - uses: actions/checkout@v7
       - name: Create remote deployment directory
         uses: appleboy/ssh-action@v1.2.5
         with:
@@ -96,77 +117,70 @@ jobs:
           username: root
           key: ${{ secrets.VPS_SSH }}
           script: mkdir -p /opt/zendaya-tech/deploy
-
       - name: Upload Compose configuration
         uses: burnett01/rsync-deployments@v9
         with:
-          switches: -avzr --delete --exclude=.env.production
+          switches: -avz --exclude=.env.production
           path: deploy/
           remote_path: /opt/zendaya-tech/deploy/
           remote_host: ${{ vars.VPS_HOST || '72.60.92.195' }}
           remote_user: root
           remote_key: ${{ secrets.VPS_SSH }}
-
-  deploy:
-    name: Deploy production website
-    runs-on: ubuntu-latest
-    needs:
-      - publish
-      - prepare-deploy
-    steps:
-      - name: Pull and restart website
+      - name: Pull and start all four services
         uses: appleboy/ssh-action@v1.2.5
+        env:
+          GHCR_USER: ${{ secrets.GHCR_USERNAME || github.actor }}
+          GHCR_PASSWORD: ${{ secrets.GHCR_TOKEN || secrets.GITHUB_TOKEN }}
+          RELEASE_SHA: ${{ github.sha }}
+          IMAGE_NAME: ${{ env.IMAGE_NAME }}
         with:
           host: ${{ vars.VPS_HOST || '72.60.92.195' }}
           username: root
           key: ${{ secrets.VPS_SSH }}
+          envs: GHCR_USER,GHCR_PASSWORD,RELEASE_SHA,IMAGE_NAME
           script: |
             set -eu
             cd /opt/zendaya-tech
-
-            GHCR_USER="${{ secrets.GHCR_USERNAME }}"
-            GHCR_PASS="${{ secrets.GHCR_TOKEN }}"
-
-            if [ -z "$GHCR_USER" ] || [ -z "$GHCR_PASS" ]; then
-              GHCR_USER="${{ github.actor }}"
-              GHCR_PASS="${{ secrets.GITHUB_TOKEN }}"
-              echo "Using the GitHub Actions token for GHCR"
+            umask 077
+            config=deploy/.env.production
+            if [ ! -f "$config" ]; then
+              cp deploy/.env.production.example "$config"
             fi
-
-            echo "$GHCR_PASS" | docker login ghcr.io -u "$GHCR_USER" --password-stdin
-
-            if [ ! -f deploy/.env.production ]; then
-              cp deploy/.env.production.example deploy/.env.production
-            fi
-
-            WEBSITE_IMAGE="${{ needs.publish.outputs.image }}"
-            export WEBSITE_IMAGE
-
-            docker compose \
-              -p zendaya_tech \
-              --env-file deploy/.env.production \
-              -f deploy/docker-compose.yml \
-              pull website
-
-            docker compose \
-              -p zendaya_tech \
-              --env-file deploy/.env.production \
-              -f deploy/docker-compose.yml \
-              up -d --remove-orphans website
-
-            for attempt in $(seq 1 20); do
-              STATUS=$(docker inspect --format='{{.State.Health.Status}}' zendaya-tech-website 2>/dev/null || true)
-              if [ "$STATUS" = "healthy" ]; then
-                docker image prune -f
-                exit 0
-              fi
-              if [ "$STATUS" = "unhealthy" ]; then
-                docker logs --tail 100 zendaya-tech-website
+            chmod 600 "$config"
+            if ! grep -Eq '^ZENDAYA_DATA_KEY=.+$' "$config"; then
+              if docker volume inspect zendaya_tech_zendaya-api >/dev/null 2>&1; then
+                echo 'Restore the existing API data key before deploying.' >&2
                 exit 1
               fi
-              sleep 3
-            done
+              DATA_KEY=$(openssl rand -hex 32)
+              printf '\nZENDAYA_DATA_KEY=%s\n' "$DATA_KEY" >> "$config"
+              unset DATA_KEY
+            fi
 
-            docker logs --tail 100 zendaya-tech-website
-            echo "The website did not become healthy in time"
-            exit 1
+            DOCKER_CONFIG=$(mktemp -d)
+            export DOCKER_CONFIG
+            trap 'rm -rf -- "$DOCKER_CONFIG"' EXIT
+            printf '%s\n' "$GHCR_PASSWORD" | docker login ghcr.io --username "$GHCR_USER" --password-stdin
+            unset GHCR_PASSWORD
+
+            export WEBSITE_IMAGE="$IMAGE_NAME:$RELEASE_SHA"
+            export DASHBOARD_IMAGE="$IMAGE_NAME-dashboard:$RELEASE_SHA"
+            export ADMIN_IMAGE="$IMAGE_NAME-admin:$RELEASE_SHA"
+            export API_IMAGE="$IMAGE_NAME-api:$RELEASE_SHA"
+            compose() {
+              docker compose -p zendaya_tech --env-file "$config" -f deploy/docker-compose.yml "$@"
+            }
+            compose pull website api dashboard admin
+            if ! compose up -d --wait --wait-timeout 120 website api dashboard admin; then
+              compose ps -a
+              exit 1
+            fi
+            compose ps
+      - name: Verify public HTTPS routing
+        run: |
+          set -euo pipefail
+          for host in zendaya.tech api.zendaya.tech dashboard.zendaya.tech admin.zendaya.tech; do
+            curl --fail --silent --show-error --max-time 12 --retry 8 --retry-delay 5 \
+              --retry-all-errors "https://$host/healthz" -o /dev/null
+            echo "$host is healthy"
+          done

@@ -1,6 +1,6 @@
 import { Link } from "@tanstack/react-router";
 import * as ui from "../ui";
-import type { ReactNode } from "react";
+import type { CSSProperties, ReactNode } from "react";
 import type { Operator } from "../server/admin";
 
 function Icon({ children }: { children: ReactNode }) {
@@ -16,6 +16,7 @@ const nav = [
   {
     to: "/",
     label: "Vue d’ensemble",
+    tint: "#b5651d",
     icon: (
       <>
         <path d="M3 12.5 7.2 8l3.1 3.1L17 4.6" />
@@ -26,6 +27,7 @@ const nav = [
   {
     to: "/utilisateurs",
     label: "Comptes",
+    tint: "#1f8a5f",
     icon: (
       <>
         <circle cx="7.6" cy="7" r="3" />
@@ -37,6 +39,7 @@ const nav = [
   {
     to: "/applications",
     label: "Clients OAuth",
+    tint: "#2c6bd4",
     icon: (
       <>
         <rect x="2.6" y="4.4" width="14.8" height="11.2" rx="2" />
@@ -47,6 +50,7 @@ const nav = [
   {
     to: "/journal",
     label: "Journal",
+    tint: "#5b32ce",
     icon: (
       <>
         <path d="M5 2.8h7.4L16 6.4v10.8H5Z" />
@@ -59,38 +63,50 @@ const nav = [
 export function Shell({ operator, children }: { operator: Operator; children: ReactNode }) {
   return (
     <div className={ui.shell}>
-      <aside className={ui.side}>
-        <a className="flex items-center gap-2.5 text-[15px] tracking-[-0.01em] text-z-ink no-underline hover:text-z-ink" href="https://zendaya.tech">
+      <header className={ui.topbar}>
+        <a
+          className="flex flex-none items-center gap-2.5 text-[17px] text-z-ink no-underline hover:text-z-ink max-md:text-[15px]"
+          href="https://zendaya.tech"
+        >
           <span className={`${ui.brandMark} bg-z-admin`}>Z</span>
-          <span>
-            <strong>Zendaya</strong> <span className="text-z-violet">Admin</span>
+          <span className="max-sm:hidden">
+            Zendaya <span className="text-z-muted">Admin</span>
           </span>
         </a>
 
-        <nav className="flex flex-col gap-0.5" aria-label="Sections de la console">
+        <span className="flex-[999_1_auto]" />
+
+        <span className="flex flex-none items-center gap-2.5">
+          <span className={ui.avatar}>{operator.initials}</span>
+          <span className="grid min-w-0 leading-tight max-sm:hidden">
+            <strong className={`${ui.truncate} text-[13.5px] font-[560]`}>
+              {operator.name}
+            </strong>
+            <span className={`${ui.truncate} text-xs text-z-muted`}>
+              {operator.email}
+            </span>
+          </span>
+        </span>
+      </header>
+
+      <div className={ui.body}>
+        <nav className={ui.side} aria-label="Sections de la console">
           {nav.map((item) => (
             <Link key={item.to} to={item.to}
               activeOptions={{ exact: item.to === "/" }}
               className={ui.navLink}
-              activeProps={{ className: "is-active" }}>
-              <Icon>{item.icon}</Icon>
+              activeProps={{ className: "is-active" }}
+              style={{ "--tint": item.tint } as CSSProperties}>
+              <span className={ui.navIcon}>
+                <Icon>{item.icon}</Icon>
+              </span>
               {item.label}
             </Link>
           ))}
         </nav>
 
-        <div className="mt-auto flex items-center gap-2.5 rounded-[11px] border border-z-line p-[11px]">
-          <span className={ui.avatar}>{operator.initials}</span>
-          <span className="grid min-w-0 leading-tight">
-            <strong className={`${ui.truncate} text-[13.5px] font-[640]`}>{operator.name}</strong>
-            <span className={`${ui.truncate} text-xs text-z-muted`}>
-              {operator.email}
-            </span>
-          </span>
-        </div>
-      </aside>
-
-      <main className={ui.main}>{children}</main>
+        <main className={ui.main}>{children}</main>
+      </div>
     </div>
   );
 }

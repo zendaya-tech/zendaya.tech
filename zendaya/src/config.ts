@@ -13,6 +13,15 @@ export const SOCIALS = [
   { label: "TikTok", href: "https://www.tiktok.com/@zendaya_tech" },
 ];
 
+// Installateur de Kora Browser (.exe). Il pèse environ 150 Mo : il ne va pas dans
+// git, on met ici l'adresse complète où il est hébergé.
+// Si cette chaîne est vide, le bouton de la page Kora affiche « Bientôt
+// disponible / Être prévenu » et mène au contact, pour ne jamais exposer de lien mort.
+export const KORA_DOWNLOAD_URL = "";
+
+/** true quand l'installateur est en ligne. */
+export const koraAvailable = KORA_DOWNLOAD_URL.trim().length > 0;
+
 /** true quand le numéro est renseigné : sert à choisir le libellé des boutons. */
 export const hasWhatsapp = WHATSAPP_NUMBER.trim().length > 0;
 
@@ -26,3 +35,15 @@ export function contactHref(message: string, subject = "Parler d'un problème"):
   }
   return `mailto:${EMAIL}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(message)}`;
 }
+
+// Espace client : dashboard.zendaya.tech porte la connexion, la création de
+// compte et le tableau de bord.
+// Si cette chaîne est vidée, les boutons « Se connecter » et « S'inscrire »
+// disparaissent de la navigation, pour ne jamais exposer de lien mort.
+export const ACCOUNT_URL = "https://dashboard.zendaya.tech";
+
+/** true quand l'espace client est en ligne : sert à afficher ou non ses boutons. */
+export const hasAccounts = ACCOUNT_URL.trim().length > 0;
+
+export const signInHref = `${ACCOUNT_URL}/connexion`;
+export const signUpHref = `${ACCOUNT_URL}/inscription`;

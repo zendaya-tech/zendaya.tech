@@ -9,148 +9,204 @@
 // Additionally, you should also exclude this file from your linter and/or formatter to prevent it from being checked or modified.
 
 import { Route as rootRouteImport } from './routes/__root'
-import { Route as IndexRouteImport } from './routes/index'
-import { Route as ApplicationsRouteImport } from './routes/applications'
-import { Route as ClesRouteImport } from './routes/cles'
-import { Route as FacturationRouteImport } from './routes/facturation'
-import { Route as ProfilRouteImport } from './routes/profil'
-import { Route as SecuriteRouteImport } from './routes/securite'
+import { Route as AppRouteImport } from './routes/_app'
+import { Route as ConnexionRouteImport } from './routes/connexion'
+import { Route as InscriptionRouteImport } from './routes/inscription'
+import { Route as AppIndexRouteImport } from './routes/_app.index'
+import { Route as AppAbonnementsRouteImport } from './routes/_app.abonnements'
+import { Route as AppApplicationsRouteImport } from './routes/_app.applications'
+import { Route as AppProfilRouteImport } from './routes/_app.profil'
+import { Route as AppSecuriteRouteImport } from './routes/_app.securite'
 
-const IndexRoute = IndexRouteImport.update({
+const AppRoute = AppRouteImport.update({
+  id: '/_app',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ConnexionRoute = ConnexionRouteImport.update({
+  id: '/connexion',
+  path: '/connexion',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const InscriptionRoute = InscriptionRouteImport.update({
+  id: '/inscription',
+  path: '/inscription',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AppIndexRoute = AppIndexRouteImport.update({
   id: '/',
   path: '/',
-  getParentRoute: () => rootRouteImport,
+  getParentRoute: () => AppRoute,
 } as any)
-const ApplicationsRoute = ApplicationsRouteImport.update({
+const AppAbonnementsRoute = AppAbonnementsRouteImport.update({
+  id: '/abonnements',
+  path: '/abonnements',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppApplicationsRoute = AppApplicationsRouteImport.update({
   id: '/applications',
   path: '/applications',
-  getParentRoute: () => rootRouteImport,
+  getParentRoute: () => AppRoute,
 } as any)
-const ClesRoute = ClesRouteImport.update({
-  id: '/cles',
-  path: '/cles',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const FacturationRoute = FacturationRouteImport.update({
-  id: '/facturation',
-  path: '/facturation',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const ProfilRoute = ProfilRouteImport.update({
+const AppProfilRoute = AppProfilRouteImport.update({
   id: '/profil',
   path: '/profil',
-  getParentRoute: () => rootRouteImport,
+  getParentRoute: () => AppRoute,
 } as any)
-const SecuriteRoute = SecuriteRouteImport.update({
+const AppSecuriteRoute = AppSecuriteRouteImport.update({
   id: '/securite',
   path: '/securite',
-  getParentRoute: () => rootRouteImport,
+  getParentRoute: () => AppRoute,
 } as any)
 
 export interface FileRoutesByFullPath {
-  '/': typeof IndexRoute
-  '/applications': typeof ApplicationsRoute
-  '/cles': typeof ClesRoute
-  '/facturation': typeof FacturationRoute
-  '/profil': typeof ProfilRoute
-  '/securite': typeof SecuriteRoute
+  '/': typeof AppIndexRoute
+  '/connexion': typeof ConnexionRoute
+  '/inscription': typeof InscriptionRoute
+  '/abonnements': typeof AppAbonnementsRoute
+  '/applications': typeof AppApplicationsRoute
+  '/profil': typeof AppProfilRoute
+  '/securite': typeof AppSecuriteRoute
 }
 export interface FileRoutesByTo {
-  '/': typeof IndexRoute
-  '/applications': typeof ApplicationsRoute
-  '/cles': typeof ClesRoute
-  '/facturation': typeof FacturationRoute
-  '/profil': typeof ProfilRoute
-  '/securite': typeof SecuriteRoute
+  '/connexion': typeof ConnexionRoute
+  '/inscription': typeof InscriptionRoute
+  '/abonnements': typeof AppAbonnementsRoute
+  '/applications': typeof AppApplicationsRoute
+  '/profil': typeof AppProfilRoute
+  '/securite': typeof AppSecuriteRoute
+  '/': typeof AppIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
-  '/': typeof IndexRoute
-  '/applications': typeof ApplicationsRoute
-  '/cles': typeof ClesRoute
-  '/facturation': typeof FacturationRoute
-  '/profil': typeof ProfilRoute
-  '/securite': typeof SecuriteRoute
+  '/_app': typeof AppRouteWithChildren
+  '/connexion': typeof ConnexionRoute
+  '/inscription': typeof InscriptionRoute
+  '/_app/abonnements': typeof AppAbonnementsRoute
+  '/_app/applications': typeof AppApplicationsRoute
+  '/_app/profil': typeof AppProfilRoute
+  '/_app/securite': typeof AppSecuriteRoute
+  '/_app/': typeof AppIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
-    '/' | '/applications' | '/cles' | '/facturation' | '/profil' | '/securite'
-  fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/applications' | '/cles' | '/facturation' | '/profil' | '/securite'
-  id:
-    | '__root__'
     | '/'
+    | '/connexion'
+    | '/inscription'
+    | '/abonnements'
     | '/applications'
-    | '/cles'
-    | '/facturation'
     | '/profil'
     | '/securite'
+  fileRoutesByTo: FileRoutesByTo
+  to:
+    | '/connexion'
+    | '/inscription'
+    | '/abonnements'
+    | '/applications'
+    | '/profil'
+    | '/securite'
+    | '/'
+  id:
+    | '__root__'
+    | '/_app'
+    | '/connexion'
+    | '/inscription'
+    | '/_app/abonnements'
+    | '/_app/applications'
+    | '/_app/profil'
+    | '/_app/securite'
+    | '/_app/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
-  IndexRoute: typeof IndexRoute
-  ApplicationsRoute: typeof ApplicationsRoute
-  ClesRoute: typeof ClesRoute
-  FacturationRoute: typeof FacturationRoute
-  ProfilRoute: typeof ProfilRoute
-  SecuriteRoute: typeof SecuriteRoute
+  AppRoute: typeof AppRouteWithChildren
+  ConnexionRoute: typeof ConnexionRoute
+  InscriptionRoute: typeof InscriptionRoute
 }
 
 declare module '@tanstack/react-router' {
   interface FileRoutesByPath {
-    '/': {
-      id: '/'
+    '/_app': {
+      id: '/_app'
+      path: ''
+      fullPath: '/'
+      preLoaderRoute: typeof AppRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/connexion': {
+      id: '/connexion'
+      path: '/connexion'
+      fullPath: '/connexion'
+      preLoaderRoute: typeof ConnexionRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/inscription': {
+      id: '/inscription'
+      path: '/inscription'
+      fullPath: '/inscription'
+      preLoaderRoute: typeof InscriptionRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/_app/': {
+      id: '/_app/'
       path: '/'
       fullPath: '/'
-      preLoaderRoute: typeof IndexRouteImport
-      parentRoute: typeof rootRouteImport
+      preLoaderRoute: typeof AppIndexRouteImport
+      parentRoute: typeof AppRoute
     }
-    '/applications': {
-      id: '/applications'
+    '/_app/abonnements': {
+      id: '/_app/abonnements'
+      path: '/abonnements'
+      fullPath: '/abonnements'
+      preLoaderRoute: typeof AppAbonnementsRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/applications': {
+      id: '/_app/applications'
       path: '/applications'
       fullPath: '/applications'
-      preLoaderRoute: typeof ApplicationsRouteImport
-      parentRoute: typeof rootRouteImport
+      preLoaderRoute: typeof AppApplicationsRouteImport
+      parentRoute: typeof AppRoute
     }
-    '/cles': {
-      id: '/cles'
-      path: '/cles'
-      fullPath: '/cles'
-      preLoaderRoute: typeof ClesRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/facturation': {
-      id: '/facturation'
-      path: '/facturation'
-      fullPath: '/facturation'
-      preLoaderRoute: typeof FacturationRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/profil': {
-      id: '/profil'
+    '/_app/profil': {
+      id: '/_app/profil'
       path: '/profil'
       fullPath: '/profil'
-      preLoaderRoute: typeof ProfilRouteImport
-      parentRoute: typeof rootRouteImport
+      preLoaderRoute: typeof AppProfilRouteImport
+      parentRoute: typeof AppRoute
     }
-    '/securite': {
-      id: '/securite'
+    '/_app/securite': {
+      id: '/_app/securite'
       path: '/securite'
       fullPath: '/securite'
-      preLoaderRoute: typeof SecuriteRouteImport
-      parentRoute: typeof rootRouteImport
+      preLoaderRoute: typeof AppSecuriteRouteImport
+      parentRoute: typeof AppRoute
     }
   }
 }
 
+interface AppRouteChildren {
+  AppAbonnementsRoute: typeof AppAbonnementsRoute
+  AppApplicationsRoute: typeof AppApplicationsRoute
+  AppProfilRoute: typeof AppProfilRoute
+  AppSecuriteRoute: typeof AppSecuriteRoute
+  AppIndexRoute: typeof AppIndexRoute
+}
+
+const AppRouteChildren: AppRouteChildren = {
+  AppAbonnementsRoute: AppAbonnementsRoute,
+  AppApplicationsRoute: AppApplicationsRoute,
+  AppProfilRoute: AppProfilRoute,
+  AppSecuriteRoute: AppSecuriteRoute,
+  AppIndexRoute: AppIndexRoute,
+}
+
+const AppRouteWithChildren = AppRoute._addFileChildren(AppRouteChildren)
+
 const rootRouteChildren: RootRouteChildren = {
-  IndexRoute: IndexRoute,
-  ApplicationsRoute: ApplicationsRoute,
-  ClesRoute: ClesRoute,
-  FacturationRoute: FacturationRoute,
-  ProfilRoute: ProfilRoute,
-  SecuriteRoute: SecuriteRoute,
+  AppRoute: AppRouteWithChildren,
+  ConnexionRoute: ConnexionRoute,
+  InscriptionRoute: InscriptionRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

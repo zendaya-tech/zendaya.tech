@@ -1,0 +1,42 @@
+---
+// La fenêtre de Kora en HTML : barre de titre avec l'adresse, barre latérale,
+// page arrondie dans un cadre teinté. Purement décorative : le parent porte la
+// description (role="img"), rien ici ne prend le focus.
+import KoraIcon from "./KoraIcon.astro";
+
+interface Props { addresses: string[]; hues?: number[]; class?: string }
+const { addresses, hues = [258], class: extra } = Astro.props;
+const pinned = [{ l: "M", h: 8 }, { l: "A", h: 215 }, { l: "N", h: 150 }, { l: "R", h: 38 }];
+---
+
+<div class:list={["kw-wrap", extra]}>
+  <div class="kw" data-window>
+    <div class="kw-tints" data-stack="tint">
+      {hues.map((hue, index) => <b class:list={{ "is-on": index === 0 }} style={`--h:${hue}`}></b>)}
+    </div>
+    <div class="kw-bar">
+      <span class="kw-nav"><img class="k-day" src="/assets/kora.svg" alt="" width="20" height="20" /><img class="k-night" src="/assets/kora-nuit.svg" alt="" width="20" height="20" /><KoraIcon name="back" /><KoraIcon name="next" /><KoraIcon name="reload" /></span>
+      <span class="kw-address"><KoraIcon name="lock" />
+        <span data-stack="address">{addresses.map((address, index) => <em class:list={{ "is-on": index === 0 }}>{address}</em>)}</span>
+      </span>
+      <span class="kw-sys"><KoraIcon name="minus" /><KoraIcon name="square" /><KoraIcon name="close" /></span>
+    </div>
+    <div class="kw-body">
+      <div class="kw-side">
+        <div class="kw-pins">{pinned.map((pin) => <i style={`--f:${pin.h}`}>{pin.l}</i>)}</div>
+        <div class="kw-lists" data-stack="list"><slot name="tabs" /></div>
+        <slot name="app" />
+        <div class="kw-dots" data-dots>
+          {hues.map((hue, index) => <i class:list={{ "is-on": index === 0 }} style={`--f:${hue}`} data-dot={index}></i>)}
+          <KoraIcon name="plus" />
+        </div>
+      </div>
+      <div class="kw-page">
+        <div class="kw-pages" data-stack="page"><slot /></div>
+        <slot name="over-page" />
+      </div>
+      <slot name="panel" />
+    </div>
+    <slot name="over" />
+  </div>
+</div>

@@ -10,3 +10,6 @@ dist/
 
 # L'arbre de routes est généré par TanStack Router, mais il est versionné :
 # la CI lance `check` avant `build`, donc tsc en a besoin sur un clone neuf.
+
+# Dossier local de justificatifs administratifs
+/cinetpay/

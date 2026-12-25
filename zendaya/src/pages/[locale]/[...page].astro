@@ -3,12 +3,13 @@ import Home from "../index.astro";
 import About from "../about.astro";
 import Terms from "../cgu.astro";
 import Ujamora from "../projets/ujamora.astro";
+import Kora from "../kora.astro";
 import Service from "../services/[service].astro";
 import { locales } from "../../i18n";
 import { services } from "../../services";
 
 export function getStaticPaths() {
-  const pages = [undefined, "about", "cgu", "projets/ujamora"];
+  const pages = [undefined, "about", "cgu", "projets/ujamora", "kora"];
   return locales.flatMap((locale) => [
     ...pages.map((page) => ({ params: { locale, page }, props: { service: null } })),
     ...services.map((service) => ({ params: { locale, page: `services/${service.slug}` }, props: { service } })),
@@ -24,4 +25,5 @@ const page = Astro.params.page;
   page === "about" ? <About /> :
   page === "cgu" ? <Terms /> :
   page === "projets/ujamora" ? <Ujamora /> :
+  page === "kora" ? <Kora /> :
   <Home />}

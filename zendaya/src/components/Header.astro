@@ -1,5 +1,5 @@
 ---
-import { contactHref, hasWhatsapp } from "../config";
+import { contactHref, hasAccounts, hasWhatsapp, signInHref, signUpHref } from "../config";
 import NavigationLinks from "./NavigationLinks.astro";
 import LanguageSwitcher from "./LanguageSwitcher.astro";
 import { language, localizedHref, translate } from "../i18n";
@@ -20,7 +20,16 @@ const contact = contactHref(t("Bonjour, je souhaite discuter d’un projet avec 
 
     <details class="site-nav-mobile" data-nav-mobile>
       <summary>Menu <span class="site-nav-chevron" aria-hidden="true"></span></summary>
-      <div class="site-nav-mobile__panel"><NavigationLinks mobile /></div>
+      <div class="site-nav-mobile__panel">
+        <NavigationLinks mobile />
+        <div class="site-nav-mobile__actions">
+          {hasAccounts && <a class="site-nav-signin" href={signInHref}>{t("Se connecter", "Sign in")}</a>}
+          {hasAccounts && <a class="site-nav-signup" href={signUpHref}>{t("S’inscrire", "Sign up")}</a>}
+          <a class="site-nav-start" href={contact} {...hasWhatsapp ? { target: "_blank", rel: "noopener noreferrer" } : {}}>
+            {t("Nous écrire", "Get in touch")}
+          </a>
+        </div>
+      </div>
     </details>
 
     <div class="site-nav-end">
@@ -35,9 +44,13 @@ const contact = contactHref(t("Bonjour, je souhaite discuter d’un projet avec 
         </svg>
       </button>
 
-      <a class="site-nav-cta" href={contact} {...hasWhatsapp ? { target: "_blank", rel: "noopener noreferrer" } : {}}>
-        {t("Démarrer", "Get in touch")}
-      </a>
+      {hasAccounts && (
+        <a class="site-nav-signin site-nav-end__wide" href={signInHref}>{t("Se connecter", "Sign in")}</a>
+      )}
+      {hasAccounts && (
+        <a class="site-nav-signup site-nav-end__wide" href={signUpHref}>{t("S’inscrire", "Sign up")}</a>
+      )}
+
     </div>
   </nav>
 </header>
@@ -74,7 +87,7 @@ const contact = contactHref(t("Bonjour, je souhaite discuter d’un projet avec 
     justify-content: space-between;
     gap: 9px;
     min-height: 44px;
-    padding: 8px 12px;
+    padding: 8px 10px;
     border-radius: 6px;
     font-weight: 560;
     cursor: pointer;
@@ -116,9 +129,15 @@ const contact = contactHref(t("Bonjour, je souhaite discuter d’un projet avec 
   .site-nav-panel__all { display: inline-flex; align-items: center; justify-content: space-between; gap: 14px; min-height: 48px; padding: 8px 18px; border: 1px solid #ffffff80; border-radius: 999px; font-weight: 580; }
   .site-nav-panel__all:hover { border-color: #fff; }
   .site-nav-panel__all span { font-size: 1.28rem; line-height: 1; }
-  .site-nav-cta { display: inline-flex; align-items: center; min-height: 44px; padding: 8px 22px; border-radius: 999px; color: #40208f; background: #fff; font-weight: 640; }
-  .site-nav-cta:hover { background: #eee8fb; }
-  .site-nav-end { display: inline-flex; align-items: center; gap: 8px; }
+  /* Entree de l'espace client : lien sobre, puis pastille pleine. Le contact
+     passe en pastille a contour, pour ne pas avoir deux boutons pleins. */
+  .site-nav-signin { display: inline-flex; align-items: center; white-space: nowrap; min-height: 44px; padding: 8px 10px; border-radius: 6px; font-weight: 560; }
+  .site-nav-signin:hover { text-decoration: underline; text-underline-offset: .33em; }
+  .site-nav-signup { display: inline-flex; align-items: center; white-space: nowrap; min-height: 44px; padding: 8px 22px; border-radius: 999px; color: #40208f; background: #fff; font-weight: 640; }
+  .site-nav-signup:hover { background: #eee8fb; }
+  .site-nav-start { display: inline-flex; align-items: center; white-space: nowrap; min-height: 44px; padding: 8px 20px; border: 1px solid #ffffff80; border-radius: 999px; font-weight: 580; }
+  .site-nav-start:hover { border-color: #fff; background: #ffffff1f; }
+  .site-nav-end { display: inline-flex; align-items: center; gap: 6px; }
   .site-nav-theme {
     display: inline-grid;
     place-items: center;
@@ -140,8 +159,8 @@ const contact = contactHref(t("Bonjour, je souhaite discuter d’un projet avec 
   :root[data-theme="light"] .site-nav-theme__moon { display: block; }
   .site-nav-mobile { display: none; }
 
-  @media (max-width: 1020px) {
-    .site-nav-desktop, .site-nav-cta { display: none; }
+  @media (max-width: 1180px) {
+    .site-nav-desktop, .site-nav-end__wide { display: none; }
     .site-nav-end { order: 1; }
     .site-nav-mobile { display: block; }
     .site-nav-mobile__panel { position: absolute; inset: 100% 0 auto; max-height: calc(100dvh - 72px); overflow: auto; overscroll-behavior: contain; background: var(--nav-open); border-top: 1px solid #ffffff26; box-shadow: 0 14px 32px #21163733; }
@@ -151,6 +170,8 @@ const contact = contactHref(t("Bonjour, je souhaite discuter d’un projet avec 
     .site-nav-links--mobile .site-nav-panel__project { display: flex; align-items: center; min-height: 44px; }
     .site-nav-links--mobile .site-nav-panel__project > span { font-size: inherit; }
     .site-nav-links--mobile .site-nav-panel__all { justify-self: start; margin-top: 6px; }
+    .site-nav-mobile__actions { display: grid; gap: 10px; width: var(--nav-width); margin-inline: auto; padding-bottom: 22px; }
+    .site-nav-mobile__actions > a { justify-content: center; }
   }
   @media (max-width: 460px) {
     .site-nav-brand span { display: none; }
@@ -215,7 +236,7 @@ const contact = contactHref(t("Bonjour, je souhaite discuter d’un projet avec 
       }
     });
 
-    const desktop = matchMedia("(width > 1020px)");
+    const desktop = matchMedia("(width > 1180px)");
     desktop.addEventListener("change", () => {
       for (const menu of disclosures) menu.open = false;
     });

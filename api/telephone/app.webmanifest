@@ -1,0 +1,6 @@
+{
+  "name": "Mes apps Kora", "short_name": "Kora", "lang": "fr",
+  "start_url": "/telephone/", "scope": "/telephone/", "display": "standalone",
+  "background_color": "#f6f3ff", "theme_color": "#7016fb",
+  "icons": [{ "src": "icone.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }]
+}

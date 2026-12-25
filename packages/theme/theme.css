@@ -8,15 +8,17 @@
 @theme {
   --font-sans: "Outfit", system-ui, -apple-system, "Segoe UI", sans-serif;
 
-  --color-z-bg: #f7f7fb;
+  /* Fond bleuté, cartes blanches : la hiérarchie vient du fond, pas
+     des bordures. Les filets restent très discrets. */
+  --color-z-bg: #f0f4f9;
   --color-z-surface: #ffffff;
-  --color-z-surface-2: #efecf9;
-  --color-z-line: #e2dfec;
-  --color-z-line-strong: #cfc9e0;
+  --color-z-surface-2: #e7ecf4;
+  --color-z-line: #dde3ea;
+  --color-z-line-strong: #c4ccd6;
 
-  --color-z-ink: #16132a;
-  --color-z-muted: #5d5873;
-  --color-z-soft: #817b96;
+  --color-z-ink: #1f1f24;
+  --color-z-muted: #444a53;
+  --color-z-soft: #6b717c;
 
   --color-z-violet: #5b32ce;
   --color-z-cta: #5b32ce;
@@ -30,18 +32,19 @@
   --color-z-warn-line: #e6cf9f;
   --color-z-danger: #b3261e;
 
-  --radius-z: 13px;
-  --radius-z-lg: 20px;
+  /* Angles généreux : c'est ce qui donne le ton de l'interface. */
+  --radius-z: 16px;
+  --radius-z-lg: 28px;
 }
 
 /* Variante sombre, conservée pour plus tard : elle redéclare les mêmes
    variables, donc aucune classe utilitaire n'a besoin de changer. */
 [data-theme="dark"] {
-  --color-z-bg: #0c0a14;
-  --color-z-surface: #110d1e;
-  --color-z-surface-2: #1b1430;
-  --color-z-line: #221c38;
-  --color-z-line-strong: #38306b;
+  --color-z-bg: #0d1016;
+  --color-z-surface: #171b22;
+  --color-z-surface-2: #242a33;
+  --color-z-line: #2b313a;
+  --color-z-line-strong: #3c434e;
 
   --color-z-ink: #f6f4fb;
   --color-z-muted: #9b93b4;

@@ -2,7 +2,7 @@ import * as ui from "../ui";
 import { createFileRoute } from "@tanstack/react-router";
 import { getConnectedApps } from "../server/account";
 
-export const Route = createFileRoute("/applications")({
+export const Route = createFileRoute("/_app/applications")({
   component: Applications,
   loader: () => getConnectedApps(),
 });
@@ -36,8 +36,8 @@ function Applications() {
                   {app.name.charAt(0)}
                 </span>
                 <span className={ui.listBody}>
-                  <strong>{app.name}</strong>
-                  <span>
+                  <span className={ui.listTitle}>{app.name}</span>
+                  <span className={ui.listText}>
                     Accès : {app.scopes.join(", ")} · depuis le {app.connectedAt}
                   </span>
                 </span>

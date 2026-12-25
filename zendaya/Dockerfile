@@ -7,9 +7,15 @@ WORKDIR /app
 # Les manifestes d'abord : la couche d'installation reste en cache tant que
 # les dépendances ne bougent pas.
 COPY package.json package-lock.json ./
+COPY api/package.json api/package.json
+COPY packages/theme/package.json packages/theme/package.json
+COPY packages/node-server/package.json packages/node-server/package.json
 COPY zendaya/package.json zendaya/package.json
+COPY dashboard/package.json dashboard/package.json
+COPY admin/package.json admin/package.json
 RUN npm ci
 
+COPY packages/ packages/
 COPY zendaya/ zendaya/
 RUN npm run check -w @zendaya/site && npm run build -w @zendaya/site
 

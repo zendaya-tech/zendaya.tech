@@ -1,0 +1,44 @@
+{
+    "addons":  [
+                   {
+                       "id":  "ambiance",
+                       "name":  "Ambiance",
+                       "about":  "Change les fonds, le cadre arrondi autour de la page, et écrit dessus",
+                       "author":  "Zendaya",
+                       "version":  "1.1",
+                       "sha256":  "dd8f8c22d50273e475ade4dd99922eda3395610f0cf4aba5a8ed1f68cdd93a74"
+                   },
+                   {
+                       "id":  "compteur",
+                       "name":  "Compteur de temps",
+                       "about":  "Le temps passé dans Kora aujourd\u0027hui, et l\u0027heure",
+                       "author":  "Zendaya",
+                       "version":  "1.0",
+                       "sha256":  "e79b8458801a4a642105a8ff550f1de3f7712ffb84549c6744e0d09689813d58"
+                   },
+                   {
+                       "id":  "boutique",
+                       "name":  "Ma boutique",
+                       "about":  "Produits, clients et dépenses dans une seule application à plusieurs pages. L\u0027IA peut la tenir pour toi",
+                       "author":  "Zendaya",
+                       "version":  "1.0",
+                       "sha256":  "8072c7e3c1de4f5df8931bdf97a5f4ad15ba81aeac00539c23fd0d34a26a71f4"
+                   },
+                   {
+                       "id":  "depenses",
+                       "name":  "Mes dépenses",
+                       "about":  "Note tes dépenses, suis ton budget du mois. L\u0027IA peut en ajouter pour toi",
+                       "author":  "Zendaya",
+                       "version":  "1.1",
+                       "sha256":  "72426122db483ff95ba2fb0b9d837a51dccb0bdaf12d3a74bdfec3dc59eedd1a"
+                   },
+                   {
+                       "id":  "tri-par-site",
+                       "name":  "Tri par site",
+                       "about":  "Range chaque nouvel onglet dans le groupe de son site",
+                       "author":  "Zendaya",
+                       "version":  "1.0",
+                       "sha256":  "3cc270a2549387ff48bd43d3ee75a5d1234a9c82b5080e55cb529a6d7efc1514"
+                   }
+               ]
+}

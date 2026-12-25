@@ -1,0 +1,12 @@
+---
+// Arrête ou relance toutes les animations de la page, où qu'on appuie.
+import KoraIcon from "./KoraIcon.astro";
+import { koraContent } from "../../data/kora";
+import { language, translate } from "../../i18n";
+
+const { motion } = koraContent(translate(language(Astro.url.pathname)));
+---
+
+<button class="k-motion" type="button" data-motion data-pause={motion.pause} data-play={motion.play}>
+  <span class="k-motion__icon"><KoraIcon name="pause" /><KoraIcon name="play" /></span><span data-label>{motion.pause}</span>
+</button>

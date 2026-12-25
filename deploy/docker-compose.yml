@@ -21,15 +21,17 @@ services:
       - traefik.http.services.zendaya-tech.loadbalancer.server.port=80
 
   dashboard:
-    image: ${DASHBOARD_IMAGE}
+    image: ${DASHBOARD_IMAGE:-ghcr.io/zendaya-tech/zendaya-tech-dashboard:latest}
     container_name: zendaya-tech-dashboard
     restart: unless-stopped
     environment:
-      # vide tant que api.zendaya.tech n'existe pas : les applications
-      # servent alors leur jeu de donnees d'exemple
-      ZENDAYA_API_URL: ${ZENDAYA_API_URL:-}
+      ZENDAYA_API_URL: ${ZENDAYA_API_URL:-http://zendaya-tech-api:3000}
+    depends_on:
+      api:
+        condition: service_healthy
     networks:
       - traefik
+      - backend
     healthcheck:
       test: ["CMD", "wget", "--quiet", "--spider", "http://127.0.0.1:3000/healthz"]
       interval: 30s
@@ -46,13 +48,11 @@ services:
       - traefik.http.services.zendaya-dashboard.loadbalancer.server.port=3000
 
   admin:
-    image: ${ADMIN_IMAGE}
+    image: ${ADMIN_IMAGE:-ghcr.io/zendaya-tech/zendaya-tech-admin:latest}
     container_name: zendaya-tech-admin
     restart: unless-stopped
     environment:
-      # vide tant que api.zendaya.tech n'existe pas : les applications
-      # servent alors leur jeu de donnees d'exemple
-      ZENDAYA_API_URL: ${ZENDAYA_API_URL:-}
+      ZENDAYA_API_URL: ${ZENDAYA_ADMIN_API_URL:-}
     networks:
       - traefik
     healthcheck:
@@ -70,7 +70,44 @@ services:
       - traefik.http.routers.zendaya-admin.tls.certresolver=${TRAEFIK_CERTRESOLVER:-le}
       - traefik.http.services.zendaya-admin.loadbalancer.server.port=3000
 
+  api:
+    image: ${API_IMAGE:-ghcr.io/zendaya-tech/zendaya-tech-api:latest}
+    container_name: zendaya-tech-api
+    restart: unless-stopped
+    environment:
+      ZENDAYA_DATA_KEY: ${ZENDAYA_DATA_KEY:?Configure the persistent API data key}
+      PUBLIC_HOST: https://${API_HOST:-api.zendaya.tech}
+      CINETPAY_APIKEY: ${CINETPAY_APIKEY:-}
+      CINETPAY_SITE_ID: ${CINETPAY_SITE_ID:-}
+      ZENDAYA_ADMINS: ${ZENDAYA_ADMINS:-}
+    volumes:
+      - zendaya-api:/donnees
+    networks:
+      traefik: {}
+      backend:
+        aliases:
+          - zendaya-tech-api
+    healthcheck:
+      test: ["CMD", "wget", "--quiet", "--spider", "http://127.0.0.1:3000/healthz"]
+      interval: 30s
+      timeout: 5s
+      start_period: 10s
+      retries: 3
+    labels:
+      - traefik.enable=true
+      - traefik.docker.network=${TRAEFIK_NETWORK:-traefik}
+      - traefik.http.routers.zendaya-api.rule=Host(`${API_HOST:-api.zendaya.tech}`)
+      - traefik.http.routers.zendaya-api.entrypoints=${TRAEFIK_ENTRYPOINT:-websecure}
+      - traefik.http.routers.zendaya-api.tls=true
+      - traefik.http.routers.zendaya-api.tls.certresolver=${TRAEFIK_CERTRESOLVER:-le}
+      - traefik.http.services.zendaya-api.loadbalancer.server.port=3000
+
+volumes:
+  zendaya-api:
+
 networks:
+  backend:
+    internal: true
   traefik:
     external: true
     name: ${TRAEFIK_NETWORK:-traefik}

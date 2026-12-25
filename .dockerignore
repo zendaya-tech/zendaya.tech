@@ -13,3 +13,5 @@ npm-debug.log*
 .env.*
 deploy/.env.production
 
+# Dossier local de justificatifs administratifs
+/cinetpay/

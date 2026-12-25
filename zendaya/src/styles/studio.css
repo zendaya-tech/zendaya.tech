@@ -447,3 +447,48 @@ a.studio-game__art:hover img { transform: scale(1.035); }
 [data-theme="light"] .studio-project--cacao-bim .studio-label,
 [data-theme="light"] .studio-project--cacao-bim .studio-link { color: #a4551a; }
 [data-theme="light"] .studio-project--cacao-bim .studio-link:hover { color: var(--studio-ink); }
+
+/* --- Abonnements ---------------------------------------------------- */
+
+.studio-plans { padding-block: clamp(70px, 9vw, 140px); background: #110d1e; color: var(--studio-ink); }
+.studio-plans__lead { max-width: 58ch; margin-top: 18px; color: var(--studio-muted); font-size: clamp(1rem, 1.3vw, 1.12rem); line-height: 1.6; }
+.studio-plans__grid {
+  display: grid;
+  gap: clamp(18px, 2vw, 26px);
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr));
+  align-items: start;
+}
+.studio-plan {
+  display: grid;
+  gap: 14px;
+  align-content: start;
+  padding: clamp(26px, 3vw, 38px);
+  border: 1px solid var(--studio-line);
+  border-radius: var(--r-lg, 20px);
+  background: #1b1530;
+}
+/* Le palier mis en avant se distingue par son fond, pas par sa taille :
+   trois cartes de hauteurs différentes se lisent moins bien. */
+.studio-plan--featured { border-color: var(--studio-violet); box-shadow: 0 18px 40px #3a1f8c1f; }
+.studio-plan__flag {
+  justify-self: start;
+  padding: 5px 12px;
+  border-radius: 999px;
+  background: var(--studio-violet);
+  color: #fff;
+  font-size: .78rem;
+  font-weight: 680;
+  letter-spacing: .04em;
+  text-transform: uppercase;
+}
+.studio-plan h3 { font-size: clamp(1.35rem, 2vw, 1.7rem); font-weight: 680; letter-spacing: -.02em; }
+.studio-plan__summary { color: var(--studio-muted); line-height: 1.55; }
+.studio-plan__list { display: grid; gap: 11px; margin: 6px 0 0; padding: 0; list-style: none; }
+.studio-plan__list li { display: flex; gap: 10px; align-items: start; line-height: 1.5; }
+.studio-plan__list svg { flex: none; width: 18px; height: 18px; margin-top: 3px; fill: none; stroke: #1f8a5f; stroke-width: 2.1; stroke-linecap: round; stroke-linejoin: round; }
+.studio-plan__price { margin-top: 8px; color: var(--studio-ink); font-size: 1.3rem; font-weight: 680; letter-spacing: -.01em; }
+.studio-plan .studio-button { justify-self: start; }
+.studio-plans__foot { margin-top: clamp(24px, 3vw, 40px); color: var(--studio-muted); }
+
+[data-theme="light"] .studio-plans { background: var(--studio-paper); }
+[data-theme="light"] .studio-plan { background: #fff; }

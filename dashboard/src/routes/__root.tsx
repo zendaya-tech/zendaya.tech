@@ -8,8 +8,6 @@ import {
 import type { ErrorComponentProps } from "@tanstack/react-router";
 import appCss from "../styles.css?url";
 import * as ui from "../ui";
-import { getAccount } from "../server/account";
-import { Shell } from "../components/Shell";
 
 export const Route = createRootRoute({
   head: () => ({
@@ -24,9 +22,6 @@ export const Route = createRootRoute({
       { rel: "icon", href: "https://zendaya.tech/assets/images/logo.png" },
     ],
   }),
-  // le compte est chargé une fois pour toute l'application : la coquille
-  // en a besoin sur chaque page
-  loader: () => getAccount(),
   component: RootComponent,
   // Sans cela, une API en panne donnerait une page blanche. Mieux vaut dire
   // ce qui se passe que de laisser croire à un compte vide.
@@ -53,12 +48,9 @@ function ErrorComponent({ error }: ErrorComponentProps) {
 }
 
 function RootComponent() {
-  const account = Route.useLoaderData();
   return (
     <RootDocument>
-      <Shell account={account}>
-        <Outlet />
-      </Shell>
+      <Outlet />
     </RootDocument>
   );
 }
