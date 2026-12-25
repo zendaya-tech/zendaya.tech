@@ -119,6 +119,12 @@ jobs:
             docker logs "$container"
             exit 1
           fi
+          # La page et le navigateur doivent parler de la même feuille de style.
+          if [ "$SERVICE" = dashboard ] || [ "$SERVICE" = admin ]; then
+            style=$(curl --silent --fail "http://$endpoint/connexion" | grep -oE '/assets/[^"]+\.css' | head -1)
+            test -n "$style"
+            curl --silent --show-error --fail "http://$endpoint$style" -o /dev/null
+          fi
       - name: Push verified image
         env:
           PUBLISHED_IMAGE: ${{ env.IMAGE_NAME }}${{ matrix.suffix }}

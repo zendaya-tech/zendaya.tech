@@ -1,4 +1,6 @@
-@import "tailwindcss";
+/* Seulement src/ : sinon Tailwind lit aussi dist/ dans l'image Docker, et le
+   serveur demande une feuille de style que le navigateur n'a pas. */
+@import "tailwindcss" source("./");
 @import "@zendaya/theme/theme.css";
 @import url("https://fonts.googleapis.com/css2?family=Outfit:wght@300..800&display=swap");
 
