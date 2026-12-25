@@ -1,18 +1,44 @@
 {
   "name": "@zendaya/api",
-  "version": "1.0.0",
+  "version": "2.0.0",
   "private": true,
   "type": "module",
-  "description": "API de Zendaya : le compte, et ce dont Kora a besoin sous /api/browser.",
-  "engines": { "node": ">=22.18" },
+  "description": "API de Zendaya : le compte, la console et ce dont Kora a besoin. NestJS, Prisma, PostgreSQL.",
+  "engines": {
+    "node": ">=22.18"
+  },
   "scripts": {
-    "dev": "node --watch src/main.ts",
-    "start": "node src/main.ts",
-    "check": "tsc --noEmit",
-    "test": "node --test test/*.test.ts"
+    "db": "docker compose up -d --wait",
+    "generate": "prisma generate",
+    "migrate": "prisma migrate dev",
+    "dev": "prisma migrate deploy && nest start --watch",
+    "start": "node dist/main.js",
+    "check": "prisma generate && tsc --noEmit",
+    "build": "prisma generate && nest build",
+    "test": "prisma generate && tsc -p tsconfig.test.json && node --test \".test/test/*.test.js\""
+  },
+  "dependencies": {
+    "@nestjs/common": "^12.7.6",
+    "@nestjs/core": "^12.7.6",
+    "@nestjs/platform-express": "^12.7.6",
+    "@prisma/adapter-pg": "^7.10.1",
+    "@prisma/client": "^7.10.1",
+    "class-transformer": "^0.5.1",
+    "class-validator": "^0.15.1",
+    "express": "^5.3.0",
+    "nodemailer": "^11.2.0",
+    "pg": "^8.23.1",
+    "prisma": "^7.10.1",
+    "reflect-metadata": "^0.2.2",
+    "rxjs": "^7.8.2"
   },
   "devDependencies": {
+    "@nestjs/cli": "^12.1.0",
+    "@nestjs/testing": "^12.7.6",
+    "@types/express": "^5.0.6",
     "@types/node": "^26.6.12",
+    "@types/nodemailer": "^8.0.2",
+    "@types/pg": "^8.23.1",
     "typescript": "^6.0.3"
   }
 }

@@ -1,23 +1,23 @@
 import assert from "node:assert/strict";
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
-import type { AddressInfo } from "node:net";
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { after, before, test } from "node:test";
-import { challengeOf, token } from "../src/crypto.ts";
-import { serve } from "../src/server.ts";
+import { challengeOf, token } from "../src/common/crypto.js";
+import { PrismaService } from "../src/prisma/prisma.service.js";
+import { start } from "./start.js";
 
 const data = mkdtempSync(join(tmpdir(), "zendaya-api-"));
-const server = serve({ data, shop: data, proxied: true });
+let server: Awaited<ReturnType<typeof start>>;
 let base = "";
 before(async () => {
   writeFileSync(join(data, "catalogue.json"), JSON.stringify({ addons: [{ id: "essai", name: "Essai" }] }));
   writeFileSync(join(data, "essai.zip"), "zip");
-  await new Promise<void>((done) => server.listen(0, "127.0.0.1", done));
-  base = `http://127.0.0.1:${(server.address() as AddressInfo).port}/api/browser`;
+  server = await start({ shopDir: data });
+  base = `${server.url}/api/browser`;
 });
 after(async () => {
-  await new Promise((done) => { server.close(done); server.closeAllConnections(); });
+  await server.stop();
   rmSync(data, { recursive: true, force: true });
 });
 
@@ -119,8 +119,9 @@ test("chacun ne voit que ses PC et ses sauvegardes, chiffrés dans la base", asy
   assert.deepEqual((await call("GET", `/backups/${backups[0].id}`, undefined, mine.access)).body.content, content);
   assert.equal((await call("GET", `/backups/${backups[0].id}`, undefined, other.access)).status, 404);
   assert.equal((await call("GET", "/sync", undefined, other.access)).body.devices.length, 0);
-  for (const file of ["zendaya.db", "zendaya.db-wal"])
-    assert.ok(!readFileSync(join(data, file)).includes("tres-reconnaissable"));
+  const prisma = server.app.get(PrismaService);
+  for (const { content } of [...await prisma.device.findMany(), ...await prisma.backup.findMany()])
+    assert.ok(!Buffer.from(content).includes("tres-reconnaissable"));
   assert.equal((await call("POST", "/account/delete", { password: "un bon secret" }, mine.access)).status, 200);
   assert.equal((await call("GET", "/sync", undefined, mine.access)).status, 401);
 });
@@ -130,5 +131,12 @@ test("la boutique est publique et ne sort pas de son dossier", async () => {
   assert.equal(await (await fetch(`${base}/shop/addons/essai`)).text(), "zip");
   assert.equal((await call("GET", "/shop/addons/zendaya")).status, 404);
   assert.equal((await call("GET", "/shop/addons/..%2Fzendaya.db")).status, 404);
-  assert.equal((await call("DELETE", "/shop/addons")).status, 405);
+  assert.equal((await call("DELETE", "/shop/addons")).status, 404);
+});
+
+test("sans service d'e-mail, rien ne fait semblant de partir", async () => {
+  const read = async (path: string, init?: RequestInit) => fetch(`${server.url}/api/browser/auth/${path}`, init);
+  assert.deepEqual(await (await read("options")).json(), { mail: false });
+  const answer = await read("forgot", { method: "POST", headers: { "content-type": "application/json" }, body: '{"email":"awa@exemple.com"}' });
+  assert.equal(answer.status, 503);
 });

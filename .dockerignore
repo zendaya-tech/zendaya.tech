@@ -4,14 +4,19 @@
 .claude
 .astro
 .vscode
-dist
-node_modules
+**/dist
+**/node_modules
 npm-debug.log*
 .DS_Store
 *.local
-.env
-.env.*
+**/.env
+**/.env.*
 deploy/.env.production
 
 # Dossier local de justificatifs administratifs
 /cinetpay/
+
+# Ce que l'API écrit en développement
+api/donnees
+api/.test
+api/src/generated

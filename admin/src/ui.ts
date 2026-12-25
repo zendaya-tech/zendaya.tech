@@ -18,17 +18,21 @@ export const eyebrow = "m-0 mb-1.5 text-[13px] font-[500] text-z-muted";
 export const pageTitle =
   "m-0 text-[clamp(1.75rem,3vw,2.2rem)] font-[400] leading-[1.2] tracking-[-0.01em] text-z-ink";
 
-export const head = "flex flex-wrap items-end justify-between gap-5";
+export const head =
+  "flex flex-wrap items-end justify-between gap-x-5 gap-y-4";
 
 export const section = "flex flex-col gap-3";
 
 export const sectionTitle = "m-0 px-1 text-[15px] font-[500] text-z-muted";
 
-export const grid = "grid grid-cols-1 gap-4 md:grid-cols-3";
+export const grid =
+  "grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3";
 
-export const card = `${surface} grid content-start gap-2 p-6`;
+export const card =
+  `${surface} grid content-start gap-2 p-5 md:p-6`;
 
-export const cardWarn = "grid content-start gap-2 rounded-[28px] bg-z-warn-bg p-6";
+export const cardWarn =
+  "grid content-start gap-2 rounded-[28px] bg-z-warn-bg p-5 md:p-6";
 
 export const cardLabel = "inline-flex items-center gap-2 text-[13px] text-z-muted";
 
@@ -40,23 +44,35 @@ export const btn =
 
 /** Bouton secondaire : contour fin, fond transparent. */
 export const btnGhost =
-  "inline-flex min-h-10 cursor-pointer items-center justify-center gap-2 rounded-full border border-z-line-strong bg-transparent px-5 text-[14px] font-[520] text-z-violet no-underline transition-colors hover:bg-z-surface-2 hover:text-z-violet disabled:pointer-events-none disabled:opacity-40";
+  "inline-flex min-h-10 cursor-pointer items-center justify-center gap-2 rounded-full border border-z-line-strong bg-transparent px-4 text-[14px] font-[520] whitespace-nowrap text-z-violet no-underline transition-colors hover:bg-z-surface-2 hover:text-z-violet disabled:pointer-events-none disabled:opacity-40 md:px-5";
 
 /** Pastille d'action de la page d'accueil, sous l'identité. */
 export const chip =
   "inline-flex min-h-10 items-center gap-2 rounded-full border border-z-line-strong bg-z-surface px-5 text-[14px] font-[520] text-z-ink no-underline transition-colors hover:bg-z-surface-2 hover:text-z-ink";
 
-export const list = `${surface} m-0 list-none overflow-hidden p-0`;
+export const list =
+  `${surface} m-0 list-none overflow-hidden p-0`;
+
+/**
+ * Une ligne : le texte à gauche, l'action à droite. Sur téléphone, l'état
+ * passe sous le texte (`rowState`) pour que l'action garde sa place.
+ */
+export const row =
+  "grid grid-flow-dense grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-2.5 has-[>[data-tile]]:grid-cols-[auto_minmax(0,1fr)_auto] md:flex md:gap-5";
+
+export const rowState = "max-md:col-start-1 max-md:justify-self-start";
 
 /** Les lignes d'un groupe sont séparées par un filet, pas encadrées. */
 export const listItem =
-  "flex flex-wrap items-center gap-5 border-b border-z-line px-6 py-5 transition-colors last:border-b-0 hover:bg-z-surface-2/50";
+  `${row} border-b border-z-line px-5 py-4 transition-colors last:border-b-0 hover:bg-z-surface-2/50 md:px-6 md:py-5`;
 
-export const listBody = "grid min-w-0 flex-[999_1_240px] gap-1";
+export const listBody =
+  "grid min-w-0 gap-1 only:col-span-full md:flex-1";
 
 export const listTitle = "text-[15px] font-[500] text-z-ink";
 
-export const listText = "text-[13.5px] leading-relaxed text-z-muted";
+export const listText =
+  "text-[13.5px] leading-relaxed text-z-muted [overflow-wrap:anywhere]";
 
 export const tile =
   "grid size-10 flex-none place-items-center rounded-full text-[14px] font-[640]";
@@ -66,7 +82,7 @@ export const empty =
 
 /** Avis en ligne, avec un filet d'accent à gauche. */
 export const notice =
-  "flex items-start gap-3 rounded-[20px] bg-z-surface px-6 py-5 text-[14px] leading-relaxed text-z-muted";
+  "flex items-start gap-3 rounded-[20px] bg-z-surface px-5 py-4 text-[14px] leading-relaxed text-z-muted md:px-6 md:py-5";
 
 export const note = "m-0 text-[14px] leading-relaxed text-z-muted";
 
@@ -76,17 +92,19 @@ export const link =
 // coquille
 export const shell = "min-h-screen bg-z-bg";
 
-/** Barre supérieure fixe : marque, recherche, compte. */
+/** Barre supérieure fixe : logo, recherche, compte. */
 export const topbar =
-  "sticky top-0 z-20 flex items-center gap-4 bg-z-bg px-4 py-2.5";
+  "sticky top-0 z-20 flex min-h-[60px] items-center gap-2 bg-z-bg/90 px-4 py-2 backdrop-blur-md max-md:border-b max-md:border-z-line md:min-h-[72px] md:gap-6 md:px-6";
 
 export const searchBox =
   "min-h-12 w-full rounded-full bg-z-surface-2 pl-12 pr-4 text-[15px] text-z-ink outline-none transition-colors placeholder:text-z-soft focus:bg-z-surface focus:shadow-[0_1px_6px_rgba(32,33,36,0.28)]";
 
-export const body = "flex flex-wrap items-start";
+export const body =
+  "md:flex md:items-start";
 
+/** Navigation de côté. Sur téléphone, `tabs` la remplace. */
 export const side =
-  "sticky top-[68px] flex max-w-[270px] flex-[1_1_230px] flex-col gap-0.5 px-3 pb-8 max-md:static max-md:max-w-none max-md:flex-row max-md:flex-wrap max-md:gap-1 max-md:overflow-x-auto max-md:pb-3";
+  "sticky top-[72px] flex w-[250px] flex-none flex-col gap-0.5 px-3 pt-2 pb-8 max-md:hidden";
 
 /**
  * Entrée de navigation : gélule pleine largeur, pastille de couleur à
@@ -102,16 +120,18 @@ export const navIcon =
   "grid size-9 flex-none place-items-center rounded-full bg-[var(--tint)] text-white [&_svg]:stroke-white";
 
 export const main =
-  "mx-auto flex min-w-0 max-w-[920px] flex-[999_1_620px] flex-col gap-8 px-[clamp(18px,3vw,40px)] pt-4 pb-24";
+  "mx-auto flex w-full min-w-0 max-w-[920px] flex-col gap-7 px-4 pt-6 pb-[calc(96px+env(safe-area-inset-bottom))] md:flex-1 md:gap-8 md:px-8 md:pt-4 md:pb-24";
 
 export const truncate = "overflow-hidden text-ellipsis whitespace-nowrap";
 
-export const productCard = `${surface} grid content-start gap-3 p-6`;
+export const productCard =
+  `${surface} grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-4 p-5 sm:grid-cols-1 sm:content-start sm:gap-3 sm:p-6`;
 
 export const productMark =
   "grid size-11 place-items-center rounded-full text-[16px] font-[640]";
 
-export const productName = "m-0 text-[18px] font-[520]";
+export const productName =
+  "m-0 text-[17px] font-[520] sm:text-[18px]";
 
 export const productText = "m-0 text-[13.5px] leading-relaxed text-z-muted";
 
@@ -140,16 +160,33 @@ export const mono = "font-mono text-[12px] break-words text-z-soft";
 
 export const meta = "text-[13px] text-z-soft";
 
-/** Pastille de marque, dans le coin de la barre supérieure. */
-export const brandMark =
-  "grid size-[32px] flex-none place-items-center rounded-full text-[15px] font-extrabold text-white";
+/** Bouton rond de la barre supérieure, assez large pour un doigt. */
+export const iconBtn =
+  "grid size-11 flex-none cursor-pointer place-items-center rounded-full border-0 bg-transparent p-0 text-z-muted transition-colors hover:bg-z-surface-2 hover:text-z-ink";
+
+/** Barre d'onglets du téléphone, au-dessus de la barre système. */
+export const tabs =
+  "fixed inset-x-0 bottom-0 z-20 grid grid-cols-5 border-t border-z-line bg-z-surface px-1 pb-[env(safe-area-inset-bottom)] md:hidden";
+
+export const tab =
+  "group flex min-w-0 flex-col items-center gap-1 pt-2 pb-2 text-[11px] font-[500] max-[359px]:text-[10px] text-z-muted no-underline [&.is-active]:font-[620] [&.is-active]:text-z-violet";
+
+export const tabIcon =
+  "grid h-7 w-13 place-items-center rounded-full transition-colors group-[.is-active]:bg-z-violet/12 [&_svg]:stroke-current";
+
+/** Menu du compte, sous le portrait. */
+export const menu =
+  "fixed inset-auto top-[58px] right-3 m-0 w-[min(300px,calc(100vw-24px))] rounded-[24px] border border-z-line bg-z-surface p-2 text-z-ink shadow-[0_8px_30px_rgba(32,33,36,0.18)] md:top-[68px] md:right-5";
+
+export const menuItem =
+  "flex min-h-11 w-full cursor-pointer items-center gap-3 rounded-[16px] border-0 bg-transparent px-3 text-left text-[14.5px] text-z-ink no-underline transition-colors hover:bg-z-surface-2 hover:text-z-ink [&_svg]:stroke-current";
 
 export const avatar =
-  "grid size-[34px] flex-none place-items-center rounded-full bg-z-surface-2 text-[13px] font-[640] text-z-violet";
+  "grid size-9 flex-none place-items-center rounded-full bg-z-surface-2 object-cover text-[13px] font-[640] text-z-violet";
 
 /** Portrait du compte, en grand, sur la page d'accueil et le profil. */
 export const avatarBig =
   "grid size-[84px] flex-none place-items-center overflow-hidden rounded-full object-cover";
 
 export const avatarHero =
-  "grid size-[112px] place-items-center overflow-hidden rounded-full object-cover";
+  "grid size-[92px] place-items-center overflow-hidden rounded-full object-cover md:size-[112px]";

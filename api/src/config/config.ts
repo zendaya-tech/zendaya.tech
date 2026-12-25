@@ -1,0 +1,55 @@
+import { randomBytes } from "node:crypto";
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+
+/** Le dossier de l'API : les sources sont dans src/, le résultat dans dist/. */
+export const ROOT = process.cwd();
+
+export class AppConfig {
+  databaseUrl: string;
+  /** Chiffre ce que les gens synchronisent, et leurs clés de double authentification. */
+  dataKey: Buffer;
+  /** Le dossier d'addons de la boutique. */
+  shopDir: string;
+  /** Derrière Traefik, qui donne la vraie adresse du visiteur. */
+  proxied: boolean;
+  /** L'adresse publique, où le service de paiement nous répond. */
+  host: string;
+  /** Le tableau de bord, où mènent les liens des e-mails. */
+  dashboard: string;
+  /** Le service d'envoi d'e-mails. Sans lui, rien ne part : ni vérification, ni mot de passe oublié. */
+  mail: { url: string; from: string } | null;
+  /** Les administrateurs que la console ne peut pas retirer : des numéros, une adresse n'étant pas vérifiée. */
+  owners: ReadonlySet<number>;
+  /** Le compte marchand CinetPay. Sans lui, rien ne se vend. */
+  cinetpay: { key: string; site: string } | null;
+}
+
+function readDataKey(given: string | undefined, production: boolean): Buffer {
+  if (given) {
+    if (!/^[0-9a-f]{64}$/i.test(given)) throw new Error("ZENDAYA_DATA_KEY : 64 chiffres hexadécimaux");
+    return Buffer.from(given, "hex");
+  }
+  if (production) throw new Error("ZENDAYA_DATA_KEY manque");
+  const folder = join(ROOT, "donnees");
+  const file = join(folder, "cle-de-developpement");
+  mkdirSync(folder, { recursive: true });
+  if (!existsSync(file)) writeFileSync(file, randomBytes(32).toString("hex"), { mode: 0o600 });
+  return Buffer.from(readFileSync(file, "utf8"), "hex");
+}
+
+export function readConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
+  if (!env.DATABASE_URL) throw new Error("DATABASE_URL manque : l'adresse de PostgreSQL. Voir api/.env.example.");
+  const { CINETPAY_APIKEY: key, CINETPAY_SITE_ID: site, SMTP_URL: smtp } = env;
+  return {
+    databaseUrl: env.DATABASE_URL,
+    dataKey: readDataKey(env.ZENDAYA_DATA_KEY, env.NODE_ENV === "production"),
+    shopDir: env.SHOP_DIR ?? join(ROOT, "boutique"),
+    proxied: env.TRUST_PROXY === "1",
+    host: env.PUBLIC_HOST ?? "https://api.zendaya.tech",
+    dashboard: env.DASHBOARD_URL || "https://dashboard.zendaya.tech",
+    mail: smtp ? { url: smtp, from: env.MAIL_FROM || "Zendaya <contact@zendaya.tech>" } : null,
+    owners: new Set((env.ZENDAYA_ADMINS ?? "").split(",").filter(Boolean).map(Number)),
+    cinetpay: key && site ? { key, site } : null,
+  };
+}

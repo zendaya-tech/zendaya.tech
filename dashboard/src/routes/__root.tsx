@@ -6,6 +6,7 @@ import {
   Scripts,
 } from "@tanstack/react-router";
 import type { ErrorComponentProps } from "@tanstack/react-router";
+import logo from "@zendaya/theme/logo.png";
 import appCss from "../styles.css?url";
 import * as ui from "../ui";
 
@@ -13,13 +14,13 @@ export const Route = createRootRoute({
   head: () => ({
     meta: [
       { charSet: "utf-8" },
-      { name: "viewport", content: "width=device-width, initial-scale=1" },
+      { name: "viewport", content: "width=device-width, initial-scale=1, viewport-fit=cover" },
       { name: "robots", content: "noindex" },
       { title: "Compte Zendaya" },
     ],
     links: [
       { rel: "stylesheet", href: appCss },
-      { rel: "icon", href: "https://zendaya.tech/assets/images/logo.png" },
+      { rel: "icon", href: logo },
     ],
   }),
   component: RootComponent,

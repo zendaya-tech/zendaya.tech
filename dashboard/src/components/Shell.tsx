@@ -1,6 +1,7 @@
+import logo from "@zendaya/theme/logo.png";
 import { Link } from "@tanstack/react-router";
 import { signOut } from "../server/auth";
-import { useId, useState } from "react";
+import { useId, useRef, useState } from "react";
 import * as ui from "../ui";
 import type { CSSProperties, ReactNode } from "react";
 import type { Account } from "../server/account";
@@ -96,10 +97,10 @@ const nav = [
  * Recherche dans le compte.
  *
  * Elle ne va chercher que les sections déclarées ci-dessus : c'est une
- * vraie navigation, pas une décoration. Tant qu'il n'y a pas d'API, il
- * n'y a rien d'autre à fouiller.
+ * vraie navigation, pas une décoration. Sur téléphone, elle prend toute la
+ * barre quand on touche la loupe.
  */
-function Recherche() {
+function Recherche({ open, close }: { open: boolean; close: () => void }) {
   const [query, setQuery] = useState("");
   const listId = useId();
   const terme = query.trim().toLowerCase();
@@ -113,7 +114,7 @@ function Recherche() {
     : [];
 
   return (
-    <div className="relative min-w-0 flex-[999_1_320px] max-w-[720px]">
+    <div className={`relative min-w-0 max-w-[720px] flex-1 md:mx-auto ${open ? "" : "max-md:hidden"}`}>
       <svg
         className="pointer-events-none absolute left-4 top-1/2 size-[18px] -translate-y-1/2 stroke-z-soft"
         viewBox="0 0 20 20"
@@ -127,11 +128,12 @@ function Recherche() {
       </svg>
 
       <input
+        ref={(input) => { if (open) input?.focus(); }}
         className={ui.searchBox}
         type="search"
         value={query}
         onChange={(event) => setQuery(event.target.value)}
-        placeholder="Rechercher dans le compte Zendaya"
+        placeholder="Rechercher dans le compte"
         aria-label="Rechercher dans le compte Zendaya"
         aria-controls={listId}
       />
@@ -151,7 +153,7 @@ function Recherche() {
                 <Link
                   to={item.to}
                   className="flex min-h-11 items-center gap-3 rounded-full px-3 text-[14px] text-z-ink no-underline hover:bg-z-surface-2 hover:text-z-ink"
-                  onClick={() => setQuery("")}
+                  onClick={() => { setQuery(""); close(); }}
                 >
                   <span
                     className={ui.navIcon}
@@ -170,45 +172,86 @@ function Recherche() {
   );
 }
 
-export function Shell({
-  account,
-  children,
-}: {
-  account: Account;
-  children: ReactNode;
-}) {
+const exit = <path d="M8 3.5H5A1.5 1.5 0 0 0 3.5 5v10A1.5 1.5 0 0 0 5 16.5h3M12.5 13 16 9.8l-3.5-3.2M16 9.8H7.5" />;
+
+async function leave() {
+  await signOut();
+  // Rechargement complet : le cookie vient d’être effacé, la page suivante
+  // doit être servie sans session.
+  window.location.assign("/connexion");
+}
+
+/** Le logo Zendaya, en lien vers le site. `label` dit où l'on est. */
+export function Brand({ label }: { label: string }) {
+  return (
+    <a
+      className="flex flex-none items-center gap-2.5 text-[17px] leading-none font-[600] text-z-ink no-underline hover:text-z-ink"
+      href="https://zendaya.tech"
+      aria-label="Zendaya Technology, accueil"
+    >
+      <img src={logo} alt="" width={34} height={34} className="size-[34px]" />
+      <span>
+        Zendaya <span className="font-[400] text-z-muted">{label}</span>
+      </span>
+    </a>
+  );
+}
+
+/** Portrait, et le menu qu'il ouvre. Le navigateur le ferme d'un clic dehors ou avec Échap. */
+function Compte({ account }: { account: Account }) {
+  const menu = useRef<HTMLDivElement>(null);
+  return (
+    <>
+      <button type="button" className={ui.iconBtn} popoverTarget="menu-compte" aria-label="Votre compte">
+        {account.avatarUrl ? (
+          <img className={ui.avatar} src={account.avatarUrl} alt="" width={36} height={36} />
+        ) : (
+          <span className={ui.avatar}>{account.initials}</span>
+        )}
+      </button>
+      <div ref={menu} id="menu-compte" popover="auto" className={ui.menu}>
+        <div className="mb-1 grid gap-0.5 border-b border-z-line px-3 pt-2 pb-3">
+          <strong className={`${ui.truncate} text-[15px] font-[560]`}>{account.name}</strong>
+          <span className={`${ui.truncate} text-[13px] text-z-muted`}>{account.email}</span>
+        </div>
+        <Link to="/profil" className={ui.menuItem} onClick={() => menu.current?.hidePopover()}>
+          <Icon>{nav[1].icon}</Icon>
+          Gérer mon profil
+        </Link>
+        <button type="button" className={ui.menuItem} onClick={() => void leave()}>
+          <Icon>{exit}</Icon>
+          Se déconnecter
+        </button>
+      </div>
+    </>
+  );
+}
+
+export function Shell({ account, children }: { account: Account; children: ReactNode }) {
+  const [searching, setSearching] = useState(false);
+  const close = () => setSearching(false);
   return (
     <div className={ui.shell}>
       <header className={ui.topbar}>
-        <a
-          className="flex flex-none items-center gap-2.5 text-[17px] text-z-ink no-underline hover:text-z-ink max-md:text-[15px]"
-          href="https://zendaya.tech"
-        >
-          <span className={`${ui.brandMark} bg-z-nav`}>Z</span>
-          <span className="max-sm:hidden">
-            Zendaya <span className="text-z-muted">Technology</span>
-          </span>
-        </a>
+        <div className={searching ? "max-md:hidden" : "max-md:mr-auto"}>
+          <Brand label="Compte" />
+        </div>
 
-        <Recherche />
+        <Recherche open={searching} close={close} />
 
-        <Link
-          to="/profil"
-          className="flex-none rounded-full"
-          aria-label="Votre profil"
-        >
-          {account.avatarUrl ? (
-            <img
-              className="size-[34px] rounded-full object-cover"
-              src={account.avatarUrl}
-              alt=""
-              width={34}
-              height={34}
-            />
-          ) : (
-            <span className={ui.avatar}>{account.initials}</span>
-          )}
-        </Link>
+        {searching ? (
+          <button type="button" className={`${ui.iconBtn} md:hidden`} aria-label="Fermer la recherche" onClick={close}>
+            <Icon><path className="stroke-current" d="m5 5 10 10M15 5 5 15" /></Icon>
+          </button>
+        ) : (
+          <button type="button" className={`${ui.iconBtn} md:hidden`} aria-label="Rechercher" onClick={() => setSearching(true)}>
+            <Icon><path className="stroke-current" d="M8.8 3.2a5.6 5.6 0 1 0 0 11.2 5.6 5.6 0 0 0 0-11.2ZM13 13l4 4" /></Icon>
+          </button>
+        )}
+
+        <div className={searching ? "max-md:hidden" : undefined}>
+          <Compte account={account} />
+        </div>
       </header>
 
       <div className={ui.body}>
@@ -228,29 +271,27 @@ export function Shell({
               {item.label}
             </Link>
           ))}
-
-          <button
-            type="button"
-            className={`${ui.navLink} mt-1 w-full cursor-pointer border-0 bg-transparent text-left`}
-            style={{ "--tint": "#8a8f99" } as CSSProperties}
-            onClick={async () => {
-              await signOut();
-              // Rechargement complet : le cookie vient d’être effacé, la
-              // page suivante doit être servie sans session.
-              window.location.assign("/connexion");
-            }}
-          >
-            <span className={ui.navIcon}>
-              <Icon>
-                <path d="M9 4.5H6a1.5 1.5 0 0 0-1.5 1.5v12A1.5 1.5 0 0 0 6 19.5h3M15.5 15.5 19 12l-3.5-3.5M19 12H9" />
-              </Icon>
-            </span>
-            Se déconnecter
-          </button>
         </nav>
 
         <main className={ui.main}>{children}</main>
       </div>
+
+      <nav className={ui.tabs} aria-label="Sections du compte">
+        {nav.map((item) => (
+          <Link
+            key={item.to}
+            to={item.to}
+            activeOptions={{ exact: item.to === "/" }}
+            className={ui.tab}
+            activeProps={{ className: "is-active" }}
+          >
+            <span className={ui.tabIcon}>
+              <Icon>{item.icon}</Icon>
+            </span>
+            {item.to === "/" ? "Accueil" : item.to === "/abonnements" ? "Offres" : item.label}
+          </Link>
+        ))}
+      </nav>
     </div>
   );
 }

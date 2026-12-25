@@ -1,11 +1,17 @@
 import * as ui from "../ui";
 import { useRef, useState } from "react";
 import { createFileRoute, useRouter } from "@tanstack/react-router";
-import { requireAccount, saveAvatar, saveName } from "../server/account";
+import { useAction, Wrong } from "../components/action";
+import { Field, read } from "../components/form";
+import { changeEmail, getAccount, saveAvatar, saveName, verifyEmail, type Account } from "../server/account";
+import { getOptions } from "../server/auth";
 
 export const Route = createFileRoute("/_app/profil")({
   component: Profil,
-  loader: () => requireAccount(),
+  loader: async () => {
+    const [account, { mail }] = await Promise.all([getAccount(), getOptions()]);
+    return { account, mail };
+  },
 });
 
 /** Taille du carré enregistré. Un portrait plus grand n'apporte rien ici. */
@@ -59,18 +65,82 @@ function toSquareDataUrl(file: File): Promise<string> {
   });
 }
 
+/** L'adresse du compte : la vérifier, ou en changer. Les deux passent par un lien reçu par e-mail. */
+function Email({ account, mail }: { account: Account; mail: boolean }) {
+  const { busy, error, run } = useAction();
+  const [open, setOpen] = useState(false);
+  const [sentTo, setSentTo] = useState<string | null>(null);
+
+  async function verify() {
+    if (await run(async () => (await verifyEmail(), true))) setSentTo(account.email);
+  }
+  async function change(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const data = { email: read(event, "email"), password: read(event, "password") };
+    if (!(await run(async () => (await changeEmail({ data }), true)))) return;
+    setOpen(false);
+    setSentTo(data.email);
+  }
+
+  return (
+    <section className={ui.section} aria-labelledby="adresse">
+      <h2 className={ui.sectionTitle} id="adresse">Adresse e-mail</h2>
+      <div className={`${ui.card} gap-5`}>
+        <div className={ui.row}>
+          <span className={ui.listBody}>
+            <span className={`${ui.listTitle} [overflow-wrap:anywhere]`}>{account.email}</span>
+            <span className={ui.listText}>Votre identifiant sur tous les produits Zendaya</span>
+          </span>
+          {account.emailVerified ? <span className={`${ui.pillOk} ${ui.rowState}`}>Vérifiée</span>
+            : mail ? <span className={`${ui.pillWarn} ${ui.rowState}`}>Non vérifiée</span> : null}
+          {mail ? (
+            <button type="button" className={ui.btnGhost} aria-expanded={open} onClick={() => setOpen(!open)}>
+              {open ? "Annuler" : "Changer"}
+            </button>
+          ) : null}
+        </div>
+
+        {open ? (
+          <form className={ui.form} onSubmit={change}>
+            <Field label="Nouvelle adresse e-mail" name="email" type="email" autoComplete="email" />
+            <Field label="Votre mot de passe" name="password" type="password" autoComplete="current-password" />
+            <button className={`${ui.btn} sm:justify-self-start`} disabled={busy}>Recevoir le lien</button>
+          </form>
+        ) : null}
+
+        {sentTo ? (
+          <p className={ui.note} role="status">
+            Un lien est parti à {sentTo}. Ouvrez-le dans les 24 heures pour confirmer cette adresse.
+          </p>
+        ) : mail && !account.emailVerified && !open ? (
+          <button type="button" className={`${ui.btn} sm:justify-self-start`} disabled={busy} onClick={() => void verify()}>
+            Vérifier cette adresse
+          </button>
+        ) : null}
+        {mail ? null : (
+          <p className={ui.note}>
+            Pour changer d’adresse, écrivez à{" "}
+            <a className={ui.link} href="mailto:contact@zendaya.tech">contact@zendaya.tech</a>.
+          </p>
+        )}
+        <Wrong>{error}</Wrong>
+      </div>
+    </section>
+  );
+}
+
 function Profil() {
-  const account = Route.useLoaderData();
+  const { account, mail } = Route.useLoaderData();
   const router = useRouter();
   const fileInput = useRef<HTMLInputElement>(null);
 
   const [photo, setPhoto] = useState<string | null>(account.avatarUrl);
   const [nameState, setNameState] = useState<
-    { kind: "idle" } | { kind: "busy" } | { kind: "ok" } | { kind: "demo" } | { kind: "error"; message: string }
+    { kind: "idle" } | { kind: "busy" } | { kind: "ok" } | { kind: "error"; message: string }
   >({ kind: "idle" });
   const [busy, setBusy] = useState(false);
   const [state, setState] = useState<
-    { kind: "idle" } | { kind: "ok" } | { kind: "demo" } | { kind: "error"; message: string }
+    { kind: "idle" } | { kind: "ok" } | { kind: "error"; message: string }
   >({ kind: "idle" });
 
   async function envoyer(dataUrl: string | null) {
@@ -79,7 +149,7 @@ function Profil() {
     try {
       const result = await saveAvatar({ data: { dataUrl } });
       setPhoto(result.avatarUrl);
-      setState(result.saved ? { kind: "ok" } : { kind: "demo" });
+      setState({ kind: "ok" });
       router.invalidate();
     } catch (error) {
       setState({
@@ -116,7 +186,7 @@ function Profil() {
       <section className={ui.section}>
         <h2 className={ui.sectionTitle}>Photo de profil</h2>
 
-        <div className={`${ui.card} grid-flow-col items-center justify-start gap-6`}>
+        <div className={`${ui.card} grid-cols-[auto_minmax(0,1fr)] items-center gap-5 md:gap-6`}>
           {photo ? (
             <img className={ui.avatarBig} src={photo} alt="" width={84} height={84} />
           ) : (
@@ -158,11 +228,6 @@ function Profil() {
                 Photo enregistrée.
               </p>
             ) : null}
-            {state.kind === "demo" ? (
-              <p className="m-0 text-[13.5px] font-[600] text-z-warn">
-                Aperçu seulement : sans l’API, la photo n’est pas conservée.
-              </p>
-            ) : null}
             {state.kind === "error" ? (
               <p className="m-0 text-[13.5px] font-[600] text-z-danger">
                 {state.message}
@@ -187,14 +252,14 @@ function Profil() {
       <section className={ui.section}>
         <h2 className={ui.sectionTitle}>Identité</h2>
         <form
-          className={ui.form}
+          className={`${ui.card} gap-5`}
           onSubmit={async (event) => {
             event.preventDefault();
             const name = String(new FormData(event.currentTarget).get("name") ?? "");
             setNameState({ kind: "busy" });
             try {
-              const result = await saveName({ data: { name } });
-              setNameState(result.saved ? { kind: "ok" } : { kind: "demo" });
+              await saveName({ data: { name } });
+              setNameState({ kind: "ok" });
               router.invalidate();
             } catch (error) {
               setNameState({
@@ -209,31 +274,7 @@ function Profil() {
             <input className={ui.input} id="name" name="name" defaultValue={account.name} />
           </div>
 
-          <div className={ui.field}>
-            <label className={ui.fieldLabel} htmlFor="email">Adresse e-mail</label>
-            {/* L’API ne sait pas encore changer d’adresse : lecture seule,
-                plutôt qu’un champ qui n’enregistrerait rien. */}
-            <input
-              className={`${ui.input} text-z-soft`}
-              id="email"
-              name="email"
-              type="email"
-              defaultValue={account.email}
-              readOnly
-            />
-          </div>
-
-          <p className={ui.note}>
-            Cette adresse sert d’identifiant unique sur tous les produits
-            Zendaya. En changer n’est pas encore possible : écrivez-nous.
-          </p>
-
           {nameState.kind === "ok" && <p className={ui.note}>Nom enregistré.</p>}
-          {nameState.kind === "demo" && (
-            <p className="m-0 rounded-[14px] bg-z-warn-bg px-4 py-3 text-[13.5px] text-z-warn">
-              Aperçu seulement : sans l’API, ce nom n’est pas conservé.
-            </p>
-          )}
           {nameState.kind === "error" && (
             <p className="m-0 text-[13.5px] text-z-danger" role="alert">
               {nameState.message}
@@ -242,13 +283,15 @@ function Profil() {
 
           <button
             type="submit"
-            className={`${ui.btn} justify-self-start`}
+            className={`${ui.btn} sm:justify-self-start`}
             disabled={nameState.kind === "busy"}
           >
             {nameState.kind === "busy" ? "Un instant…" : "Enregistrer"}
           </button>
         </form>
       </section>
+
+      <Email account={account} mail={mail} />
     </>
   );
 }

@@ -2,12 +2,14 @@
   "name": "@zendaya/theme",
   "version": "1.0.0",
   "private": true,
-  "description": "Jetons Tailwind partagés entre le dashboard et l'admin.",
+  "description": "Jetons Tailwind et logo partagés entre le dashboard et l'admin.",
   "type": "module",
   "exports": {
-    "./theme.css": "./theme.css"
+    "./theme.css": "./theme.css",
+    "./logo.png": "./logo.png"
   },
   "files": [
-    "theme.css"
+    "theme.css",
+    "logo.png"
   ]
 }

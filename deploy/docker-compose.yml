@@ -52,9 +52,13 @@ services:
     container_name: zendaya-tech-admin
     restart: unless-stopped
     environment:
-      ZENDAYA_API_URL: ${ZENDAYA_ADMIN_API_URL:-}
+      ZENDAYA_API_URL: ${ZENDAYA_ADMIN_API_URL:-http://zendaya-tech-api:3000}
+    depends_on:
+      api:
+        condition: service_healthy
     networks:
       - traefik
+      - backend
     healthcheck:
       test: ["CMD", "wget", "--quiet", "--spider", "http://127.0.0.1:3000/healthz"]
       interval: 30s
@@ -70,17 +74,47 @@ services:
       - traefik.http.routers.zendaya-admin.tls.certresolver=${TRAEFIK_CERTRESOLVER:-le}
       - traefik.http.services.zendaya-admin.loadbalancer.server.port=3000
 
+  # Sur le réseau interne seulement : rien d'extérieur ne peut l'atteindre.
+  postgres:
+    image: postgres:18-alpine
+    container_name: zendaya-tech-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: zendaya
+      POSTGRES_DB: zendaya
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Configure the persistent PostgreSQL password}
+    volumes:
+      - zendaya-postgres:/var/lib/postgresql
+    networks:
+      backend:
+        aliases:
+          - zendaya-tech-postgres
+    healthcheck:
+      test: ["CMD", "pg_isready", "--host=127.0.0.1", "--username=zendaya", "--dbname=zendaya"]
+      interval: 10s
+      timeout: 5s
+      start_period: 60s
+      retries: 3
+
   api:
     image: ${API_IMAGE:-ghcr.io/zendaya-tech/zendaya-tech-api:latest}
     container_name: zendaya-tech-api
     restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
     environment:
+      DATABASE_URL: postgresql://zendaya:${POSTGRES_PASSWORD}@zendaya-tech-postgres:5432/zendaya
       ZENDAYA_DATA_KEY: ${ZENDAYA_DATA_KEY:?Configure the persistent API data key}
       PUBLIC_HOST: https://${API_HOST:-api.zendaya.tech}
+      DASHBOARD_URL: https://${DASHBOARD_HOST:-dashboard.zendaya.tech}
+      SMTP_URL: ${SMTP_URL:-}
+      MAIL_FROM: ${MAIL_FROM:-}
       CINETPAY_APIKEY: ${CINETPAY_APIKEY:-}
       CINETPAY_SITE_ID: ${CINETPAY_SITE_ID:-}
       ZENDAYA_ADMINS: ${ZENDAYA_ADMINS:-}
     volumes:
+      # L'ancienne base SQLite, reprise au premier démarrage puis gardée telle quelle.
       - zendaya-api:/donnees
     networks:
       traefik: {}
@@ -89,9 +123,9 @@ services:
           - zendaya-tech-api
     healthcheck:
       test: ["CMD", "wget", "--quiet", "--spider", "http://127.0.0.1:3000/healthz"]
-      interval: 30s
+      interval: 10s
       timeout: 5s
-      start_period: 10s
+      start_period: 120s
       retries: 3
     labels:
       - traefik.enable=true
@@ -117,6 +151,7 @@ services:
 
 volumes:
   zendaya-api:
+  zendaya-postgres:
 
 networks:
   backend:

@@ -1,0 +1,125 @@
+import { Body, Controller, Get, HttpCode, Post, Req, Res, UseFilters, UseGuards } from "@nestjs/common";
+import type { Request, Response } from "express";
+import { fieldsOf, readIp } from "../common/params.js";
+import { Refusal } from "../common/refusal.js";
+import { AppConfig } from "../config/config.js";
+import { deviceOf, EmailDto, LinkDto, RefreshDto, ResetDto, SignInDto, SignUpDto, TokenDto } from "./accounts.dto.js";
+import { AccountsService } from "./accounts.service.js";
+import { MailLinksService } from "./mail-links.service.js";
+import { type Ask, donePage, sendPage } from "./pages.js";
+import { Me, SessionGuard, type SignedIn } from "./session.guard.js";
+import { SessionsService } from "./sessions.service.js";
+import { PageFilter, readForm, SignInForm } from "./sign-in-form.js";
+
+/** Ce que Kora demande en ouvrant la page de connexion (PKCE). */
+function koraAsks(given: Record<string, string>): Ask & { fields: { challenge: string; state: string; device: string } } {
+  const { challenge = "", state = "" } = given;
+  if (!/^[\w-]{43}$/.test(challenge) || !/^[\w-]{20,100}$/.test(state))
+    throw new Refusal(400, "Cette adresse est incomplète. Recommence depuis Kora.");
+  const device = deviceOf(given.device, "un PC");
+  return { action: "/api/browser/auth/authorize", fields: { challenge, state, device }, about: `Pour Kora, sur ${device}.` };
+}
+
+@Controller("api/browser/auth")
+export class AuthController {
+  constructor(
+    private readonly accounts: AccountsService,
+    private readonly sessions: SessionsService,
+    private readonly form: SignInForm,
+    private readonly links: MailLinksService,
+    private readonly config: AppConfig,
+  ) {}
+
+  // --- Kora : une page, puis un code, puis des jetons ---
+
+  @Get("authorize")
+  @UseFilters(PageFilter)
+  show(@Req() request: Request, @Res() response: Response) {
+    const query = fieldsOf(request.query);
+    this.form.show(response, koraAsks(query), query.mode);
+  }
+
+  @Post("authorize")
+  @UseFilters(PageFilter)
+  async enter(@Req() request: Request, @Res() response: Response) {
+    const ask = koraAsks(readForm(request));
+    const { challenge, state, device } = ask.fields;
+    await this.form.enter(request, response, ask, async (userId) => {
+      const code = await this.sessions.code(userId, challenge, device);
+      return `/api/browser/auth/done?${new URLSearchParams({ code, state })}`;
+    });
+  }
+
+  @Get("done")
+  done(@Res() response: Response) {
+    sendPage(response, donePage());
+  }
+
+  @Post("token")
+  @HttpCode(200)
+  token(@Body() { code, verifier }: TokenDto) {
+    return this.sessions.exchange(code, verifier);
+  }
+
+  // --- Le tableau de bord est à nous : il ouvre une session directement ---
+
+  @Post("sign-in")
+  @HttpCode(200)
+  async signIn(@Req() request: Request, @Body() body: SignInDto) {
+    const userId = await this.accounts.signIn(readIp(request, this.config), body.email, body.password, body.otp);
+    return this.sessions.open(userId, body.device);
+  }
+
+  @Post("sign-up")
+  @HttpCode(200)
+  async signUp(@Req() request: Request, @Body() body: SignUpDto) {
+    const userId = await this.accounts.signUp(readIp(request, this.config), body.name, body.email, body.password);
+    this.links.welcome(userId);
+    return this.sessions.open(userId, body.device);
+  }
+
+  // --- Les liens reçus par e-mail ---
+
+  /** Ce qui est ouvert sur ce serveur : la page n'affiche pas un lien qui ne mènerait à rien. */
+  @Get("options")
+  options() {
+    return { mail: this.config.mail !== null };
+  }
+
+  /** Répond la même chose que l'adresse existe ou non. */
+  @Post("forgot")
+  @HttpCode(200)
+  forgot(@Req() request: Request, @Body() { email }: EmailDto) {
+    this.links.forgot(readIp(request, this.config), email);
+    return { ok: true };
+  }
+
+  @Post("reset")
+  @HttpCode(200)
+  async reset(@Req() request: Request, @Body() { token, password }: ResetDto) {
+    await this.links.reset(readIp(request, this.config), token, password);
+    return { ok: true };
+  }
+
+  @Post("confirm-email")
+  @HttpCode(200)
+  confirmEmail(@Req() request: Request, @Body() { token }: LinkDto) {
+    return this.links.confirm(readIp(request, this.config), token);
+  }
+
+  // --- Pour tous ---
+
+  @Post("refresh")
+  @HttpCode(200)
+  refresh(@Body() { refresh }: RefreshDto) {
+    return this.sessions.refresh(refresh);
+  }
+
+  @Post("logout")
+  @HttpCode(200)
+  @UseGuards(SessionGuard)
+  async logout(@Me() me: SignedIn) {
+    await this.sessions.leave(me.userId, me.id);
+    return { ok: true };
+  }
+}

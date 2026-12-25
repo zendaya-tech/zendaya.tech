@@ -1,0 +1,19 @@
+# PostgreSQL pour travailler sur sa machine : `npm run db -w @zendaya/api`.
+name: zendaya-dev
+services:
+  postgres:
+    image: postgres:18-alpine
+    environment:
+      POSTGRES_USER: zendaya
+      POSTGRES_PASSWORD: zendaya
+      POSTGRES_DB: zendaya
+    # Joignable de cette machine seulement.
+    ports: ["127.0.0.1:5440:5432"]
+    volumes: ["postgres:/var/lib/postgresql"]
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "zendaya", "-d", "zendaya"]
+      interval: 2s
+      timeout: 3s
+      retries: 20
+volumes:
+  postgres:

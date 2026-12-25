@@ -21,6 +21,19 @@ jobs:
   validate:
     name: Check and test the monorepo
     runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:18-alpine
+        env:
+          POSTGRES_USER: zendaya
+          POSTGRES_PASSWORD: zendaya
+          POSTGRES_DB: zendaya
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready --host=127.0.0.1 --username=zendaya"
+          --health-interval 5s --health-timeout 5s --health-retries 12
+    env:
+      DATABASE_URL: postgresql://zendaya:zendaya@127.0.0.1:5432/zendaya
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -83,14 +96,26 @@ jobs:
         env:
           SMOKE_IMAGE: ${{ env.IMAGE_NAME }}${{ matrix.suffix }}:${{ github.sha }}
           CONTAINER_PORT: ${{ matrix.port }}
+          SERVICE: ${{ matrix.service }}
         run: |
           set -eu
-          container=$(docker run -d -e ZENDAYA_DATA_KEY="$(openssl rand -hex 32)" \
+          container=
+          docker network create smoke >/dev/null
+          trap 'docker rm -f $container smoke-postgres >/dev/null 2>&1 || true; docker network rm smoke >/dev/null' EXIT
+          if [ "$SERVICE" = api ]; then
+            docker run -d --name smoke-postgres --network smoke \
+              -e POSTGRES_USER=zendaya -e POSTGRES_PASSWORD=zendaya postgres:18-alpine >/dev/null
+            for _ in $(seq 1 30); do
+              docker exec smoke-postgres pg_isready --host=127.0.0.1 --username=zendaya >/dev/null && break
+              sleep 1
+            done
+          fi
+          container=$(docker run -d --network smoke -e ZENDAYA_DATA_KEY="$(openssl rand -hex 32)" \
+            -e DATABASE_URL=postgresql://zendaya:zendaya@smoke-postgres:5432/zendaya \
             -p "127.0.0.1::${CONTAINER_PORT}" "$SMOKE_IMAGE")
-          trap 'docker rm -f "$container" >/dev/null' EXIT
           endpoint=$(docker port "$container" "${CONTAINER_PORT}/tcp")
           if ! curl --silent --show-error --fail --connect-timeout 2 --max-time 4 \
-            --retry 12 --retry-delay 1 --retry-all-errors "http://$endpoint/healthz" -o /dev/null; then
+            --retry 40 --retry-delay 1 --retry-all-errors "http://$endpoint/healthz" -o /dev/null; then
             docker logs "$container"
             exit 1
           fi
@@ -126,7 +151,7 @@ jobs:
           remote_host: ${{ vars.VPS_HOST || '72.60.92.195' }}
           remote_user: root
           remote_key: ${{ secrets.VPS_SSH }}
-      - name: Pull and start all four services
+      - name: Pull and start all services
         uses: appleboy/ssh-action@v1.2.5
         env:
           GHCR_USER: ${{ secrets.GHCR_USERNAME || github.actor }}
@@ -156,6 +181,15 @@ jobs:
               printf '\nZENDAYA_DATA_KEY=%s\n' "$DATA_KEY" >> "$config"
               unset DATA_KEY
             fi
+            if ! grep -Eq '^POSTGRES_PASSWORD=.+$' "$config"; then
+              if docker volume inspect zendaya_tech_zendaya-postgres >/dev/null 2>&1; then
+                echo 'Restore the existing PostgreSQL password before deploying.' >&2
+                exit 1
+              fi
+              DB_PASSWORD=$(openssl rand -hex 32)
+              printf '\nPOSTGRES_PASSWORD=%s\n' "$DB_PASSWORD" >> "$config"
+              unset DB_PASSWORD
+            fi
 
             DOCKER_CONFIG=$(mktemp -d)
             export DOCKER_CONFIG
@@ -170,8 +204,8 @@ jobs:
             compose() {
               docker compose -p zendaya_tech --env-file "$config" -f deploy/docker-compose.yml "$@"
             }
-            compose pull website api dashboard admin
-            if ! compose up -d --wait --wait-timeout 120 website api dashboard admin; then
+            compose pull postgres website api dashboard admin
+            if ! compose up -d --wait --wait-timeout 300 postgres website api dashboard admin; then
               compose ps -a
               exit 1
             fi

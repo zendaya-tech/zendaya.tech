@@ -1,0 +1,28 @@
+import type { NestExpressApplication } from "@nestjs/platform-express";
+import { json, type NextFunction, type Request, type Response, urlencoded } from "express";
+
+/** À passer à NestFactory : les corps sont lus ci-dessous, chacun avec sa limite. */
+export const OPTIONS = { bodyParser: false, forceCloseConnections: true } as const;
+
+/** Ce qui vaut pour toute l'API, en vrai comme dans les essais. */
+export function setup(app: NestExpressApplication) {
+  app.disable("x-powered-by");
+  app.set("etag", false);
+  app.use((_: Request, response: Response, next: NextFunction) => {
+    response.set({
+      "cache-control": "no-store",
+      "x-content-type-options": "nosniff",
+      "referrer-policy": "no-referrer",
+      "strict-transport-security": "max-age=31536000",
+    });
+    next();
+  });
+  // Le premier lecteur qui convient lit le corps ; les suivants le laissent.
+  app.use("/api/browser/account/avatar", json({ limit: 701_000 }));
+  app.use(["/api/browser/sync", "/api/browser/apps"], json({ limit: 5_000_000 }));
+  app.use("/api/browser/shop/mine", json({ limit: 7_500_000 }));
+  app.use(json({ limit: 20_000 }), urlencoded({ limit: 20_000, extended: false }));
+  app.getHttpServer().requestTimeout = 30_000;
+  app.enableShutdownHooks();
+  return app;
+}

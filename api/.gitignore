@@ -1,1 +1,4 @@
+dist/
+.test/
 donnees/
+src/generated/

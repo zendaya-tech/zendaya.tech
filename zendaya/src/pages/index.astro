@@ -180,7 +180,7 @@ const whooitemUrl = "https://zendaya.tech/projets/whooitem/play/";
 
         <div class="studio-plans__grid">
           {abonnements.map((offre) => (
-            <article class:list={["studio-plan", { "studio-plan--featured": offre.featured }]}>
+            <article data-plan={offre.slug} class:list={["studio-plan", { "studio-plan--featured": offre.featured }]}>
               {offre.featured && <p class="studio-plan__flag">{t("Notre conseil", "Our pick")}</p>}
               <h3>{offre.name}</h3>
               <p class="studio-plan__summary">{offre.summary}</p>
@@ -261,4 +261,5 @@ const whooitemUrl = "https://zendaya.tech/projets/whooitem/play/";
   <Footer />
   <script src="../scripts/globe.ts"></script>
   <script src="../scripts/services.ts"></script>
+  <script src="../scripts/plans.ts"></script>
 </BaseLayout>

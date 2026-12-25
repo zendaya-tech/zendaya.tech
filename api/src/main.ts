@@ -1,17 +1,18 @@
-import { fileURLToPath } from "node:url";
-import { tillFromEnv } from "./pay.ts";
-import { serve } from "./server.ts";
+import "reflect-metadata";
+import type { LogLevel } from "@nestjs/common";
+import { NestFactory } from "@nestjs/core";
+import type { NestExpressApplication } from "@nestjs/platform-express";
 
-const here = (path: string) => fileURLToPath(new URL(path, import.meta.url));
-const port = Number(process.env.PORT ?? 3003);
+try {
+  process.loadEnvFile();
+} catch {
+  // En production, les variables viennent du conteneur.
+}
 
-const server = serve({
-  data: process.env.DATA_DIR ?? here("../donnees"),
-  shop: process.env.SHOP_DIR ?? here("../boutique"),
-  proxied: process.env.TRUST_PROXY === "1",
-  host: process.env.PUBLIC_HOST,
-  till: tillFromEnv(),
-  admins: (process.env.ZENDAYA_ADMINS ?? "").split(",").filter(Boolean).map(Number),
-});
-server.listen(port, process.env.HOST ?? "127.0.0.1", () => console.log(`API Zendaya sur le port ${port}`));
-for (const signal of ["SIGINT", "SIGTERM"]) process.on(signal, () => server.close(() => process.exit(0)));
+const { AppModule } = await import("./app.module.js");
+const { OPTIONS, setup } = await import("./setup.js");
+
+// En production, les soixante routes ne sont pas relistées à chaque démarrage.
+const logger: LogLevel[] = process.env.NODE_ENV === "production" ? ["fatal", "error", "warn"] : ["fatal", "error", "warn", "log"];
+const app = setup(await NestFactory.create<NestExpressApplication>(AppModule, { ...OPTIONS, logger }));
+await app.listen(Number(process.env.PORT ?? 3003), process.env.HOST ?? "127.0.0.1");

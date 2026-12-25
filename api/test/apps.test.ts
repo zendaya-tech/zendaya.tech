@@ -1,12 +1,11 @@
 import assert from "node:assert/strict";
 import { mkdtempSync, readFileSync, rmSync } from "node:fs";
-import type { AddressInfo } from "node:net";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { createHash } from "node:crypto";
 import { after, before, test } from "node:test";
-import type { Bill, Paid, Till } from "../src/pay.ts";
-import { serve } from "../src/server.ts";
+import type { Bill, Paid, Till } from "../src/payments/till.js";
+import { start } from "./start.js";
 
 /** Une caisse qui répond ce qu'on lui dit. */
 class FakeTill implements Till {
@@ -17,15 +16,15 @@ class FakeTill implements Till {
 }
 const till = new FakeTill();
 const data = mkdtempSync(join(tmpdir(), "zendaya-apps-"));
-const server = serve({ data, shop: data, proxied: true, till, admins: [1], host: "https://api.test" });
+let server: Awaited<ReturnType<typeof start>>;
 let [root, judge] = ["", ""];
 before(async () => {
-  await new Promise<void>((done) => server.listen(0, "127.0.0.1", done));
-  root = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
+  server = await start({ shopDir: data, till, owners: [1] });
+  root = server.url;
   judge = await person("Juge");
 });
 after(async () => {
-  await new Promise((done) => { server.close(done); server.closeAllConnections(); });
+  await server.stop();
   rmSync(data, { recursive: true, force: true });
 });
 
@@ -153,6 +152,6 @@ test("la page du téléphone sert tous ses fichiers, avec le même kora.js que K
     assert.equal(response.status, 200, name);
     assert.match(response.headers.get("content-security-policy")!, /connect-src 'self'(;|$)/);
   }
-  assert.equal((await fetch(`${root}/telephone/..%2fsrc%2fpay.ts`)).status, 404);
-  assert.match(readFileSync(new URL("../telephone/kora.js", import.meta.url), "utf8"), /subscribe/);
+  assert.equal((await fetch(`${root}/telephone/..%2fpackage.json`)).status, 404);
+  assert.match(readFileSync("telephone/kora.js", "utf8"), /subscribe/);
 });

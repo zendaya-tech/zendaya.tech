@@ -1,0 +1,409 @@
+// La base de Zendaya. Après un changement : npm run migrate -w @zendaya/api
+
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+// --- Comptes ---
+
+enum Role {
+  member
+  admin
+
+  @@map("role")
+}
+
+model User {
+  id          Int       @id @default(autoincrement())
+  email       String    @unique
+  name        String
+  /// La personne a ouvert un lien reçu à cette adresse.
+  emailVerifiedAt DateTime? @map("email_verified_at") @db.Timestamptz(3)
+  /// « sel:empreinte », scrypt.
+  password    String
+  passwordAt  DateTime? @map("password_at") @db.Timestamptz(3)
+  /// Une image en data:, déjà réduite.
+  avatar      String?
+  role        Role      @default(member)
+  createdAt   DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  suspendedAt DateTime? @map("suspended_at") @db.Timestamptz(3)
+
+  /// La clé de double authentification, chiffrée ; `totpNext` attend sa confirmation.
+  totp     Bytes?
+  totpNext Bytes? @map("totp_next")
+  /// Le dernier pas utilisé : un code ne ressert pas.
+  totpStep Int    @default(0) @map("totp_step")
+
+  recoveryCodes RecoveryCode[]
+  loginCodes    LoginCode[]
+  sessions      Session[]
+  devices       Device[]
+  backups       Backup[]
+  teams         Team[]
+  memberships   Member[]
+  spaces        Space[]
+  rows          AppRow[]
+  packages      Package[]
+  listings      Listing[]
+  reviews       Review[]
+  orders        Order[]
+  grants        Grant[]
+  subscription  Subscription?
+  audit         AuditEntry[]
+  mailTokens    MailToken[]
+  payments      Payment[]
+
+  @@map("users")
+}
+
+/// Un code de secours, en empreinte. Effacé dès qu'il a servi.
+model RecoveryCode {
+  userId Int    @map("user_id")
+  code   String
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([userId, code])
+  @@map("recovery_codes")
+}
+
+/// Le code d'autorisation, valable deux minutes et une seule fois.
+model LoginCode {
+  /// En empreinte, comme tous les jetons.
+  code      String   @id
+  userId    Int      @map("user_id")
+  challenge String
+  device    String
+  until     DateTime @db.Timestamptz(3)
+  /// Vide pour Kora ; sinon l'application externe, et l'adresse où elle attend le code.
+  clientId  String?  @map("client_id")
+  redirect  String?
+  scopes    String[]
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  client    Client?  @relation(fields: [clientId], references: [id], onDelete: Cascade)
+
+  @@map("login_codes")
+}
+
+enum MailKind {
+  adresse
+  motdepasse
+
+  @@map("mail_kind")
+}
+
+/// Le lien d'un e-mail, valable une seule fois : en empreinte, comme tous les jetons.
+model MailToken {
+  token  String   @id
+  userId Int      @map("user_id")
+  kind   MailKind
+  /// L'adresse à confirmer, qui peut être une nouvelle ; ou celle du compte.
+  email  String
+  until  DateTime @db.Timestamptz(3)
+  user   User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, kind])
+  @@map("mail_tokens")
+}
+
+model Session {
+  id           Int      @id @default(autoincrement())
+  userId       Int      @map("user_id")
+  device       String
+  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  seenAt       DateTime @default(now()) @map("seen_at") @db.Timestamptz(3)
+  access       String   @unique
+  accessUntil  DateTime @map("access_until") @db.Timestamptz(3)
+  refresh      String   @unique
+  refreshUntil DateTime @map("refresh_until") @db.Timestamptz(3)
+  oldRefresh   String?  @map("old_refresh")
+  /// Le dernier jeton a servi : l'ancien ne vaut plus rien.
+  confirmed    Boolean  @default(false)
+  /// Vide pour Kora et le tableau de bord, qui ont la main sur le compte.
+  clientId     String?  @map("client_id")
+  scopes       String[]
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  client       Client?  @relation(fields: [clientId], references: [id], onDelete: Cascade)
+
+  @@index([oldRefresh])
+  @@index([userId])
+  @@index([clientId])
+  @@map("sessions")
+}
+
+// --- Synchronisation de Kora : tout est chiffré ---
+
+model Device {
+  userId  Int      @map("user_id")
+  device  String
+  name    String
+  at      DateTime @db.Timestamptz(3)
+  content Bytes
+  user    User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([userId, device])
+  @@map("devices")
+}
+
+model Backup {
+  id      Int      @id @default(autoincrement())
+  userId  Int      @map("user_id")
+  device  String
+  name    String
+  at      DateTime @db.Timestamptz(3)
+  size    Int
+  content Bytes
+  user    User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, device, at])
+  @@map("backups")
+}
+
+// --- Équipes et données des applications ---
+
+model Team {
+  id        Int      @id @default(autoincrement())
+  ownerId   Int      @map("owner_id")
+  app       String
+  name      String
+  /// { "vendeur": ["lire", "ajouter"] }
+  roles     Json
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  owner     User     @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  members   Member[]
+  invites   Invite[]
+  space     Space?
+
+  @@unique([ownerId, app])
+  @@map("teams")
+}
+
+model Member {
+  teamId Int    @map("team_id")
+  userId Int    @map("user_id")
+  role   String
+  team   Team   @relation(fields: [teamId], references: [id], onDelete: Cascade)
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([teamId, userId])
+  @@index([userId])
+  @@map("members")
+}
+
+model Invite {
+  code   String   @id
+  teamId Int      @map("team_id")
+  role   String
+  until  DateTime @db.Timestamptz(3)
+  team   Team     @relation(fields: [teamId], references: [id], onDelete: Cascade)
+
+  @@index([teamId])
+  @@map("invites")
+}
+
+/// Où vivent les lignes d'une application : chez une personne, ou dans une équipe.
+model Space {
+  id     Int      @id @default(autoincrement())
+  userId Int?     @map("user_id")
+  app    String?
+  teamId Int?     @unique @map("team_id")
+  /// Le numéro de la dernière ligne écrite.
+  seq    Int      @default(0)
+  user   User?    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  team   Team?    @relation(fields: [teamId], references: [id], onDelete: Cascade)
+  rows   AppRow[]
+
+  @@unique([userId, app])
+  @@map("spaces")
+}
+
+model AppRow {
+  spaceId  Int      @map("space_id")
+  kind     String
+  id       String
+  seq      Int
+  made     DateTime @db.Timestamptz(3)
+  changed  DateTime @db.Timestamptz(3)
+  authorId Int?     @map("author_id")
+  size     Int
+  /// Vide : la ligne a été supprimée, et les autres appareils doivent le savoir.
+  content  Bytes?
+  space    Space    @relation(fields: [spaceId], references: [id], onDelete: Cascade)
+  author   User?    @relation(fields: [authorId], references: [id], onDelete: SetNull)
+
+  @@id([spaceId, kind, id])
+  @@unique([spaceId, seq])
+  @@index([authorId])
+  @@map("app_rows")
+}
+
+/// L'application elle-même, pour l'ouvrir sur le téléphone.
+model Package {
+  userId  Int      @map("user_id")
+  app     String
+  name    String
+  at      DateTime @db.Timestamptz(3)
+  content Bytes
+  user    User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([userId, app])
+  @@map("packages")
+}
+
+// --- Boutique ---
+
+model Listing {
+  id         String   @id
+  sellerId   Int      @map("seller_id")
+  name       String
+  about      String
+  price      Int
+  version    String
+  sha256     String?
+  /// Ce que la boutique donne ; vide tant que rien n'a été accepté.
+  zip        Bytes?
+  /// Ce qui attend la vérification : la fiche, le fichier et son empreinte.
+  next       Json?
+  nextZip    Bytes?   @map("next_zip")
+  nextSha256 String?  @map("next_sha256")
+  note       String?
+  at         DateTime @default(now()) @db.Timestamptz(3)
+  seller     User     @relation(fields: [sellerId], references: [id], onDelete: Cascade)
+
+  @@index([sellerId])
+  @@map("listings")
+}
+
+/// `app` : une application proposée, ou un addon du dossier `boutique/`.
+model Review {
+  app    String
+  userId Int      @map("user_id")
+  stars  Int
+  text   String
+  at     DateTime @db.Timestamptz(3)
+  user   User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([app, userId])
+  @@map("reviews")
+}
+
+enum OrderStatus {
+  attente
+  payee
+  refusee
+
+  @@map("order_status")
+}
+
+model Order {
+  id     String      @id
+  app    String
+  userId Int         @map("user_id")
+  amount Int
+  status OrderStatus @default(attente)
+  at     DateTime    @default(now()) @db.Timestamptz(3)
+  user   User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([app, userId])
+  @@map("orders")
+}
+
+// --- Applications externes ---
+
+/// Elles seules peuvent demander une connexion, et seulement vers leurs adresses de retour.
+model Client {
+  id         String      @id
+  name       String
+  about      String
+  redirects  String[]
+  scopes     String[]
+  createdAt  DateTime    @default(now()) @map("created_at") @db.Timestamptz(3)
+  disabledAt DateTime?   @map("disabled_at") @db.Timestamptz(3)
+  grants     Grant[]
+  sessions   Session[]
+  loginCodes LoginCode[]
+
+  @@map("clients")
+}
+
+model Grant {
+  userId    Int      @map("user_id")
+  clientId  String   @map("client_id")
+  scopes    String[]
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  client    Client   @relation(fields: [clientId], references: [id], onDelete: Cascade)
+
+  @@id([userId, clientId])
+  @@index([clientId])
+  @@map("grants")
+}
+
+// --- Offres ---
+
+model Plan {
+  slug          String         @id
+  code          String
+  name          String
+  summary       String
+  benefits      String[]
+  /// Des francs CFA entiers, par mois.
+  price         Int
+  rank          Int
+  retiredAt     DateTime?      @map("retired_at") @db.Timestamptz(3)
+  subscriptions Subscription[]
+  payments      Payment[]
+
+  @@map("plans")
+}
+
+/// Un abonnement par compte : chaque offre contient la précédente.
+model Subscription {
+  userId    Int       @id @map("user_id")
+  planSlug  String    @map("plan")
+  startedAt DateTime  @map("started_at") @db.Timestamptz(3)
+  renewsAt  DateTime? @map("renews_at") @db.Timestamptz(3)
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  plan      Plan      @relation(fields: [planSlug], references: [slug], onDelete: Restrict)
+
+  @@index([planSlug])
+  @@map("subscriptions")
+}
+
+/// Un paiement d'abonnement. Il reste dans les comptes de Zendaya même si la personne supprime le sien.
+model Payment {
+  id       String      @id
+  userId   Int?        @map("user_id")
+  planSlug String      @map("plan")
+  months   Int
+  amount   Int
+  status   OrderStatus @default(attente)
+  at       DateTime    @default(now()) @db.Timestamptz(3)
+  paidAt   DateTime?   @map("paid_at") @db.Timestamptz(3)
+  user     User?       @relation(fields: [userId], references: [id], onDelete: SetNull)
+  plan     Plan        @relation(fields: [planSlug], references: [slug], onDelete: Restrict)
+
+  @@index([userId, at])
+  @@index([planSlug])
+  @@index([at])
+  @@map("payments")
+}
+
+// --- Journal de la console : aucune route ne l'efface ---
+
+model AuditEntry {
+  id         Int      @id @default(autoincrement())
+  at         DateTime @default(now()) @db.Timestamptz(3)
+  actorId    Int?     @map("actor_id")
+  actorEmail String   @map("actor_email")
+  action     String
+  target     String
+  detail     String
+  actor      User?    @relation(fields: [actorId], references: [id], onDelete: SetNull)
+
+  @@map("audit")
+}

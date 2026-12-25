@@ -1,0 +1,144 @@
+import { redirect } from "@tanstack/react-router";
+import { deleteCookie, getCookie, getRequestHeader, setCookie } from "@tanstack/react-start/server";
+
+/**
+ * La session, et les appels à l'API.
+ *
+ * Les jetons vivent dans un cookie httpOnly : le JavaScript de la page ne les
+ * voit jamais, seul ce serveur les lit. Le même fichier existe dans dashboard/
+ * et admin/, au nom du cookie près : corriger les deux.
+ */
+
+const ORIGIN = process.env.ZENDAYA_API_URL || "http://127.0.0.1:3003";
+const NAME = "zendaya_console";
+/** Le rafraîchissement dure 60 jours côté API : le cookie suit. */
+const MAX_AGE = 60 * 24 * 3600;
+
+type Tokens = { access: string; refresh: string };
+
+const apiUrl = (path: string) => `${ORIGIN}/api${path}`;
+
+function readSession(): Tokens | null {
+  try {
+    const { access, refresh } = JSON.parse(getCookie(NAME) ?? "") as Partial<Tokens>;
+    return typeof access === "string" && typeof refresh === "string" ? { access, refresh } : null;
+  } catch {
+    return null;
+  }
+}
+
+function writeSession({ access, refresh }: Tokens) {
+  setCookie(NAME, JSON.stringify({ access, refresh }), {
+    httpOnly: true,
+    sameSite: "lax",
+    // En développement on est en http : un cookie secure ne reviendrait jamais.
+    secure: process.env.NODE_ENV === "production",
+    path: "/",
+    maxAge: MAX_AGE,
+  });
+}
+
+export const clearSession = () => deleteCookie(NAME, { path: "/" });
+
+/**
+ * Un jeton de rafraîchissement ne sert qu'une fois : le renvoyer après coup
+ * ressemble à un vol, et l'API ferme la session. Or une page charge plusieurs
+ * choses à la fois. Tous ceux qui arrivent avec le même jeton partagent donc
+ * la même réponse, gardée une minute.
+ */
+const renewing = new Map<string, Promise<Tokens | null>>();
+
+function renew(refresh: string): Promise<Tokens | null> {
+  const known = renewing.get(refresh);
+  if (known) return known;
+  const asked = fetch(apiUrl("/browser/auth/refresh"), {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ refresh }),
+  }).then(async (response) => {
+    if (response.ok) return (await response.json()) as Tokens;
+    if (response.status === 401) return null;
+    // Une panne n'est pas une session finie : on ne déconnecte personne.
+    throw new Error("Le service des comptes ne répond pas. Réessayez.");
+  });
+  renewing.set(refresh, asked);
+  asked.catch(() => renewing.delete(refresh));
+  setTimeout(() => renewing.delete(refresh), 60_000).unref();
+  return asked;
+}
+
+async function explain(response: Response): Promise<Error> {
+  const body = (await response.json().catch(() => null)) as { message?: string } | null;
+  return new Error(body?.message ?? "Le service des comptes ne répond pas. Réessayez.");
+}
+
+/** Appelle l'API au nom de la personne connectée ; sans session, renvoie à la connexion. */
+export async function api<T>(path: string, method = "GET", body?: unknown): Promise<T> {
+  const session = readSession();
+  if (!session) throw redirect({ to: "/connexion" });
+  const send = (access: string) =>
+    fetch(apiUrl(path), {
+      method,
+      headers: {
+        authorization: `Bearer ${access}`,
+        ...(body === undefined ? {} : { "content-type": "application/json" }),
+      },
+      body: body === undefined ? undefined : JSON.stringify(body),
+    });
+
+  let response = await send(session.access);
+  if (response.status === 401) {
+    const tokens = await renew(session.refresh);
+    if (!tokens) {
+      clearSession();
+      throw redirect({ to: "/connexion" });
+    }
+    writeSession(tokens);
+    response = await send(tokens.access);
+  }
+  if (!response.ok) throw await explain(response);
+  return (await response.json()) as T;
+}
+
+export type AuthResult = { ok: true } | { ok: false; otp: boolean; message: string };
+
+/** Sans session : une connexion, un lien reçu par e-mail. */
+function knock(path: string, body: Record<string, string>): Promise<Response> {
+  // Sans l'adresse du visiteur, l'API compterait les essais de tout le monde ensemble.
+  const ip = getRequestHeader("x-real-ip");
+  return fetch(apiUrl(path), {
+    method: "POST",
+    headers: { "content-type": "application/json", ...(ip ? { "x-real-ip": ip } : {}) },
+    body: JSON.stringify(body),
+  });
+}
+
+/** Ouvre une session. Le mot de passe ne fait que passer : ni gardé, ni journalisé. */
+export async function enter(path: string, body: Record<string, string>): Promise<AuthResult> {
+  const response = await knock(path, body);
+  if (!response.ok) {
+    const { code, message } = (await response.json().catch(() => ({}))) as { code?: string; message?: string };
+    return { ok: false, otp: code === "otp", message: message ?? "Le service des comptes ne répond pas. Réessayez." };
+  }
+  writeSession((await response.json()) as Tokens);
+  return { ok: true };
+}
+
+/** Un appel ouvert à tous, au nom du visiteur. */
+export async function ask<T>(path: string, body: Record<string, string>): Promise<T> {
+  const response = await knock(path, body);
+  if (!response.ok) throw await explain(response);
+  return (await response.json()) as T;
+}
+
+/** Ce que l'API sait faire ici. Une panne ne doit pas cacher la page de connexion. */
+export async function readOptions(): Promise<{ mail: boolean }> {
+  const response = await fetch(apiUrl("/browser/auth/options")).catch(() => null);
+  return response?.ok ? ((await response.json()) as { mail: boolean }) : { mail: false };
+}
+
+const TIME_ZONE = "Africa/Douala";
+/** Écrites ici, pas dans la page : serveur et navigateur donneraient deux textes différents. */
+export const day = (at: number) => new Intl.DateTimeFormat("fr-FR", { dateStyle: "long", timeZone: TIME_ZONE }).format(at);
+export const moment = (at: number) =>
+  new Intl.DateTimeFormat("fr-FR", { dateStyle: "medium", timeStyle: "short", timeZone: TIME_ZONE }).format(at);

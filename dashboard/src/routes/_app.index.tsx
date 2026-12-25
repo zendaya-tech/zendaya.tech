@@ -1,24 +1,19 @@
 import * as ui from "../ui";
 import { useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import {
-  requireAccount,
-  getConnectedApps,
-  getProducts,
-  isDemo,
-} from "../server/account";
+import { Apps } from "../components/Apps";
+import { products } from "../products";
+import { getAccount, getConnectedApps, getDevices } from "../server/account";
 
 export const Route = createFileRoute("/_app/")({
   component: Overview,
-  loader: async () => ({
-    account: await requireAccount(),
-    products: await getProducts(),
-    apps: await getConnectedApps(),
-    demo: await isDemo(),
-  }),
+  loader: async () => {
+    const [account, apps, devices] = await Promise.all([getAccount(), getConnectedApps(), getDevices()]);
+    return { account, apps, devices: devices.length };
+  },
 });
 
-/** Raccourcis sous l'identité, comme sur un écran de compte. */
+/** Raccourcis sous l'identité. Sur téléphone, les onglets du bas suffisent. */
 const raccourcis = [
   { to: "/securite", label: "Mot de passe" },
   { to: "/securite", label: "Appareils" },
@@ -28,17 +23,17 @@ const raccourcis = [
 ] as const;
 
 function Overview() {
-  const { account, products, apps, demo } = Route.useLoaderData();
+  const { account, apps, devices } = Route.useLoaderData();
   const firstName = account.name.split(" ")[0];
 
-  // Masqué pour la visite en cours seulement : sans API, il n'y a nulle
-  // part où retenir que l'avertissement a été écarté.
+  // Masqué pour la visite en cours seulement : l'avertissement compte trop
+  // pour disparaître d'un clic.
   const [alerteMasquee, setAlerteMasquee] = useState(false);
   const alerte = !account.twoFactor && !alerteMasquee;
 
   return (
     <>
-      <section className="grid justify-items-center gap-1 pt-8 pb-2 text-center">
+      <section className="grid justify-items-center gap-1 pb-1 text-center md:pt-8">
         <Link
           to="/profil"
           className="relative mb-4 inline-grid no-underline"
@@ -54,7 +49,7 @@ function Overview() {
             />
           ) : (
             <span
-              className={`${ui.avatarHero} bg-z-surface-2 text-[34px] font-[640] text-z-violet`}
+              className={`${ui.avatarHero} bg-z-surface-2 text-[30px] md:text-[34px] font-[640] text-z-violet`}
             >
               {account.initials}
             </span>
@@ -82,7 +77,7 @@ function Overview() {
         <p className="m-0 text-[15px] text-z-muted">{account.email}</p>
 
         <nav
-          className="mt-6 flex flex-wrap justify-center gap-2.5"
+          className="mt-6 flex flex-wrap justify-center gap-2.5 max-md:hidden"
           aria-label="Raccourcis"
         >
           {raccourcis.map((item) => (
@@ -92,15 +87,6 @@ function Overview() {
           ))}
         </nav>
       </section>
-
-      {demo ? (
-        <p className={ui.notice}>
-          <span aria-hidden="true">●</span>
-          Votre compte et vos appareils sont réels. Les produits et les
-          applications autorisées ci-dessous sont encore des données
-          d’exemple : l’API ne les sert pas.
-        </p>
-      ) : null}
 
       {alerte ? (
         <div className={`${ui.cardWarn} gap-3`}>
@@ -148,9 +134,10 @@ function Overview() {
                 {account.email} · identifiant de connexion unique
               </span>
             </span>
-            <span className={account.emailVerified ? ui.pillOk : ui.pillWarn}>
-              {account.emailVerified ? "Vérifiée" : "À vérifier"}
-            </span>
+            {account.emailVerified ? <span className={`${ui.pillOk} ${ui.rowState}`}>Vérifiée</span> : null}
+            <Link className={ui.btnGhost} to="/profil">
+              Gérer
+            </Link>
           </li>
 
           <li className={ui.listItem}>
@@ -162,7 +149,7 @@ function Overview() {
                   : "Fortement recommandée"}
               </span>
             </span>
-            <span className={account.twoFactor ? ui.pillOk : ui.pillWarn}>
+            <span className={`${account.twoFactor ? ui.pillOk : ui.pillWarn} ${ui.rowState}`}>
               {account.twoFactor ? "Activée" : "Non activée"}
             </span>
             <Link className={ui.btnGhost} to="/securite">
@@ -172,10 +159,9 @@ function Overview() {
 
           <li className={ui.listItem}>
             <span className={ui.listBody}>
-              <span className={ui.listTitle}>Sessions ouvertes</span>
+              <span className={ui.listTitle}>Appareils</span>
               <span className={ui.listText}>
-                {account.sessions} appareil{account.sessions > 1 ? "s" : ""}{" "}
-                connecté{account.sessions > 1 ? "s" : ""}
+                {devices} appareil{devices > 1 ? "s" : ""} connecté{devices > 1 ? "s" : ""}
               </span>
             </span>
             <Link className={ui.btnGhost} to="/securite">
@@ -195,8 +181,10 @@ function Overview() {
               <span className={ui.productMark} style={product.mark}>
                 {product.name.charAt(0)}
               </span>
-              <h3 className={ui.productName}>{product.name}</h3>
-              <p className={ui.productText}>{product.tagline}</p>
+              <div className="grid min-w-0 gap-1">
+                <h3 className={ui.productName}>{product.name}</h3>
+                <p className={ui.productText}>{product.tagline}</p>
+              </div>
               <a
                 className={`${ui.btnGhost} justify-self-start`}
                 href={product.url}
@@ -219,24 +207,7 @@ function Overview() {
             Tout gérer
           </Link>
         </div>
-        <ul className={ui.list}>
-          {apps.map((app) => (
-            <li className={ui.listItem} key={app.id}>
-              <span className={ui.tile} style={app.mark}>
-                {app.name.charAt(0)}
-              </span>
-              <span className={ui.listBody}>
-                <span className={ui.listTitle}>{app.name}</span>
-                <span className={ui.listText}>
-                  {app.scopes.join(", ")} · connectée le {app.connectedAt}
-                </span>
-              </span>
-              <button type="button" className={ui.btnGhost}>
-                Révoquer
-              </button>
-            </li>
-          ))}
-        </ul>
+        <Apps apps={apps} />
       </section>
     </>
   );
