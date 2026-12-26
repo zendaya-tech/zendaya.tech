@@ -8,7 +8,8 @@ import KoraIcon from "../components/kora/KoraIcon.astro";
 import KoraMotion from "../components/kora/KoraMotion.astro";
 import KoraPage from "../components/kora/KoraPage.astro";
 import KoraShop from "../components/kora/KoraShop.astro";
-import KoraTabs, { type TabList } from "../components/kora/KoraTabs.astro";
+import KoraShot from "../components/kora/KoraShot.astro";
+import KoraTabs from "../components/kora/KoraTabs.astro";
 import KoraWindow from "../components/kora/KoraWindow.astro";
 import { koraContent } from "../data/kora";
 import { language, translate } from "../i18n";
@@ -20,62 +21,12 @@ const copy = koraContent(t);
 // Teintes des Espaces : ni violet ni orange, réservés aux deux IA.
 const spaceHues = [222, 338, 130, 190];
 
-// Les onglets de chaque Espace, dans l'ordre de copy.spaces.names.
-const lists: TabList[] = [
-  {
-    group: t("Boutique", "Shop"), hue: 222,
-    grouped: [
-      { title: t("Tableau de suivi", "Project board"), letter: "T", hue: 210, active: true },
-      { title: t("Devis enseigne", "Sign quote"), letter: "D", hue: 28 },
-      { title: t("Plan du local", "Floor plan"), letter: "L", hue: 165 },
-    ],
-    tabs: [{ title: t("Messagerie", "Email"), letter: "M", hue: 355, asleep: true }],
-  },
-  {
-    group: t("Repas de dimanche", "Sunday lunch"), hue: 338,
-    grouped: [
-      { title: "Poulet DG", letter: "P", hue: 20, active: true },
-      { title: t("Marché de Mokolo", "Mokolo market"), letter: "M", hue: 130 },
-    ],
-    tabs: [
-      { title: t("Facture d’eau", "Water bill"), letter: "E", hue: 205 },
-      { title: t("Rideaux du salon", "Living room curtains"), letter: "R", hue: 280, asleep: true },
-    ],
-  },
-  {
-    group: t("Physique", "Physics"), hue: 130,
-    grouped: [
-      { title: t("Les marées", "Tides"), letter: "C", hue: 170, active: true },
-      { title: t("Exercices corrigés", "Worked exercises"), letter: "X", hue: 250 },
-    ],
-    tabs: [
-      { title: t("Dictionnaire", "Dictionary"), letter: "D", hue: 95 },
-      { title: t("Emploi du temps", "Timetable"), letter: "H", hue: 12, asleep: true },
-    ],
-  },
-  {
-    group: t("Week-end à Kribi", "Kribi weekend"), hue: 190,
-    grouped: [
-      { title: t("Kribi en trois jours", "Three days in Kribi"), letter: "K", hue: 28, active: true, id: "trip" },
-      { title: t("Horaires des bus", "Bus times"), letter: "B", hue: 205 },
-      { title: t("Hôtels en bord de mer", "Seaside hotels"), letter: "H", hue: 170 },
-    ],
-    tabs: [
-      { title: t("Météo de la côte", "Coast weather"), letter: "C", hue: 195, asleep: true },
-    ],
-  },
-];
-const spacePages = ["travail", "maison", "etudes", "voyage"] as const;
-const spaceAddresses = ["suivi.example/boutique", t("cuisine-du-pays.example/poulet-dg", "home-cooking.example/poulet-dg"), t("cours-ouverts.example/marees", "open-lessons.example/tides"), t("carnets-de-cote.example/kribi", "coast-notes.example/kribi")];
+// Les captures, dans public/assets/images/kora : une claire et une sombre chacune.
+const heroShots = ["voyage", "partage", "depenses"];
+const spaceShots = ["travail", "maison", "etudes", "voyage"];
+const commandShots = ["commande-cap", "commande-resu", "commande-kribi"];
+const addonShots = ["etudes", "addon-barre", "addon-cadre", "depenses"];
 
-// La barre de commande : ce qu'on tape, puis ce que Kora propose.
-const searches = [
-  { typed: "cap", rows: [[t("Capturer toute la page", "Capture the whole page"), "Kora"], [t("Capturer la partie visible", "Capture the visible part"), "Kora"], [t("Capitales d’Afrique", "Capitals of Africa"), t("Recherche", "Search")]] },
-  { typed: t("résu", "summ"), rows: [[t("Résumer la page avec l’IA", "Summarise the page with AI"), t("Assistant", "Assistant")], [t("Résumer mes onglets avec l’IA", "Summarise my tabs with AI"), t("Assistant", "Assistant")], [t("Résultats du championnat", "Championship results"), t("Historique", "History")]] },
-  { typed: "kribi", rows: [[t("Kribi en trois jours", "Three days in Kribi"), t("Onglet ouvert", "Open tab")], [t("Hôtels à Kribi", "Hotels in Kribi"), t("Recherche", "Search")], [t("Demander à l’IA : kribi", "Ask the AI: kribi"), t("Assistant", "Assistant")]] },
-];
-
-const trains = [["07:15", "10:40", "4 100 F"], ["11:30", "14:55", "3 600 F"], ["16:05", "19:20", "4 100 F"]];
 const usage = [
   { name: t("Vidéos", "Video"), amount: t("1,4 Go", "1.4 GB"), part: 1 },
   { name: t("Réseau social", "Social network"), amount: t("620 Mo", "620 MB"), part: .44 },
@@ -84,10 +35,9 @@ const usage = [
 ];
 const code = [
   'kora.background("sidebar", "#0f5c4d");',
-  'kora.frame({ radius: 26, border: "#ff8a3d" });',
+  'kora.frame({ radius: 26, border: "#ff8a3d", borderWidth: 4 });',
   'kora.app("depenses", { view, actions });',
 ];
-const spending = [[t("Repas", "Meals"), 1], [t("Transport", "Transport"), .62], [t("Maison", "Home"), .8], [t("Téléphone", "Phone"), .34], [t("Loisirs", "Leisure"), .48]] as const;
 ---
 
 <BaseLayout title={copy.meta.title} description={copy.meta.description} image="/assets/images/kora-partage.jpg">
@@ -112,17 +62,8 @@ const spending = [[t("Repas", "Meals"), 1], [t("Transport", "Transport"), .62], 
 
         <div class="k-shell k-hero__stage">
           <div class="k-hero__tilt" data-hero-tilt role="img" aria-label={copy.hero.scene}>
-            <div class="k-rise" aria-hidden="true" data-scene="hero">
-              <KoraWindow hues={[190, 222]} addresses={[spaceAddresses[3]!, spaceAddresses[0]!, t("Nouvel onglet", "New tab")]}>
-                <Fragment slot="tabs">
-                  <div class="is-on"><KoraTabs list={lists[3]!} /></div>
-                  <div><KoraTabs list={lists[0]!} /></div>
-                </Fragment>
-                <KoraPage kind="voyage" on />
-                <KoraPage kind="travail" />
-                <KoraPage kind="newtab" />
-                <KoraCursor slot="over" hand="you" id="you" />
-              </KoraWindow>
+            <div class="k-rise k-shots" aria-hidden="true" data-scene="hero" data-stack="shot">
+              {heroShots.map((name, index) => <KoraShot name={name} eager={index === 0} class={index === 0 ? "is-on" : undefined} />)}
             </div>
           </div>
           <KoraMotion />
@@ -144,7 +85,7 @@ const spending = [[t("Repas", "Meals"), 1], [t("Transport", "Transport"), .62], 
               <div aria-hidden="true" data-scene="assistant">
                 <KoraWindow class="kw-wrap--panel" addresses={[t("atelier-lumiere.example/samedi", "light-workshop.example/saturday"), t("Nouvel onglet", "New tab")]}>
                   <Fragment slot="tabs"><div class="is-on"><KoraTabs list={{ group: t("Sorties", "Going out"), hue: 258, grouped: [{ title: t("Atelier photo", "Photo workshop"), letter: "A", hue: 258, active: true }, { title: t("Marché de nuit", "Night market"), letter: "M", hue: 20 }], tabs: [{ title: t("Agenda", "Calendar"), letter: "G", hue: 210 }, { title: t("Prix d’un trépied", "Tripod prices"), letter: "T", hue: 120, asleep: true }] }} /></div></Fragment>
-                  <KoraPage kind="newtab" on />
+                  <KoraPage on />
                   <div class="kp kp--form is-on"><div class="kp-fields">
                     <p class="kp-h">{t("Atelier photo du samedi", "Saturday photo workshop")}</p>
                     <p>{t("Deux heures dehors, avec votre téléphone ou votre appareil.", "Two hours outdoors, with your phone or your camera.")}</p>
@@ -187,21 +128,17 @@ const spending = [[t("Repas", "Meals"), 1], [t("Transport", "Transport"), .62], 
           <div class="k-pilot__scene" role="img" aria-label={copy.pilot.scene} data-rise>
             <div class="k-pilot__pair" aria-hidden="true" data-scene="pilot">
               <div class="k-term">
-                <p><b>&gt;</b> {t("Quel est le train le moins cher vendredi ?", "Which is the cheapest train on Friday?")}</p>
-                <p data-line><i>kora</i> open_tab</p>
-                <p data-line><i>kora</i> look_page</p>
-                <p data-line><i>kora</i> click</p>
-                <p data-line class="k-term__answer">{t("Celui de 11 h 30, à 3 600 F. Il est sélectionné.", "The 11:30 one, at 3,600 F. It is selected.")}</p>
+                <p><b>&gt;</b> {t("Regarde mes onglets : les chutes sont à combien de Kribi ?", "Check my tabs: how far are the falls from Kribi?")}</p>
+                <p data-line><i>kora</i> list_tabs</p>
+                <p data-line><i>kora</i> read_page</p>
+                <p data-line><i>kora</i> scroll_page</p>
+                <p data-line class="k-term__answer">{t("À sept kilomètres, au sud de la ville.", "Seven kilometres, south of the town.")}</p>
               </div>
               <span class="k-wire"><i data-pulse></i></span>
-              <KoraWindow class="kw-wrap--bare" addresses={[t("rails.example/vendredi", "rails.example/friday")]}>
-                <div class="kp kp--trains is-on">
-                  <p class="kp-h">{t("Yaoundé vers Douala, vendredi", "Yaoundé to Douala, Friday")}</p>
-                  {trains.map((train, index) => <p class="kp-train" data-train={index}><b>{train[0]}</b><span>{t("arrivée", "arrives")} {train[1]}</span><strong>{t(train[2]!, train[2]!.replace(" ", ","))}</strong><i data-picked={index === 1 ? "" : undefined}></i></p>)}
-                </div>
-                <span class="kw-ring kw-ring--mcp" data-ring slot="over-page"></span>
-                <KoraCursor slot="over" hand="mcp" id="mcp" />
-              </KoraWindow>
+              <div class="k-shots" data-stack="shot">
+                <KoraShot name="pilote-avant" />
+                <KoraShot name="pilote" class="is-on" />
+              </div>
             </div>
           </div>
           <p class="k-note">{copy.pilot.note}</p>
@@ -218,12 +155,10 @@ const spending = [[t("Repas", "Meals"), 1], [t("Transport", "Transport"), .62], 
           <div class="k-names" role="group" aria-label={copy.spaces.choose}>
             {copy.spaces.names.map((name, index) => <button type="button" data-space={index} aria-pressed={index === 0 ? "true" : "false"}>{name}</button>)}
           </div>
-          <div class="k-spaces__window" aria-hidden="true" data-rise>
-            <KoraWindow hues={spaceHues} addresses={spaceAddresses}>
-              <Fragment slot="tabs">{lists.map((list, index) => <div class:list={{ "is-on": index === 0 }}><KoraTabs list={list} /></div>)}</Fragment>
-              {spacePages.map((page, index) => <KoraPage kind={page} on={index === 0} />)}
-            </KoraWindow>
+          <div class="k-shots" role="img" aria-label={copy.spaces.scene} data-stack="shot" data-rise>
+            {spaceShots.map((name, index) => <KoraShot name={name} class={index === 0 ? "is-on" : undefined} />)}
           </div>
+          <p class="k-credit">{copy.spaces.credit}</p>
           <dl class="k-facts">
             {copy.spaces.details.map((detail) => <div><dt>{detail.title}</dt><dd>{detail.text}</dd></div>)}
           </dl>
@@ -237,15 +172,8 @@ const spending = [[t("Repas", "Meals"), 1], [t("Transport", "Transport"), .62], 
             <p>{copy.palette.text}</p>
           </div>
           <div class="k-palette" role="img" aria-label={copy.palette.scene} data-rise>
-            <div aria-hidden="true" data-scene="palette">
-              <p class="k-palette__field"><KoraIcon name="search" /><span data-typed>{searches[0]!.typed}</span><i></i></p>
-              <div class="k-palette__rows" data-stack="rows">
-                {searches.map((search, index) => (
-                  <div class:list={{ "is-on": index === 0 }} data-search={search.typed}>
-                    {search.rows.map(([label, source]) => <p><span>{label}</span><small>{source}</small></p>)}
-                  </div>
-                ))}
-              </div>
+            <div class="k-shots" aria-hidden="true" data-scene="palette" data-stack="shot">
+              {commandShots.map((name, index) => <KoraShot name={name} part class={index === 0 ? "is-on" : undefined} />)}
             </div>
           </div>
         </div>
@@ -314,18 +242,8 @@ const spending = [[t("Repas", "Meals"), 1], [t("Transport", "Transport"), .62], 
           <div class="k-code">
             {code.map((line, index) => <button type="button" data-addon={index} aria-pressed="false" aria-label={copy.addons.lines[index]}><code>{line}</code><span>{copy.addons.lines[index]}</span></button>)}
           </div>
-          <div class="k-addons__window" aria-hidden="true" data-rise>
-            <KoraWindow addresses={[spaceAddresses[2]!, t("Mes dépenses", "My expenses")]}>
-              <p class="kw-app" slot="app" data-app-row><i></i>{t("Mes dépenses", "My expenses")}</p>
-              <Fragment slot="tabs"><div class="is-on"><KoraTabs list={lists[2]!} /></div></Fragment>
-              <KoraPage kind="etudes" on />
-              <div class="kp kp--money">
-                <p class="kp-h">{t("Mes dépenses", "My expenses")}</p>
-                <div class="km-bars">{spending.map(([name, part]) => <p style={`--part:${part}`}><i></i><span>{name}</span></p>)}</div>
-                <p class="km-row"><span>{t("Taxi vers la gare", "Taxi to the station")}</span><b>{t("1 500 F", "1,500 F")}</b></p>
-                <p class="km-row km-row--ai"><span>{t("Ajouté par l’assistant : Marché", "Added by the assistant: Market")}</span><b>{t("6 200 F", "6,200 F")}</b></p>
-              </div>
-            </KoraWindow>
+          <div class="k-addons__window k-shots" role="img" aria-label={copy.addons.scene} data-stack="shot" data-rise>
+            {addonShots.map((name, index) => <KoraShot name={name} class={index === 0 ? "is-on" : undefined} />)}
           </div>
           <p class="k-note">{copy.addons.note}</p>
         </div>

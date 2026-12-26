@@ -100,47 +100,24 @@ function type(line: Timeline, element: HTMLElement | null, text: string, duratio
   }, at);
 }
 
+/** Fait défiler les captures d'une pile. */
+function slides(scene: HTMLElement, seconds: number): Timeline {
+  const line = newLoop();
+  const shots = Array.from(scene.children);
+  shots.forEach((_, index) => {
+    line.to({}, { duration: seconds })
+      .to(shots, { opacity: (i: number) => (i === (index + 1) % shots.length ? 1 : 0), duration: 0.6, ease: "power1.inOut" });
+  });
+  return line;
+}
+
 const newLoop = (): Timeline => gsap.timeline({ paused: true, repeat: -1, repeatRefresh: true, defaults: { ease: "power2.out" } });
 const asLoop = (line: Timeline): Loop => ({ play: () => void line.play(), stop: () => void line.pause() });
 
 // --- Les scènes -------------------------------------------------------------
 
 const scenes: Record<string, (scene: HTMLElement) => Timeline> = {
-  // Une page s'ouvre depuis un nouvel onglet, puis on change d'Espace.
-  hero(scene) {
-    const you = hand(scene, "you");
-    const dots = all("[data-dot]", scene);
-    const typed = scene.querySelector<HTMLElement>("[data-typed]");
-    const hint = typed?.textContent ?? "";
-    const line = newLoop();
-    line.set(you.cursor, { opacity: 1, x: () => (scene.offsetWidth * 0.62), y: () => scene.offsetHeight * 0.5 }, 0);
-    line.to({}, { duration: 2.6 });
-    you.go(line, dots[1] ?? null, 1.1);
-    you.click(line);
-    show(line, scene, "tint", 1);
-    show(line, scene, "list", 1);
-    show(line, scene, "page", 1);
-    show(line, scene, "address", 1);
-    line.to(dots, { opacity: (i: number) => (i === 1 ? 1 : 0.4), duration: 0.3 }, "<");
-    line.to(you.cursor, { x: () => scene.offsetWidth * 0.56, y: () => scene.offsetHeight * 0.45, duration: 1.2, ease: "power2.inOut" }, "+=0.5");
-    line.to({}, { duration: 1.8 });
-    you.go(line, dots[0] ?? null, 1.1);
-    you.click(line);
-    line.call(() => { if (typed) typed.textContent = hint; });
-    show(line, scene, "tint", 0);
-    show(line, scene, "list", 0);
-    show(line, scene, "page", 2);
-    show(line, scene, "address", 2);
-    line.to(dots, { opacity: (i: number) => (i === 0 ? 1 : 0.4), duration: 0.3 }, "<");
-    you.go(line, scene.querySelector("[data-search]"), 1, "+=0.2");
-    you.click(line);
-    type(line, typed, "kribi", 0.9);
-    line.to({}, { duration: 0.5 });
-    show(line, scene, "page", 0);
-    show(line, scene, "address", 0);
-    line.to({}, { duration: 1.4 });
-    return line;
-  },
+  hero: (scene) => slides(scene, 4.2),
 
   assistant(scene) {
     const ai = hand(scene, "ai");
@@ -200,45 +177,25 @@ const scenes: Record<string, (scene: HTMLElement) => Timeline> = {
     return line;
   },
 
+  // Chaque outil appelé s'écrit dans le terminal, puis Kora montre la page lue.
   pilot(scene) {
-    const mcp = hand(scene, "mcp");
     const lines = all("[data-line]", scene);
     const pulse = scene.querySelector("[data-pulse]");
-    const picked = scene.querySelector("[data-picked]");
-    const row = scene.querySelector<HTMLElement>('[data-train="1"]');
-    const ring = scene.querySelector("[data-ring]");
     const line = newLoop();
-    const send = (index: number): void => {
-      line.fromTo(lines[index] ?? null, { opacity: 0, y: 8 }, { opacity: 1, y: 0, duration: 0.35 }, "+=0.5")
+    line.set([lines, pulse], { opacity: 0 }, 0);
+    show(line, scene, "shot", 0, 0, 0.3);
+    lines.slice(0, 3).forEach((item, index) => {
+      line.fromTo(item, { opacity: 0, y: 8 }, { opacity: 1, y: 0, duration: 0.35 }, "+=0.5")
         .fromTo(pulse, { xPercent: 0, opacity: 1 }, { xPercent: 100, duration: 0.6, ease: "power1.inOut" })
         .to(pulse, { opacity: 0, duration: 0.15 });
-    };
-    line.set([lines, mcp.cursor, ring, picked, pulse], { opacity: 0 }, 0)
-      .set(mcp.cursor, { x: () => (scene.querySelector<HTMLElement>("[data-window]")?.offsetWidth ?? 0) * 0.8, y: () => (scene.querySelector<HTMLElement>("[data-window]")?.offsetHeight ?? 0) * 0.85 }, 0);
-    send(0);
-    line.to(ring, { opacity: 1, duration: 0.4 });
-    send(1);
-    line.to(mcp.cursor, { opacity: 1, duration: 0.3 });
-    send(2);
-    mcp.go(line, row, 0.9);
-    mcp.click(line);
-    line.to(picked, { opacity: 1, duration: 0.3 }, "<0.1")
-      .fromTo(lines[3] ?? null, { opacity: 0, y: 8 }, { opacity: 1, y: 0, duration: 0.4 }, "+=0.4")
-      .to({}, { duration: 3.4 });
+      if (index === 2) show(line, scene, "shot", 1);
+    });
+    line.fromTo(lines[3] ?? null, { opacity: 0, y: 8 }, { opacity: 1, y: 0, duration: 0.4 }, "+=0.8")
+      .to({}, { duration: 4 });
     return line;
   },
 
-  palette(scene) {
-    const typed = scene.querySelector<HTMLElement>("[data-typed]");
-    const line = newLoop();
-    all("[data-search]", scene).forEach((block, index) => {
-      show(line, scene, "rows", -1, index ? undefined : 0);
-      type(line, typed, block.dataset.search ?? "", 0.7);
-      show(line, scene, "rows", index);
-      line.to({}, { duration: 2.6 });
-    });
-    return line;
-  },
+  palette: (scene) => slides(scene, 2.8),
 
   little(scene) {
     const win = scene.querySelector("[data-little]");
@@ -306,25 +263,25 @@ const scenes: Record<string, (scene: HTMLElement) => Timeline> = {
   const section = document.querySelector<HTMLElement>("[data-addons]");
   if (!section) return;
   const buttons = all<HTMLButtonElement>("[data-addon]", section);
+  const shots = all(".k-addons__window > *", section);
+  let level = 0;
   let touched = false;
-  const set = (index: number, on: boolean): void => {
-    buttons[index]?.setAttribute("aria-pressed", String(on));
-    section.classList.toggle(`has-addon-${index}`, on);
-    if (index !== 2) return;
-    for (const stack of all('[data-stack="page"], [data-stack="address"]', section)) {
-      Array.from(stack.children).forEach((layer, i) => layer.classList.toggle("is-on", i === Number(on)));
-    }
+  // les lignes s'ajoutent : la capture montre Kora après la dernière
+  const set = (next: number): void => {
+    level = next;
+    buttons.forEach((button, index) => button.setAttribute("aria-pressed", String(index < level)));
+    shots.forEach((shot, index) => shot.classList.toggle("is-on", index === level));
   };
   buttons.forEach((button, index) => button.addEventListener("click", () => {
     touched = true;
-    set(index, button.getAttribute("aria-pressed") !== "true");
+    set(level === index + 1 ? index : index + 1);
   }));
 
   // à l'arrivée, les trois lignes s'exécutent une fois, l'une après l'autre
   const once = new IntersectionObserver(([entry]) => {
     if (!entry?.isIntersecting) return;
     once.disconnect();
-    buttons.forEach((_, index) => window.setTimeout(() => { if (!touched) set(index, true); }, 500 + index * 1100));
+    buttons.forEach((_, index) => window.setTimeout(() => { if (!touched) set(index + 1); }, 900 + index * 1500));
   }, { threshold: 0.6 });
   const scene = section.querySelector(".k-addons__window");
   if (scene) once.observe(scene);

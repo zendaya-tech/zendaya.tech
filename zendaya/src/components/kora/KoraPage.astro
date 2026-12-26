@@ -1,81 +1,15 @@
 ---
-// Les pages montrées dans les maquettes. Sites imaginaires, dessinés en SVG et CSS.
+// Un nouvel onglet dessiné, pour la scène de l'assistant.
 import KoraIcon from "./KoraIcon.astro";
 import { language, translate } from "../../i18n";
 
-interface Props { kind: "newtab" | "voyage" | "travail" | "maison" | "etudes"; on?: boolean }
-const { kind, on = false } = Astro.props;
+interface Props { on?: boolean }
+const { on = false } = Astro.props;
 const t = translate(language(Astro.url.pathname));
-
-const board = [
-  { name: t("À faire", "To do"), cards: [t("Relire le devis", "Review the quote"), t("Choisir les photos", "Pick the photos")] },
-  { name: t("En cours", "In progress"), cards: [t("Page d’accueil", "Home page"), t("Affiche A3", "A3 poster"), t("Liste des invités", "Guest list")] },
-  { name: t("Terminé", "Done"), cards: [t("Réserver la salle", "Book the venue")] },
-];
-const ingredients = [t("1 poulet fermier", "1 free-range chicken"), t("4 plantains mûrs", "4 ripe plantains"), t("3 carottes", "3 carrots"), t("200 g de haricots verts", "200 g green beans"), t("2 poivrons", "2 peppers")];
 ---
 
-<div class:list={["kp", `kp--${kind}`, { "is-on": on }]}>
-  {kind === "newtab" && (
-    <>
-      <div class="kp-stars"></div>
-      <img src="/assets/kora-nuit.svg" alt="" width="64" height="64" loading="lazy" />
-      <p class="kp-search" data-search><KoraIcon name="search" /><span data-typed>{t("Rechercher ou saisir une adresse", "Search or type an address")}</span></p>
-    </>
-  )}
-  {kind === "voyage" && (
-    <>
-      <svg class="kp-coast" viewBox="0 0 800 330" preserveAspectRatio="xMidYMid slice">
-        <rect width="800" height="330" fill="#ffd9b0" />
-        <rect width="800" height="150" fill="#ffc48f" />
-        <circle cx="560" cy="158" r="56" fill="#fff1d6" />
-        <path d="M0 150c90-46 170-58 250-20 60 28 110 18 160 34H0z" fill="#6c5aa8" />
-        <path d="M0 172h800v158H0z" fill="#3f7fa6" />
-        <path d="M430 186h260M470 202h180M500 220h120M524 238h72" stroke="#ffe6c4" stroke-width="7" stroke-linecap="round" />
-        <path d="M0 262c140-40 250 18 420 6 150-10 250-50 380-22v84H0z" fill="#f3c98f" />
-        <path d="M0 290c160-26 320 26 480 10 130-12 220-30 320-14v44H0z" fill="#e2ad6c" />
-        <path d="M128 286c6-70 2-116-14-168" fill="none" stroke="#3a2a55" stroke-width="9" stroke-linecap="round" />
-        <path d="M114 118c-40-26-78-16-98 14 34-14 64-14 98-14zM114 118c-14-42-48-60-84-52 36 10 60 26 84 52zM114 118c8-40 38-62 76-58-34 14-56 32-76 58zM114 118c36-20 74-8 92 24-32-18-58-24-92-24z" fill="#33305f" />
-      </svg>
-      <div class="kp-text">
-        <p class="kp-h">{t("Kribi en trois jours", "Three days in Kribi")}</p>
-        <p>{t("Arrivez le vendredi avant la nuit. La plage est à dix minutes de marche, et les pêcheurs rentrent au lever du jour.", "Arrive on Friday before dark. The beach is a ten-minute walk away, and the fishermen come back at sunrise.")}</p>
-        <p>{t("Le samedi, longez la côte jusqu’aux chutes de la Lobé, là où la rivière tombe dans la mer.", "On Saturday, follow the coast to the Lobé falls, where the river drops straight into the sea.")}</p>
-      </div>
-    </>
-  )}
-  {kind === "travail" && (
-    <>
-      <p class="kp-h">{t("Ouverture de la boutique", "Shop opening")}</p>
-      <div class="kp-board">
-        {board.map((column) => <div><p>{column.name}</p>{column.cards.map((card) => <span>{card}</span>)}</div>)}
-      </div>
-    </>
-  )}
-  {kind === "maison" && (
-    <>
-      <svg class="kp-plate" viewBox="0 0 240 240">
-        <circle cx="120" cy="120" r="112" fill="#fff" /><circle cx="120" cy="120" r="84" fill="#f6dcc6" />
-        <g fill="#e8a13a"><circle cx="86" cy="96" r="19" /><circle cx="122" cy="78" r="17" /><circle cx="160" cy="98" r="19" /><circle cx="152" cy="150" r="18" /></g>
-        <path d="M74 132c18-22 58-26 74-4 10 16-4 42-34 44-28 0-52-20-40-40z" fill="#a65328" />
-        <path d="M94 170l34 14M134 176l30-8M70 114l-8 26" stroke="#4f8a45" stroke-width="8" stroke-linecap="round" />
-        <path d="M100 118l18-8M140 116l12 12" stroke="#ea6a2c" stroke-width="10" stroke-linecap="round" />
-      </svg>
-      <div class="kp-text">
-        <p class="kp-h">{t("Poulet DG du dimanche", "Sunday Poulet DG")}</p>
-        <ul>{ingredients.map((item) => <li>{item}</li>)}</ul>
-      </div>
-    </>
-  )}
-  {kind === "etudes" && (
-    <>
-      <p class="kp-h">{t("Pourquoi y a-t-il des marées ?", "Why are there tides?")}</p>
-      <svg class="kp-tide" viewBox="0 0 520 190">
-        <ellipse cx="160" cy="95" rx="104" ry="70" fill="#8fd3c4" /><circle cx="160" cy="95" r="58" fill="#2d6f64" />
-        <circle cx="430" cy="95" r="26" fill="#cfd8d5" />
-        <path d="M282 95h100" stroke="#2d6f64" stroke-width="4" stroke-dasharray="3 11" stroke-linecap="round" />
-      </svg>
-      <p>{t("La Lune attire davantage l’eau qui lui fait face. Le niveau monte de ce côté, et aussi du côté opposé.", "The Moon pulls harder on the water facing it. The level rises on that side, and on the far side too.")}</p>
-    </>
-  )}
+<div class:list={["kp", "kp--newtab", { "is-on": on }]}>
+  <div class="kp-stars"></div>
+  <img src="/assets/kora-nuit.svg" alt="" width="64" height="64" loading="lazy" />
+  <p class="kp-search"><KoraIcon name="search" /><span>{t("Rechercher ou saisir une adresse", "Search or type an address")}</span></p>
 </div>
