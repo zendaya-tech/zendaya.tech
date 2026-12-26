@@ -1,14 +1,33 @@
 import { Injectable } from "@nestjs/common";
 import { AccountsService } from "../accounts/accounts.service.js";
+import { areasOf } from "../accounts/team.js";
 import { ClientsService } from "../clients/clients.service.js";
 import { Refusal } from "../common/refusal.js";
-import type { Prisma, Subscription, User } from "../generated/prisma/client.js";
+import type { Prisma, Role, Subscription, User } from "../generated/prisma/client.js";
 import { PlansService } from "../plans/plans.service.js";
 import { type Db, PrismaService } from "../prisma/prisma.service.js";
 import { AuditService } from "./audit.service.js";
-import { type EditUserDto, PAGE, type SubscriptionDto } from "./console.dto.js";
+import { like } from "./text.js";
+import { type EditUserDto, PAGE, type SubscriptionDto, type UsersQuery } from "./console.dto.js";
 
 const DAY = 86_400_000;
+const ROLES: Record<Role, string> = { member: "membre", support: "support", comptable: "comptabilité", boutique: "boutique", admin: "administrateur" };
+
+export function usersWhere({ q, state, plan }: UsersQuery): Prisma.UserWhereInput {
+  const contains = like(q);
+  const now = new Date();
+  const running = { OR: [{ renewsAt: null }, { renewsAt: { gt: now } }] };
+  const wanted: Record<NonNullable<UsersQuery["state"]>, Prisma.UserWhereInput> = {
+    abonnes: { subscription: { ...running, trial: false } }, essais: { subscription: { ...running, trial: true } },
+    expires: { subscription: { renewsAt: { lte: now } } }, suspendus: { suspendedAt: { not: null } }, equipe: { role: { not: "member" } },
+  };
+  return {
+    AND: [
+      q ? { OR: [{ email: contains }, { name: contains }, { phone: contains }] } : {},
+      state ? wanted[state] : {}, plan ? { subscription: { planSlug: plan } } : {},
+    ],
+  };
+}
 
 /** Les comptes, vus et changés par la console. */
 @Injectable()
@@ -24,10 +43,10 @@ export class UsersService {
   private card(user: User & { subscription: Subscription | null }) {
     const { subscription: sub } = user;
     return {
-      id: user.id, name: user.name, email: user.email, created_at: user.createdAt.getTime(),
-      admin: this.accounts.isAdmin(user), owner: this.accounts.isOwner(user.id),
+      id: user.id, name: user.name, email: user.email, phone: user.phone, created_at: user.createdAt.getTime(),
+      role: this.accounts.roleOf(user), owner: this.accounts.isOwner(user.id),
       suspended: user.suspendedAt !== null, two_factor: user.totp !== null, email_verified: user.emailVerifiedAt !== null,
-      subscription: sub && { plan: sub.planSlug, started_at: sub.startedAt.getTime(), renews_at: sub.renewsAt?.getTime() ?? null },
+      subscription: sub && { plan: sub.planSlug, started_at: sub.startedAt.getTime(), renews_at: sub.renewsAt?.getTime() ?? null, seats: sub.seats, trial: sub.trial },
     };
   }
 
@@ -37,8 +56,10 @@ export class UsersService {
     return user;
   }
 
-  async get(id: number) {
-    return this.card(await this.known(id));
+  /** Moi, et les parties de la console que mon rôle ouvre. */
+  async me(id: number) {
+    const user = await this.known(id);
+    return { ...this.card(user), areas: areasOf(this.accounts.roleOf(user)) };
   }
 
   async detail(id: number) {
@@ -50,11 +71,9 @@ export class UsersService {
     return { ...this.card(user), sessions, apps };
   }
 
-  async search(q: string, page: number) {
-    // « % » et « _ » ont un sens dans une recherche SQL : ici, ce sont des lettres.
-    const contains = q.replace(/[\\%_]/g, "\\$&");
-    const where: Prisma.UserWhereInput = q
-      ? { OR: [{ email: { contains, mode: "insensitive" } }, { name: { contains, mode: "insensitive" } }] } : {};
+  async search(query: UsersQuery) {
+    const { page } = query;
+    const where = usersWhere(query);
     const [rows, total] = await Promise.all([
       this.prisma.user.findMany({ where, include: { subscription: true }, orderBy: { id: "desc" }, take: PAGE, skip: page * PAGE }),
       this.prisma.user.count({ where }),
@@ -86,9 +105,9 @@ export class UsersService {
       if (id === who) throw new Refusal(409, "Seul un autre administrateur peut changer ce compte : c'est le vôtre.");
       if (this.accounts.isOwner(id)) throw new Refusal(409, "Ce compte est nommé dans ZENDAYA_ADMINS : il se change sur le serveur.");
 
-      if (wanted.admin !== undefined && wanted.admin !== this.accounts.isAdmin(user)) {
-        await db.user.update({ where: { id }, data: { role: wanted.admin ? "admin" : "member" } });
-        await note(wanted.admin ? "Administrateur nommé" : "Administrateur retiré", user.email);
+      if (wanted.role !== undefined && wanted.role !== user.role) {
+        await db.user.update({ where: { id }, data: { role: wanted.role } });
+        await note("Rôle changé", user.email, `${ROLES[user.role]} → ${ROLES[wanted.role]}`);
       }
       if (wanted.suspended !== undefined && wanted.suspended !== (user.suspendedAt !== null)) {
         await db.user.update({ where: { id }, data: { suspendedAt: wanted.suspended ? new Date() : null } });
@@ -96,6 +115,7 @@ export class UsersService {
           // Tout de suite, pas à la fin du jeton. Les applications externes aussi.
           await db.session.deleteMany({ where: { userId: id } });
           await db.loginCode.deleteMany({ where: { userId: id } });
+          await db.browserLogin.deleteMany({ where: { userId: id } });
         }
         await note(wanted.suspended ? "Compte suspendu" : "Compte rétabli", user.email);
       }
@@ -108,6 +128,7 @@ export class UsersService {
       const { email } = await this.known(id, db);
       if (id !== who && this.accounts.isOwner(id)) throw new Refusal(409, "Ce compte est nommé dans ZENDAYA_ADMINS : lui seul peut se déconnecter.");
       await db.loginCode.deleteMany({ where: { userId: id } });
+      await db.browserLogin.deleteMany({ where: { userId: id } });
       const { count } = await db.session.deleteMany({ where: { userId: id } });
       await note("Compte déconnecté partout", email, `${count} session${count > 1 ? "s" : ""}`);
     });

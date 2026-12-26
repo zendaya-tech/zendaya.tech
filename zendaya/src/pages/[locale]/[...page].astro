@@ -6,13 +6,13 @@ import Ujamora from "../projets/ujamora.astro";
 import Kora from "../kora.astro";
 import Service from "../services/[service].astro";
 import { locales } from "../../i18n";
-import { services } from "../../services";
+import { pages, servicePages } from "../../pages";
+import type { services } from "../../services";
 
 export function getStaticPaths() {
-  const pages = [undefined, "about", "cgu", "projets/ujamora", "kora"];
   return locales.flatMap((locale) => [
     ...pages.map((page) => ({ params: { locale, page }, props: { service: null } })),
-    ...services.map((service) => ({ params: { locale, page: `services/${service.slug}` }, props: { service } })),
+    ...servicePages.map(({ page, service }) => ({ params: { locale, page }, props: { service } })),
   ]);
 }
 

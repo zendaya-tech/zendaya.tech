@@ -17,7 +17,7 @@ export function explain(error: unknown): Refusal {
     return new Refusal(error.getStatus(), error.message);
   }
   new Logger("Api").error(error instanceof Error ? error.stack : error);
-  return new Refusal(500, "Panne de notre côté. Réessaie.");
+  return new Refusal(500, "Panne de notre côté. Réessayez.");
 }
 
 @Catch()

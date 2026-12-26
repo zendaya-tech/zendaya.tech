@@ -8,6 +8,8 @@ import {
 import type { ErrorComponentProps } from "@tanstack/react-router";
 import logo from "@zendaya/theme/logo.png";
 import appCss from "../styles.css?url";
+import { PrefsProvider } from "../i18n";
+import { getPrefs, type Prefs } from "../server/prefs";
 import * as ui from "../ui";
 
 export const Route = createRootRoute({
@@ -23,6 +25,7 @@ export const Route = createRootRoute({
       { rel: "icon", href: logo },
     ],
   }),
+  loader: () => getPrefs(),
   component: RootComponent,
   // Sans cela, une API en panne donnerait une page blanche. Mieux vaut dire
   // ce qui se passe que de laisser croire à un compte vide.
@@ -49,16 +52,19 @@ function ErrorComponent({ error }: ErrorComponentProps) {
 }
 
 function RootComponent() {
+  const prefs = Route.useLoaderData();
   return (
-    <RootDocument>
-      <Outlet />
-    </RootDocument>
+    <PrefsProvider prefs={prefs}>
+      <RootDocument prefs={prefs}>
+        <Outlet />
+      </RootDocument>
+    </PrefsProvider>
   );
 }
 
-function RootDocument({ children }: Readonly<{ children: ReactNode }>) {
+function RootDocument({ prefs, children }: Readonly<{ prefs?: Prefs; children: ReactNode }>) {
   return (
-    <html lang="fr">
+    <html lang={prefs?.language ?? "fr"} data-theme={prefs?.dark ? "dark" : undefined}>
       <head>
         <HeadContent />
       </head>

@@ -37,7 +37,7 @@
   --radius-z-lg: 28px;
 }
 
-/* Variante sombre, conservée pour plus tard : elle redéclare les mêmes
+/* Variante sombre, au choix de la personne : elle redéclare les mêmes
    variables, donc aucune classe utilitaire n'a besoin de changer. */
 [data-theme="dark"] {
   --color-z-bg: #0d1016;
@@ -47,8 +47,8 @@
   --color-z-line-strong: #3c434e;
 
   --color-z-ink: #f6f4fb;
-  --color-z-muted: #9b93b4;
-  --color-z-soft: #8d85a6;
+  --color-z-muted: #aba5bf;
+  --color-z-soft: #968fad;
 
   --color-z-violet: #a88bff;
   --color-z-cta: #5b32ce;

@@ -8,6 +8,7 @@ import pg from "pg";
 import { AppModule } from "../src/app.module.js";
 import { AppConfig } from "../src/config/config.js";
 import { OPTIONS, setup } from "../src/setup.js";
+import { UPSTREAM, type Upstream } from "../src/ai/ai.service.js";
 import { TILL, type Till } from "../src/payments/till.js";
 import { POSTMAN, type Postman } from "../src/mail/mail.service.js";
 
@@ -36,17 +37,20 @@ export async function newDatabase() {
 }
 
 /** L'API entière, comme en production, sur un port libre. */
-export async function start(options: { shopDir: string; owners?: number[]; till?: Till; postman?: Postman; host?: string }) {
+export async function start(options: { shopDir: string; owners?: number[]; till?: Till; postman?: Postman; host?: string; ia?: Upstream; strongTeam?: boolean }) {
   const database = await newDatabase();
   const config: AppConfig = {
     databaseUrl: database.url, dataKey: randomBytes(32), shopDir: options.shopDir, proxied: true,
-    host: options.host ?? "https://api.test", owners: new Set(options.owners), cinetpay: null,
+    host: options.host ?? "https://api.test", owners: new Set(options.owners), cinetpay: null, strongTeam: options.strongTeam ?? false,
+    passkeys: { domain: "api.test", origins: ["https://api.test"] },
     dashboard: "https://dashboard.test", mail: options.postman ? { url: "smtp://essai", from: "essai@exemple.com" } : null,
   };
   const module = await Test.createTestingModule({ imports: [AppModule] })
     .overrideProvider(AppConfig).useValue(config)
     .overrideProvider(TILL).useValue(options.till ?? null)
     .overrideProvider(POSTMAN).useValue(options.postman ?? null)
+    // Aucun essai ne sort de cette machine.
+    .overrideProvider(UPSTREAM).useValue(options.ia ?? (() => Promise.reject(new Error("pas de réseau"))))
     .compile();
   const app = setup(module.createNestApplication<NestExpressApplication>(OPTIONS));
   await app.listen(0, "127.0.0.1");

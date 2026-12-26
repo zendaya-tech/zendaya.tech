@@ -10,7 +10,7 @@ import { AccountsService, profile, readEmail, readNewPassword } from "./accounts
 const HOUR = 3_600_000;
 const LASTS: Record<MailKind, number> = { adresse: 24 * HOUR, motdepasse: HOUR };
 
-const expired = () => new Refusal(400, "Ce lien a expiré ou a déjà servi. Demandes-en un autre.");
+const expired = () => new Refusal(400, "Ce lien a expiré ou a déjà servi. Il faut en demander un autre.");
 const taken = () => new Refusal(409, "Un compte existe déjà avec cette adresse.");
 
 /**
@@ -54,10 +54,10 @@ export class MailLinksService {
 
   private async sendVerification(user: Pick<User, "id" | "name">, email: string) {
     const made = await this.make(user.id, "adresse", email);
-    await this.mail.send(email, "Confirme ton adresse e-mail", [
+    await this.mail.send(email, "Confirmez votre adresse e-mail", [
       `Bonjour ${user.name},`,
-      "Ouvre ce lien pour confirmer que cette adresse est bien celle de ton compte Zendaya. Il est valable 24 heures.",
-      "Si tu n'as rien demandé, ignore ce message : rien ne changera.",
+      "Ouvrez ce lien pour confirmer que cette adresse est bien celle de votre compte Zendaya. Il est valable 24 heures.",
+      "Si vous n'avez rien demandé, ignorez ce message : rien ne changera.",
     ], { label: "Confirmer mon adresse", path: `/confirmer-adresse#${made}` });
   }
 
@@ -81,7 +81,7 @@ export class MailLinksService {
     const email = readEmail(wanted);
     await this.accounts.confirm(userId, password);
     const user = await this.accounts.user(userId);
-    if (user.email === email) throw new Refusal(409, "C'est déjà ton adresse.");
+    if (user.email === email) throw new Refusal(409, "C'est déjà l'adresse de ce compte.");
     if (await this.prisma.user.count({ where: { email } }) > 0) throw taken();
     this.byAccount.use(`adresse ${userId}`);
     await this.sendVerification(user, email);
@@ -100,10 +100,10 @@ export class MailLinksService {
       throw isDuplicate(error) ? taken() : error;
     });
     if (before.email !== user.email)
-      this.mail.later(before.email, "Ton adresse e-mail a changé", [
+      this.mail.later(before.email, "Votre adresse e-mail a changé", [
         `Bonjour ${user.name},`,
-        "Ton compte Zendaya utilise maintenant une autre adresse e-mail.",
-        "Si ce n'est pas toi, écris-nous vite à contact@zendaya.tech.",
+        "Votre compte Zendaya utilise maintenant une autre adresse e-mail.",
+        "Si ce n'est pas vous, écrivez-nous vite à contact@zendaya.tech.",
       ]);
     return { email: profile(user).email };
   }
@@ -122,10 +122,10 @@ export class MailLinksService {
     const user = await this.prisma.user.findUnique({ where: { email } });
     if (!user || user.suspendedAt) return;
     const made = await this.make(user.id, "motdepasse", email);
-    await this.mail.send(email, "Choisis un nouveau mot de passe", [
+    await this.mail.send(email, "Choisissez un nouveau mot de passe", [
       `Bonjour ${user.name},`,
-      "Ouvre ce lien pour choisir un nouveau mot de passe Zendaya. Il est valable une heure.",
-      "Si tu n'as rien demandé, ignore ce message : ton mot de passe ne change pas.",
+      "Ouvrez ce lien pour choisir un nouveau mot de passe Zendaya. Il est valable une heure.",
+      "Si vous n'avez rien demandé, ignorez ce message : votre mot de passe ne change pas.",
     ], { label: "Choisir un mot de passe", path: `/nouveau-mot-de-passe#${made}` });
   }
 
@@ -137,16 +137,17 @@ export class MailLinksService {
       const { userId } = await this.spend(given, "motdepasse", db);
       await db.session.deleteMany({ where: { userId } });
       await db.loginCode.deleteMany({ where: { userId } });
+      await db.browserLogin.deleteMany({ where: { userId } });
       const { emailVerifiedAt } = await this.accounts.user(userId, db);
       // Le lien est arrivé à cette adresse : elle est donc bien la sienne.
       return db.user.update({
         where: { id: userId }, data: { password, passwordAt: new Date(), emailVerifiedAt: emailVerifiedAt ?? new Date() },
       });
     });
-    this.mail.later(user.email, "Ton mot de passe a changé", [
+    this.mail.later(user.email, "Votre mot de passe a changé", [
       `Bonjour ${user.name},`,
-      "Le mot de passe de ton compte Zendaya vient d'être changé, et tous tes appareils ont été déconnectés.",
-      "Si ce n'est pas toi, écris-nous vite à contact@zendaya.tech.",
+      "Le mot de passe de votre compte Zendaya vient d'être changé, et tous vos appareils ont été déconnectés.",
+      "Si ce n'est pas vous, écrivez-nous vite à contact@zendaya.tech.",
     ]);
   }
 }

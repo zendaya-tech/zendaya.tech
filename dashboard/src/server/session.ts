@@ -100,10 +100,13 @@ export async function api<T>(path: string, method = "GET", body?: unknown): Prom
   return (await response.json()) as T;
 }
 
-export type AuthResult = { ok: true } | { ok: false; otp: boolean; message: string };
+export type AuthResult = { ok: true } | { ok: false; otp: boolean; strong: boolean; message: string };
+
+/** L'appareil où le code à six chiffres n'est plus demandé, pendant trente jours. */
+const TRUST = `${NAME}_confiance`;
 
 /** Sans session : une connexion, un lien reçu par e-mail. */
-function knock(path: string, body: Record<string, string>): Promise<Response> {
+function knock(path: string, body: object): Promise<Response> {
   // Sans l'adresse du visiteur, l'API compterait les essais de tout le monde ensemble.
   const ip = getRequestHeader("x-real-ip");
   return fetch(apiUrl(path), {
@@ -114,18 +117,22 @@ function knock(path: string, body: Record<string, string>): Promise<Response> {
 }
 
 /** Ouvre une session. Le mot de passe ne fait que passer : ni gardé, ni journalisé. */
-export async function enter(path: string, body: Record<string, string>): Promise<AuthResult> {
-  const response = await knock(path, body);
+export async function enter(path: string, body: object): Promise<AuthResult> {
+  const response = await knock(path, { ...body, trust: getCookie(TRUST) ?? "" });
   if (!response.ok) {
     const { code, message } = (await response.json().catch(() => ({}))) as { code?: string; message?: string };
-    return { ok: false, otp: code === "otp", message: message ?? "Le service des comptes ne répond pas. Réessayez." };
+    return { ok: false, otp: code === "otp", strong: code === "strong", message: message ?? "Le service des comptes ne répond pas. Réessayez." };
   }
-  writeSession((await response.json()) as Tokens);
+  const { trust, ...tokens } = (await response.json()) as Tokens & { trust?: string };
+  writeSession(tokens);
+  if (trust) setCookie(TRUST, trust, {
+    httpOnly: true, sameSite: "lax", secure: process.env.NODE_ENV === "production", path: "/", maxAge: 30 * 24 * 3600,
+  });
   return { ok: true };
 }
 
 /** Un appel ouvert à tous, au nom du visiteur. */
-export async function ask<T>(path: string, body: Record<string, string>): Promise<T> {
+export async function ask<T>(path: string, body: object): Promise<T> {
   const response = await knock(path, body);
   if (!response.ok) throw await explain(response);
   return (await response.json()) as T;
@@ -139,6 +146,6 @@ export async function readOptions(): Promise<{ mail: boolean }> {
 
 const TIME_ZONE = "Africa/Douala";
 /** Écrites ici, pas dans la page : serveur et navigateur donneraient deux textes différents. */
-export const day = (at: number) => new Intl.DateTimeFormat("fr-FR", { dateStyle: "long", timeZone: TIME_ZONE }).format(at);
-export const moment = (at: number) =>
-  new Intl.DateTimeFormat("fr-FR", { dateStyle: "medium", timeStyle: "short", timeZone: TIME_ZONE }).format(at);
+export const day = (at: number, locale = "fr-FR") => new Intl.DateTimeFormat(locale, { dateStyle: "long", timeZone: TIME_ZONE }).format(at);
+export const moment = (at: number, locale = "fr-FR") =>
+  new Intl.DateTimeFormat(locale, { dateStyle: "medium", timeStyle: "short", timeZone: TIME_ZONE }).format(at);

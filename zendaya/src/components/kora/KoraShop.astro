@@ -1,0 +1,64 @@
+---
+/** La boutique de Kora : ses applications en grandes tuiles, devant la galaxie. */
+import { apps, products } from "../../data/kora-boutique";
+import { language, localizedHref, translate } from "../../i18n";
+import "../../styles/kora-boutique.css";
+
+const locale = language(Astro.url.pathname);
+const t = translate(locale);
+const filters = [
+  { id: "all", label: t("Tout", "All") },
+  { id: "app", label: t("Applications", "Apps") },
+  { id: "theme", label: t("Thèmes", "Themes") },
+];
+---
+
+<section class="k-shop" id="boutique" aria-labelledby="kora-shop" data-shop>
+  <canvas class="k-galaxy" data-galaxy data-x="0.74" data-y="0.2" aria-hidden="true"></canvas>
+  <div class="k-shell">
+    <div class="k-head" data-rise>
+      <h2 id="kora-shop">{t("Une boutique dans le navigateur.", "A shop inside the browser.")}</h2>
+      <p>{t("Des applications et des thèmes qui s’installent d’un clic, et s’ouvrent dans la barre latérale.", "Apps and themes that install in one click and open in the sidebar.")}</p>
+    </div>
+
+    <div class="ks-filters" role="group" aria-label={t("Filtrer la boutique", "Filter the shop")}>
+      {filters.map((filter, index) => <button type="button" data-shop-filter={filter.id} aria-pressed={index === 0 ? "true" : "false"}>{filter.label}</button>)}
+    </div>
+
+    <ul class="ks-grid" data-shop-grid>
+      {apps.map((app) => (
+        <li data-types={app.types.join(" ")} style={`--tint:${app.color}`}>
+          <span class="ks-tile" aria-hidden="true" set:html={app.icon} />
+          <h3>{t(app.name, app.nameEn)}</h3>
+          <p>{t(app.about, app.aboutEn)}</p>
+        </li>
+      ))}
+    </ul>
+    <p class="k-note">{t("Ces applications sont gratuites. Elles s’installent depuis la boutique, dans Kora.", "These apps are free. Install them from the shop, inside Kora.")}</p>
+
+    <h3 class="ks-more">{t("Les autres produits Zendaya", "Other Zendaya products")}</h3>
+    <ul class="ks-products">
+      {products.map((product) => (
+        <li style={`--tint:${product.color}`}>
+          <a href={localizedHref(locale, product.url)}>
+            <span class="ks-tile" aria-hidden="true">{product.name[0]}</span>
+            <span><strong>{product.name}</strong><span>{t(product.about, product.aboutEn)}</span></span>
+          </a>
+        </li>
+      ))}
+    </ul>
+  </div>
+</section>
+
+<script>
+  const shop = document.querySelector<HTMLElement>("[data-shop]");
+  const buttons = shop?.querySelectorAll<HTMLButtonElement>("[data-shop-filter]") ?? [];
+  const cards = shop?.querySelectorAll<HTMLElement>("[data-types]") ?? [];
+  for (const button of buttons) {
+    button.addEventListener("click", () => {
+      const wanted = button.dataset.shopFilter ?? "all";
+      for (const other of buttons) other.setAttribute("aria-pressed", String(other === button));
+      for (const card of cards) card.hidden = wanted !== "all" && !card.dataset.types?.split(" ").includes(wanted);
+    });
+  }
+</script>

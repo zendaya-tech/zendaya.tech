@@ -1,9 +1,12 @@
 import { Body, Controller, Delete, Get, HttpCode, Param, Patch, Post, Put, Query, Req, UseGuards } from "@nestjs/common";
 import type { Request } from "express";
-import { SignInDto } from "../accounts/accounts.dto.js";
+import { KeyDto, SignInDto } from "../accounts/accounts.dto.js";
 import { AccountsService } from "../accounts/accounts.service.js";
+import { PasskeysService } from "../accounts/passkeys.service.js";
 import { AdminGuard, Me, type SignedIn } from "../accounts/session.guard.js";
 import { SessionsService } from "../accounts/sessions.service.js";
+import { Needs } from "../accounts/team.js";
+import { AiService } from "../ai/ai.service.js";
 import { ClientsService } from "../clients/clients.service.js";
 import { Id, readIp, Slug } from "../common/params.js";
 import { Refusal } from "../common/refusal.js";
@@ -13,7 +16,7 @@ import { PaymentsService } from "../payments/payments.service.js";
 import { VerdictDto } from "../shop/shop.dto.js";
 import { ShopService } from "../shop/shop.service.js";
 import { AuditService } from "./audit.service.js";
-import { AuditQuery, ClientDto, EditUserDto, NewClientDto, NewPlanDto, PlanDto, SubscriptionDto, UsersQuery } from "./console.dto.js";
+import { AiLimitsDto, AiProviderDto, AuditQuery, ClientDto, EditUserDto, NewClientDto, NewPlanDto, PaymentsQuery, PlanDto, SubscriptionDto, UsersQuery } from "./console.dto.js";
 import { UsersService } from "./users.service.js";
 
 /** La seule route de la console ouverte sans session. */
@@ -22,6 +25,7 @@ export class ConsoleAuthController {
   constructor(
     private readonly accounts: AccountsService,
     private readonly sessions: SessionsService,
+    private readonly passkeys: PasskeysService,
     private readonly audit: AuditService,
     private readonly config: AppConfig,
   ) {}
@@ -30,11 +34,29 @@ export class ConsoleAuthController {
   @Post("sign-in")
   @HttpCode(200)
   async signIn(@Req() request: Request, @Body() body: SignInDto) {
-    const id = await this.accounts.signIn(readIp(request, this.config), body.email, body.password, body.otp);
+    const { userId, strong } = await this.accounts.signIn(readIp(request, this.config), body.email, body.password, body.otp);
+    return this.enter(userId, strong, body.device);
+  }
+
+  @Post("passkey/options")
+  @HttpCode(200)
+  passkeyOptions() {
+    return this.passkeys.challenge();
+  }
+
+  @Post("passkey")
+  @HttpCode(200)
+  async passkey(@Req() request: Request, @Body() { answer, device }: KeyDto) {
+    return this.enter(await this.passkeys.enter(readIp(request, this.config), answer), true, device);
+  }
+
+  private async enter(id: number, strong: boolean, device: string) {
     const user = await this.accounts.user(id);
-    if (!this.accounts.isAdmin(user)) throw new Refusal(403, "Ce compte n'a pas accès à la console.");
+    if (this.accounts.roleOf(user) === "member") throw new Refusal(403, "Ce compte n'a pas accès à la console.");
+    if (this.config.strongTeam && !strong)
+      throw new Refusal(403, "La console demande la double authentification. Activez-la d'abord dans votre tableau de bord, sous Sécurité.", "strong");
     await this.audit.record(id, (_, note) => note("Connexion à la console", user.email));
-    return this.sessions.open(id, body.device);
+    return this.sessions.open(id, device, strong);
   }
 }
 
@@ -48,32 +70,37 @@ export class ConsoleController {
     private readonly plans: PlansService,
     private readonly payments: PaymentsService,
     private readonly shop: ShopService,
+    private readonly ai: AiService,
     private readonly audit: AuditService,
   ) {}
 
   @Get("me")
+  @Needs("equipe")
   me(@Me() me: SignedIn) {
-    return this.users.get(me.userId);
+    return this.users.me(me.userId);
   }
 
   @Get("metrics")
+  @Needs("equipe")
   metrics() {
     return this.users.metrics();
   }
 
   @Get("audit")
-  async journal(@Query() { before }: AuditQuery) {
-    return { entries: await this.audit.list(before) };
+  async journal(@Query() query: AuditQuery) {
+    return { entries: await this.audit.list(query) };
   }
 
   // --- Comptes ---
 
   @Get("users")
-  searchUsers(@Query() { q, page }: UsersQuery) {
-    return this.users.search(q, page);
+  @Needs("comptes")
+  searchUsers(@Query() query: UsersQuery) {
+    return this.users.search(query);
   }
 
   @Get("users/:id")
+  @Needs("comptes")
   user(@Param("id", Id) id: number) {
     return this.users.detail(id);
   }
@@ -84,17 +111,20 @@ export class ConsoleController {
   }
 
   @Put("users/:id/subscription")
+  @Needs("abonnements")
   subscribe(@Me() me: SignedIn, @Param("id", Id) id: number, @Body() body: SubscriptionDto) {
     return this.users.subscribe(me.userId, id, body);
   }
 
   @Delete("users/:id/subscription")
+  @Needs("abonnements")
   unsubscribe(@Me() me: SignedIn, @Param("id", Id) id: number) {
     return this.users.unsubscribe(me.userId, id);
   }
 
   /** Partout, tout de suite : appareils et applications externes. */
   @Delete("users/:id/sessions")
+  @Needs("deconnexion")
   disconnect(@Me() me: SignedIn, @Param("id", Id) id: number) {
     return this.users.disconnect(me.userId, id);
   }
@@ -102,23 +132,27 @@ export class ConsoleController {
   // --- Paiements ---
 
   @Get("payments")
-  listPayments(@Query() { page }: UsersQuery) {
-    return this.payments.all(page);
+  @Needs("paiements")
+  listPayments(@Query() { page, status }: PaymentsQuery) {
+    return this.payments.all(page, status);
   }
 
   // --- Boutique de Kora : lire une application, puis l'accepter ou la refuser ---
 
   @Get("shop")
+  @Needs("boutique")
   async waiting() {
     return { apps: await this.shop.waiting() };
   }
 
   @Get("shop/:id")
+  @Needs("boutique")
   async waitingFile(@Param("id", Slug) id: string) {
     return { zip: Buffer.from(await this.shop.waitingFile(id)).toString("base64") };
   }
 
   @Post("shop/:id")
+  @Needs("boutique")
   @HttpCode(200)
   judge(@Me() me: SignedIn, @Param("id", Slug) id: string, @Body() body: VerdictDto) {
     return this.audit.record(me.userId, async (db, note) => {
@@ -163,9 +197,51 @@ export class ConsoleController {
     });
   }
 
+  // --- IA de Zendaya. Le journal dit qu'une clé a changé, jamais laquelle. ---
+
+  @Get("ai")
+  aiState() {
+    return this.ai.console();
+  }
+
+  @Put("ai")
+  aiLimits(@Me() me: SignedIn, @Body() { provider, free }: AiLimitsDto) {
+    return this.audit.record(me.userId, async (db, note) => {
+      await this.ai.setLimits(provider, free, db);
+      await note("IA réglée", provider, `${free} jetons par semaine sans abonnement`);
+      return { ok: true };
+    });
+  }
+
+  @Put("ai/providers/:id")
+  aiProvider(@Me() me: SignedIn, @Param("id", Slug) id: string, @Body() { key, model }: AiProviderDto) {
+    return this.audit.record(me.userId, async (db, note) => {
+      await this.ai.setProvider(id, key, model, db);
+      await note(key ? "Clé d'IA enregistrée" : "Modèle d'IA changé", id, model);
+      return { ok: true };
+    });
+  }
+
+  @Delete("ai/providers/:id")
+  aiForget(@Me() me: SignedIn, @Param("id", Slug) id: string) {
+    return this.audit.record(me.userId, async (db, note) => {
+      await this.ai.forgetKey(id, db);
+      await note("Clé d'IA effacée", id);
+      return { ok: true };
+    });
+  }
+
+  @Post("ai/providers/:id/try")
+  @HttpCode(200)
+  async aiTry(@Param("id", Slug) id: string) {
+    await this.ai.tryKey(id);
+    return { ok: true };
+  }
+
   // --- Offres ---
 
   @Get("plans")
+  @Needs("offres")
   async listPlans() {
     return { plans: await this.plans.all() };
   }

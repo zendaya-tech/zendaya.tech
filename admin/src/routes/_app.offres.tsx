@@ -1,10 +1,12 @@
 import * as ui from "../ui";
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, getRouteApi } from "@tanstack/react-router";
 import { useState, type FormEvent } from "react";
+import { can } from "../access";
 import { useAction, Wrong } from "../components/action";
 import { Field, lines, Lines, text, Tick } from "../components/form";
 import { getPlans, savePlan, type Plan } from "../server/admin";
 
+// Créer ou modifier une offre reste à l'administrateur ; la comptabilité les lit.
 export const Route = createFileRoute("/_app/offres")({
   component: Offres,
   loader: () => getPlans(),
@@ -20,7 +22,7 @@ function Editor({ plan, close }: { plan: Plan | null; close: () => void }) {
       isNew: plan === null,
       slug: plan?.slug ?? text(form, "slug"),
       code: text(form, "code"), name: text(form, "name"), summary: text(form, "summary"),
-      benefits: lines(form, "benefits"), price: Number(text(form, "price")), retired: form.has("retired"),
+      benefits: lines(form, "benefits"), price: Number(text(form, "price")), ai_weekly: Number(text(form, "ai")) * 1000, retired: form.has("retired"),
     };
     if (await run(async () => (await savePlan({ data }), true))) close();
   }
@@ -30,6 +32,8 @@ function Editor({ plan, close }: { plan: Plan | null; close: () => void }) {
       <div className="grid gap-4 sm:grid-cols-2">
         <Field label="Nom" name="name" defaultValue={plan?.name} required maxLength={60} autoFocus />
         <Field label="Prix par mois, en FCFA" name="price" type="number" min={0} step={1} defaultValue={plan?.price} required />
+        <Field label="Crédits d’IA de Kora par semaine" name="ai" type="number" min={0} max={1000000} step="any" defaultValue={plan ? plan.ai_weekly / 1000 : undefined} required
+          hint="Un crédit : mille jetons, soit une question courte." />
         <Field label="Identifiant" name="slug" defaultValue={plan?.slug} readOnly={plan !== null} required
           pattern="[a-z0-9][a-z0-9\-]{1,38}[a-z0-9]" hint={plan ? undefined : "Ne se change plus ensuite."} />
         <Field label="Sigle, trois lettres au plus" name="code" defaultValue={plan?.code} required maxLength={3} />
@@ -48,6 +52,7 @@ function Editor({ plan, close }: { plan: Plan | null; close: () => void }) {
 
 function Offres() {
   const plans = Route.useLoaderData();
+  const mayEdit = can(getRouteApi("/_app").useLoaderData().operator, null);
   const [editing, setEditing] = useState<string | null>(null);
   const close = () => setEditing(null);
 
@@ -58,7 +63,7 @@ function Offres() {
           <p className={ui.eyebrow}>Offres</p>
           <h1 className={ui.pageTitle}>Les abonnements Zendaya.</h1>
         </div>
-        <button type="button" className={`${ui.btn} max-sm:w-full`} onClick={() => setEditing("+")}>Créer une offre</button>
+        {mayEdit ? <button type="button" className={`${ui.btn} max-sm:w-full`} onClick={() => setEditing("+")}>Créer une offre</button> : null}
       </header>
       <p className={ui.notice}>
         Un changement ici se voit tout de suite dans le dashboard. Sur
@@ -77,10 +82,10 @@ function Offres() {
             </h2>
             <p className={ui.note}>{plan.summary}</p>
             <span className={ui.listText}>
-              {plan.price.toLocaleString("fr-FR").replace(/\s/g, " ")} FCFA / mois · {plan.benefits.length} avantages · {plan.accounts} abonné{plan.accounts > 1 ? "s" : ""}
+              {plan.price.toLocaleString("fr-FR").replace(/\s/g, " ")} FCFA / mois · {(plan.ai_weekly / 1000).toLocaleString("fr-FR").replace(/\s/g, " ")} crédits d’IA par semaine · {plan.benefits.length} avantages · {plan.accounts} abonné{plan.accounts > 1 ? "s" : ""}
             </span>
           </div>
-          <button type="button" className={`${ui.btnGhost} justify-self-start`} onClick={() => setEditing(plan.slug)} aria-label={`Modifier ${plan.name}`}>Modifier</button>
+          {mayEdit ? <button type="button" className={`${ui.btnGhost} justify-self-start`} onClick={() => setEditing(plan.slug)} aria-label={`Modifier ${plan.name}`}>Modifier</button> : null}
         </article>
       ))}
     </>

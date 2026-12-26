@@ -1,7 +1,9 @@
 import { Injectable } from "@nestjs/common";
 import { challengeOf, print, token } from "../common/crypto.js";
 import { Refusal } from "../common/refusal.js";
+import type { User } from "../generated/prisma/client.js";
 import { type Db, isMissing, PrismaService } from "../prisma/prisma.service.js";
+import { MailService } from "../mail/mail.service.js";
 import { AccountsService, profile } from "./accounts.service.js";
 import type { SignedIn } from "./session.guard.js";
 
@@ -9,23 +11,25 @@ const HOUR = 3_600_000;
 const ACCESS = HOUR;
 const REFRESH = 60 * 24 * HOUR;
 const CODE = 2 * 60_000;
+/** Les noms d'appareils retenus par compte. */
+const KNOWN = 20;
 
 /** Une application externe : son jeton ne vaut que pour les droits accordés. */
 export type Outside = { clientId: string; redirect: string; scopes: string[] };
 
-const gone = () => new Refusal(401, "Reconnecte-toi à ton compte Zendaya.");
+const gone = () => new Refusal(401, "Reconnectez-vous à votre compte Zendaya.");
 const later = (ms: number) => new Date(Date.now() + ms);
 
 /** Les appareils et les applications reliés à un compte, et leurs jetons. */
 @Injectable()
 export class SessionsService {
-  constructor(private readonly prisma: PrismaService, private readonly accounts: AccountsService) {}
+  constructor(private readonly prisma: PrismaService, private readonly accounts: AccountsService, private readonly mail: MailService) {}
 
   /** Le code que la page rend à Kora, inutile à qui n'a pas le secret de départ. */
-  async code(userId: number, challenge: string, device: string, outside?: Outside, db: Db = this.prisma): Promise<string> {
+  async code(userId: number, challenge: string, device: string, strong: boolean, outside?: Outside, db: Db = this.prisma): Promise<string> {
     const code = token();
     await db.loginCode.deleteMany({ where: { until: { lt: new Date() } } });
-    await db.loginCode.create({ data: { code: print(code), userId, challenge, device, until: later(CODE), ...outside } });
+    await db.loginCode.create({ data: { code: print(code), userId, challenge, device, strong, until: later(CODE), ...outside } });
     return code;
   }
 
@@ -33,17 +37,32 @@ export class SessionsService {
    * Ouvre une session et rend ses jetons. Kora y arrive par un code (PKCE),
    * le tableau de bord directement : une seule façon de créer une session.
    */
-  async open(userId: number, device: string, clientId: string | null = null, scopes: string[] = []) {
+  async open(userId: number, device: string, strong = false, clientId: string | null = null, scopes: string[] = []) {
     const user = await this.accounts.user(userId);
-    if (user.suspendedAt) throw new Refusal(403, "Ce compte est suspendu : contact@zendaya.tech.");
+    this.accounts.refuseSuspended(user);
     const [access, refresh] = [token(), token()];
     await this.prisma.session.create({
       data: {
-        userId, device, clientId, scopes,
+        userId, device, strong, clientId, scopes,
         access: print(access), accessUntil: later(ACCESS), refresh: print(refresh), refreshUntil: later(REFRESH),
       },
     });
+    if (clientId === null) await this.greet(user, device);
     return { access, refresh, expires_in: ACCESS / 1000, account: profile(user) };
+  }
+
+  /** Un appareil jamais vu : la personne est prévenue, pour le cas où ce ne serait pas elle. */
+  private async greet({ id, email, name, knownDevices }: User, device: string) {
+    if (knownDevices.includes(device)) return;
+    await this.prisma.user.update({ where: { id }, data: { knownDevices: [...knownDevices, device].slice(-KNOWN) } });
+    // Le tout premier appareil est celui de l'inscription.
+    if (knownDevices.length === 0) return;
+    const at = new Intl.DateTimeFormat("fr-FR", { dateStyle: "long", timeStyle: "short", timeZone: "Africa/Douala" }).format(new Date());
+    this.mail.later(email, "Nouvelle connexion à votre compte", [
+      `Bonjour ${name},`,
+      `Votre compte Zendaya vient d'être ouvert depuis un nouvel appareil : ${device}, le ${at} (heure de Douala).`,
+      "Si c'est vous, il n'y a rien à faire. Sinon, déconnectez cet appareil et changez votre mot de passe tout de suite.",
+    ], { label: "Ce n'était pas moi", path: "/securite" });
   }
 
   /** Un code demandé par une application ne s'échange que par elle, vers la même adresse. */
@@ -55,8 +74,8 @@ export class SessionsService {
     });
     if (!row || row.until < new Date() || row.challenge !== challengeOf(verifier)
       || row.clientId !== clientId || row.redirect !== redirect)
-      throw new Refusal(400, "Cette connexion a expiré. Recommence.");
-    return this.open(row.userId, row.device, row.clientId, row.scopes);
+      throw new Refusal(400, "Cette connexion a expiré. Recommencez.");
+    return this.open(row.userId, row.device, row.strong, row.clientId, row.scopes);
   }
 
   async refresh(given: string, clientId: string | null = null) {
@@ -95,7 +114,7 @@ export class SessionsService {
     const [row] = await this.prisma.session.updateManyAndReturn({
       where: { access: print(given), accessUntil: { gt: new Date() } },
       data: { confirmed: true, seenAt: new Date() },
-      select: { id: true, userId: true, clientId: true, scopes: true },
+      select: { id: true, userId: true, clientId: true, scopes: true, strong: true },
     });
     if (!row) throw gone();
     return row;
@@ -120,6 +139,9 @@ export class SessionsService {
 
   /** Les applications externes ne sont pas des appareils : elles se retirent une à une. */
   async leaveOthers({ id, userId }: SignedIn) {
-    await this.prisma.session.deleteMany({ where: { userId, clientId: null, id: { not: id } } });
+    await this.prisma.$transaction([
+      this.prisma.session.deleteMany({ where: { userId, clientId: null, id: { not: id } } }),
+      this.prisma.browserLogin.deleteMany({ where: { userId } }),
+    ]);
   }
 }

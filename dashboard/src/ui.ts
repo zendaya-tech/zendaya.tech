@@ -147,6 +147,23 @@ export const statusWarn = pillWarn;
 
 export const form = "grid max-w-[560px] gap-5";
 
+/** Case à cocher et sa phrase. */
+export const tick =
+  "flex min-h-8 cursor-pointer items-center gap-3 text-[14.5px] text-z-ink [&_input]:size-[18px] [&_input]:accent-z-cta";
+
+/** Pages de connexion : la question à gauche, la réponse à droite ; tout l'écran sur téléphone. */
+export const authCard =
+  "grid w-full max-w-[960px] gap-x-12 gap-y-6 bg-z-surface max-md:flex-1 max-md:content-start max-md:px-[22px] max-md:pt-7 md:min-h-[380px] md:grid-cols-2 md:rounded-[28px] md:p-9";
+export const authTitle =
+  "m-0 mt-5 mb-3 text-[clamp(1.8rem,4vw,2.5rem)] font-[400] leading-[1.18] tracking-[-0.01em] text-z-ink [overflow-wrap:anywhere]";
+export const authForm = "flex min-w-0 flex-1 flex-col gap-4";
+/** L'autre choix à gauche, en texte ; le bouton qui avance à droite. */
+export const authActions = "mt-auto flex items-center justify-end gap-2 pt-5 [&>:first-child:not(:last-child)]:mr-auto";
+export const btnText =
+  "inline-flex min-h-11 cursor-pointer items-center justify-center rounded-full border-0 bg-transparent px-3.5 text-[14.5px] font-[560] text-z-violet no-underline transition-colors hover:bg-z-violet/10 hover:text-z-violet disabled:opacity-40 -ml-3.5";
+export const accountChip =
+  "inline-flex min-h-10 max-w-full cursor-pointer items-center gap-2.5 rounded-full border border-z-line-strong bg-transparent py-1 pr-3.5 pl-1.5 text-[14.5px] text-z-ink transition-colors hover:bg-z-surface-2";
+
 export const field = "grid gap-2";
 
 export const fieldLabel = "text-[13px] font-[500] text-z-muted";

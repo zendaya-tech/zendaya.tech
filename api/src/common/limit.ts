@@ -22,7 +22,7 @@ export class Limit {
       for (const [old, { until }] of this.tries) if (until < now) this.tries.delete(old);
     const known = this.tries.get(key);
     if (known && known.until > now && known.count >= this.max)
-      throw new Refusal(429, "Trop d'essais. Attends un quart d'heure.");
+      throw new Refusal(429, "Trop d'essais. Le prochain sera possible dans un quart d'heure.");
   }
 
   clear(key: string) {

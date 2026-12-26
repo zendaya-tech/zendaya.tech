@@ -117,8 +117,10 @@ test("une application va sur le téléphone de l'équipe, pas ailleurs", async (
 test("rien ne se vend sans vérification ni paiement confirmé", async () => {
   const [maker, buyer] = [await person("Auteur"), await person("Acheteur")];
   const zip = Buffer.from("PK essai"), sha256 = createHash("sha256").update(zip).digest("hex");
-  const offer = { id: "taxi", name: "Taxi", about: "Mes courses", price: 1000, version: "1.0", zip: zip.toString("base64") };
+  const offer = { id: "taxi", name: "Taxi", about: "Mes courses", price: 1000, version: "1.0", zip: zip.toString("base64"),
+    types: ["app", "theme"], color: "#d9a300", icon: "<svg></svg>" };
   assert.equal((await call("POST", "/shop/mine", { ...offer, price: 50 }, maker)).status, 400);
+  assert.equal((await call("POST", "/shop/mine", { ...offer, icon: "<script>" }, maker)).status, 400);
   assert.equal((await call("POST", "/shop/mine", offer, maker)).status, 200);
   assert.equal((await call("GET", "/shop/addons")).body.addons.length, 0);
   assert.equal((await call("GET", "/shop/waiting", undefined, maker)).status, 403);
@@ -126,6 +128,8 @@ test("rien ne se vend sans vérification ni paiement confirmé", async () => {
   assert.equal((await call("POST", "/shop/waiting/taxi", { accept: true, sha256: "0" }, judge)).status, 409);
   assert.equal((await call("POST", "/shop/waiting/taxi", { accept: true, sha256 }, judge)).status, 200);
   assert.equal((await call("GET", "/shop/addons")).body.addons[0].price, 1000);
+  const { types, color, icon } = (await call("GET", "/shop/addons")).body.addons[0];
+  assert.deepEqual({ types, color, icon }, { types: ["app", "theme"], color: "#d9a300", icon: "<svg></svg>" });
 
   assert.equal((await call("GET", "/shop/addons/taxi", undefined, buyer)).status, 402);
   assert.equal((await call("POST", "/shop/addons/taxi/reviews", { stars: 5, text: "" }, buyer)).status, 403);

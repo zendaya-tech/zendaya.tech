@@ -25,9 +25,9 @@ export const Route = createRootRoute({
   errorComponent: ({ error }) => (
     <RootDocument>
       <main className="mx-auto grid max-w-[560px] gap-4 px-6 py-24">
-        <h1 className={ui.pageTitle}>La console ne répond pas.</h1>
+        <h1 className={ui.pageTitle}>Cette page ne s’ouvre pas.</h1>
         <p className={ui.note}>{error instanceof Error ? error.message : "Réessayez dans un instant."}</p>
-        <a className={`${ui.btn} justify-self-start`} href="/">Réessayer</a>
+        <a className={`${ui.btn} justify-self-start`} href="/">Revenir à l’accueil</a>
       </main>
     </RootDocument>
   ),

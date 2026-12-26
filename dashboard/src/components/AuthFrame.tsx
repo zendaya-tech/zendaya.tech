@@ -1,33 +1,35 @@
 import type { ReactNode } from "react";
 import logo from "@zendaya/theme/logo.png";
+import { usePrefs, useSetPref, useT } from "../i18n";
 import * as ui from "../ui";
 
-/** Les pages hors du compte : le logo, une carte, un retour au site. */
-export function AuthFrame({ title, lead, children }: { title: string; lead: string; children: ReactNode }) {
+/** Les pages hors du compte : la question à gauche, la réponse à droite. Le même dessin que la page de l'API (pages.ts). */
+export function AuthFrame({ title, lead, children }: { title: string; lead: ReactNode; children: ReactNode }) {
+  const t = useT();
+  const { language } = usePrefs();
+  const setPref = useSetPref();
   return (
-    <main className="grid min-h-screen place-items-center bg-z-bg px-4 py-10">
-      <div className="grid w-full max-w-[440px] gap-5">
-        <a
-          href="https://zendaya.tech"
-          className="mx-auto flex items-center gap-2.5 text-[15px] font-[500] text-z-muted no-underline hover:text-z-ink"
-        >
-          <img src={logo} alt="" width={40} height={40} />
-          <span className="text-[18px]"><strong className="font-[620] text-z-ink">Zendaya</strong> Technology</span>
-        </a>
-
-        <section className="grid gap-6 rounded-[28px] bg-z-surface p-[clamp(22px,5vw,38px)]">
-          <header className="grid gap-1.5 text-center">
-            <p className={ui.eyebrow}>Compte Zendaya</p>
-            <h1 className={ui.pageTitle}>{title}</h1>
-            <p className={ui.note}>{lead}</p>
-          </header>
-          {children}
-        </section>
-
-        <p className="m-0 text-center text-[13px] text-z-soft">
-          <a className={ui.link} href="https://zendaya.tech">Retour au site</a>
-        </p>
-      </div>
+    <main className="flex min-h-dvh flex-col bg-z-surface md:items-center md:justify-center md:gap-3.5 md:bg-z-bg md:p-6">
+      <section className={ui.authCard}>
+        <header>
+          <a href="https://zendaya.tech" aria-label={t("Zendaya, retour au site")} className="inline-block">
+            <img src={logo} alt="" width={48} height={48} />
+          </a>
+          <h1 className={ui.authTitle}>{title}</h1>
+          <div className={ui.note}>{lead}</div>
+        </header>
+        <div className="flex min-w-0 flex-col gap-4 md:pt-16">{children}</div>
+      </section>
+      <footer className="flex w-full max-w-[960px] flex-wrap items-center justify-between gap-x-6 gap-y-1 px-[22px] py-3 text-[13px] text-z-muted md:px-5 md:py-0">
+        <button type="button" className="min-h-9 cursor-pointer border-0 bg-transparent p-0 text-z-muted hover:underline"
+          onClick={() => void setPref("langue", language === "en" ? "fr" : "en")}>
+          {language === "en" ? "Français" : "English"}
+        </button>
+        <span className="flex gap-5">
+          <a className="text-z-muted no-underline hover:underline" href="https://zendaya.tech/#contact">{t("Aide")}</a>
+          <a className="text-z-muted no-underline hover:underline" href="https://zendaya.tech/cgu">{t("Conditions")}</a>
+        </span>
+      </footer>
     </main>
   );
 }

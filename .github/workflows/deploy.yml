@@ -44,6 +44,8 @@ jobs:
       - run: npm run check
       - run: npm test -w @zendaya/api
       - run: npm run build
+      - run: npx playwright install --with-deps chromium
+      - run: npm run essais
 
   publish:
     name: Publish ${{ matrix.service }} image
@@ -73,6 +75,10 @@ jobs:
             port: 3000
             dockerfile: api/Dockerfile
             suffix: -api
+          - service: backup
+            context: deploy/backup
+            dockerfile: deploy/backup/Dockerfile
+            suffix: -backup
     steps:
       - uses: actions/checkout@v7
       - uses: docker/setup-buildx-action@v4
@@ -83,7 +89,7 @@ jobs:
           password: ${{ secrets.GITHUB_TOKEN }}
       - uses: docker/build-push-action@v7
         with:
-          context: .
+          context: ${{ matrix.context || '.' }}
           file: ${{ matrix.dockerfile }}
           load: true
           labels: org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
@@ -102,13 +108,17 @@ jobs:
           container=
           docker network create smoke >/dev/null
           trap 'docker rm -f $container smoke-postgres >/dev/null 2>&1 || true; docker network rm smoke >/dev/null' EXIT
-          if [ "$SERVICE" = api ]; then
+          if [ "$SERVICE" = api ] || [ "$SERVICE" = backup ]; then
             docker run -d --name smoke-postgres --network smoke \
               -e POSTGRES_USER=zendaya -e POSTGRES_PASSWORD=zendaya postgres:18-alpine >/dev/null
             for _ in $(seq 1 30); do
               docker exec smoke-postgres pg_isready --host=127.0.0.1 --username=zendaya >/dev/null && break
               sleep 1
             done
+          fi
+          if [ "$SERVICE" = backup ]; then
+            sh deploy/backup/essai.sh "$SMOKE_IMAGE" smoke smoke-postgres
+            exit
           fi
           container=$(docker run -d --network smoke -e ZENDAYA_DATA_KEY="$(openssl rand -hex 32)" \
             -e DATABASE_URL=postgresql://zendaya:zendaya@smoke-postgres:5432/zendaya \
@@ -145,7 +155,7 @@ jobs:
         uses: appleboy/ssh-action@v1.2.5
         with:
           host: ${{ vars.VPS_HOST || '72.60.92.195' }}
-          username: root
+          username: ${{ vars.VPS_USER || 'root' }}
           key: ${{ secrets.VPS_SSH }}
           script: mkdir -p /opt/zendaya-tech/deploy
       - name: Upload Compose configuration
@@ -155,7 +165,7 @@ jobs:
           path: deploy/
           remote_path: /opt/zendaya-tech/deploy/
           remote_host: ${{ vars.VPS_HOST || '72.60.92.195' }}
-          remote_user: root
+          remote_user: ${{ vars.VPS_USER || 'root' }}
           remote_key: ${{ secrets.VPS_SSH }}
       - name: Pull and start all services
         uses: appleboy/ssh-action@v1.2.5
@@ -166,7 +176,7 @@ jobs:
           IMAGE_NAME: ${{ env.IMAGE_NAME }}
         with:
           host: ${{ vars.VPS_HOST || '72.60.92.195' }}
-          username: root
+          username: ${{ vars.VPS_USER || 'root' }}
           key: ${{ secrets.VPS_SSH }}
           envs: GHCR_USER,GHCR_PASSWORD,RELEASE_SHA,IMAGE_NAME
           script: |
@@ -207,11 +217,17 @@ jobs:
             export DASHBOARD_IMAGE="$IMAGE_NAME-dashboard:$RELEASE_SHA"
             export ADMIN_IMAGE="$IMAGE_NAME-admin:$RELEASE_SHA"
             export API_IMAGE="$IMAGE_NAME-api:$RELEASE_SHA"
+            export BACKUP_IMAGE="$IMAGE_NAME-backup:$RELEASE_SHA"
+            services='postgres website api dashboard admin'
+            # Sans sa clé et sa destination, la sauvegarde n'a rien à faire.
+            if grep -Eq '^BACKUP_AGE_RECIPIENT=.+$' "$config" && grep -Eq '^BACKUP_REMOTE=.+$' "$config"; then
+              services="$services backup"
+            fi
             compose() {
               docker compose -p zendaya_tech --env-file "$config" -f deploy/docker-compose.yml "$@"
             }
-            compose pull postgres website api dashboard admin
-            if ! compose up -d --wait --wait-timeout 300 postgres website api dashboard admin; then
+            compose pull $services
+            if ! compose up -d --wait --wait-timeout 300 $services; then
               compose ps -a
               exit 1
             fi

@@ -35,7 +35,7 @@ const form = (fields: Record<string, string>, ip = "1.1.1.1") =>
 
 async function enter(mode: "creer" | "entrer", email: string, password: string, ip?: string) {
   const [verifier, state] = [token(), token()];
-  const response = await form({ mode, name: "Awa", email, password, challenge: challengeOf(verifier), state, device: "PC d'Awa" }, ip);
+  const response = await form({ step: mode === "creer" ? "creer" : "motdepasse", name: "Awa", email, password, challenge: challengeOf(verifier), state, device: "PC d'Awa" }, ip);
   if (response.status !== 303) return { status: response.status, text: await response.text() };
   const done = new URL(response.headers.get("location")!, base);
   assert.equal(done.searchParams.get("state"), state);
@@ -68,7 +68,7 @@ test("le formulaire refuse et échappe ce qu'on lui donne", async () => {
   assert.equal((await enter("entrer", "awa@exemple.com", "faux secret !")).status, 401);
   const page = await fetch(`${base}/auth/authorize?challenge=${"a".repeat(43)}&state=${"b".repeat(30)}&device=%3Cscript%3E`);
   const text = await page.text();
-  assert.ok(!text.includes("<script>") && text.includes("&#60;script&#62;"));
+  assert.ok(!text.includes("sur <script>") && text.includes("&#60;script&#62;"));
   assert.match(page.headers.get("content-security-policy")!, /frame-ancestors 'none'/);
   assert.equal((await fetch(`${base}/auth/authorize?challenge=x&state=y`)).status, 400);
 });

@@ -172,8 +172,8 @@ const whooitemUrl = "https://zendaya.tech/projets/whooitem/play/";
           <h2 id="studio-plans-title">{t("Un abonnement à votre allure.", "A plan at your pace.")}</h2>
           <p class="studio-plans__lead">
             {t(
-              "Riizlou pour vos sites et Kora pour naviguer. Puis Forge pour votre gestion et notre équipe pour vous aider, quand vous grandissez.",
-              "Riizlou for your sites and Kora to browse. Then Forge for your back office and our team to help, as you grow.",
+              "L’IA de Kora chaque semaine, vos PC synchronisés et Riizlou pour vos sites. Notre équipe vous aide quand vous grandissez.",
+              "Kora AI every week, your PCs in sync and Riizlou for your sites. Our team helps as you grow.",
             )}
           </p>
         </header>
@@ -208,6 +208,8 @@ const whooitemUrl = "https://zendaya.tech/projets/whooitem/play/";
 
         {hasAccounts && (
           <p class="studio-plans__foot">
+            {t("Douze mois au prix de dix. Caracal s’essaie 14 jours gratuitement, sans carte.", "Twelve months for the price of ten. Try Caracal free for 14 days, no card needed.")}
+            <br />
             {t("Déjà client ?", "Already a client?")}{" "}
             <a class="studio-link" href={signUpHref}>{t("Suivez votre abonnement depuis votre compte Zendaya", "Track your plan from your Zendaya account")} <span aria-hidden="true">↗</span></a>
           </p>

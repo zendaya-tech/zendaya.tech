@@ -1,17 +1,20 @@
-import { All, Body, Controller, Get, HttpCode, Post, Req, Res, UseGuards } from "@nestjs/common";
+import { All, Body, Controller, Get, HttpCode, Param, Post, Req, Res, UseGuards } from "@nestjs/common";
 import { IsInt, Max, Min } from "class-validator";
 import type { Request, Response } from "express";
 import { Me, SessionGuard, type SignedIn } from "../accounts/session.guard.js";
 import { readForm } from "../accounts/sign-in-form.js";
+import { OrderId } from "../common/params.js";
 import { Refusal } from "../common/refusal.js";
 import { Word } from "../common/validation.js";
 import { AppConfig } from "../config/config.js";
 import { PaymentsService } from "./payments.service.js";
 
 const months = { message: "De 1 à 12 mois." };
+const seats = { message: "De 1 à 50 personnes." };
 class BuyDto {
   @Word("l'offre", 40) plan: string;
   @IsInt(months) @Min(1, months) @Max(12, months) months: number = 1;
+  @IsInt(seats) @Min(1, seats) @Max(50, seats) seats: number = 1;
 }
 
 @Controller("api/browser/account/payments")
@@ -26,8 +29,13 @@ export class MyPaymentsController {
 
   @Post()
   @HttpCode(200)
-  buy(@Me() me: SignedIn, @Body() { plan, months }: BuyDto) {
-    return this.payments.buy(me.userId, plan, months);
+  buy(@Me() me: SignedIn, @Body() { plan, months, seats }: BuyDto) {
+    return this.payments.buy(me.userId, plan, months, seats);
+  }
+
+  @Get(":id/receipt")
+  async receipt(@Me() me: SignedIn, @Param("id", OrderId) id: string) {
+    return { pdf: (await this.payments.receipt(me.userId, id)).toString("base64") };
   }
 }
 

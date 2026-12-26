@@ -15,8 +15,10 @@ import { Route as ConnexionRouteImport } from './routes/connexion'
 import { Route as InscriptionRouteImport } from './routes/inscription'
 import { Route as MotDePasseOublieRouteImport } from './routes/mot-de-passe-oublie'
 import { Route as NouveauMotDePasseRouteImport } from './routes/nouveau-mot-de-passe'
+import { Route as RejoindreRouteImport } from './routes/rejoindre'
 import { Route as AppIndexRouteImport } from './routes/_app.index'
 import { Route as AppAbonnementsRouteImport } from './routes/_app.abonnements'
+import { Route as AppAideRouteImport } from './routes/_app.aide'
 import { Route as AppApplicationsRouteImport } from './routes/_app.applications'
 import { Route as AppProfilRouteImport } from './routes/_app.profil'
 import { Route as AppSecuriteRouteImport } from './routes/_app.securite'
@@ -50,6 +52,11 @@ const NouveauMotDePasseRoute = NouveauMotDePasseRouteImport.update({
   path: '/nouveau-mot-de-passe',
   getParentRoute: () => rootRouteImport,
 } as any)
+const RejoindreRoute = RejoindreRouteImport.update({
+  id: '/rejoindre',
+  path: '/rejoindre',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const AppIndexRoute = AppIndexRouteImport.update({
   id: '/',
   path: '/',
@@ -58,6 +65,11 @@ const AppIndexRoute = AppIndexRouteImport.update({
 const AppAbonnementsRoute = AppAbonnementsRouteImport.update({
   id: '/abonnements',
   path: '/abonnements',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppAideRoute = AppAideRouteImport.update({
+  id: '/aide',
+  path: '/aide',
   getParentRoute: () => AppRoute,
 } as any)
 const AppApplicationsRoute = AppApplicationsRouteImport.update({
@@ -83,7 +95,9 @@ export interface FileRoutesByFullPath {
   '/inscription': typeof InscriptionRoute
   '/mot-de-passe-oublie': typeof MotDePasseOublieRoute
   '/nouveau-mot-de-passe': typeof NouveauMotDePasseRoute
+  '/rejoindre': typeof RejoindreRoute
   '/abonnements': typeof AppAbonnementsRoute
+  '/aide': typeof AppAideRoute
   '/applications': typeof AppApplicationsRoute
   '/profil': typeof AppProfilRoute
   '/securite': typeof AppSecuriteRoute
@@ -94,7 +108,9 @@ export interface FileRoutesByTo {
   '/inscription': typeof InscriptionRoute
   '/mot-de-passe-oublie': typeof MotDePasseOublieRoute
   '/nouveau-mot-de-passe': typeof NouveauMotDePasseRoute
+  '/rejoindre': typeof RejoindreRoute
   '/abonnements': typeof AppAbonnementsRoute
+  '/aide': typeof AppAideRoute
   '/applications': typeof AppApplicationsRoute
   '/profil': typeof AppProfilRoute
   '/securite': typeof AppSecuriteRoute
@@ -108,7 +124,9 @@ export interface FileRoutesById {
   '/inscription': typeof InscriptionRoute
   '/mot-de-passe-oublie': typeof MotDePasseOublieRoute
   '/nouveau-mot-de-passe': typeof NouveauMotDePasseRoute
+  '/rejoindre': typeof RejoindreRoute
   '/_app/abonnements': typeof AppAbonnementsRoute
+  '/_app/aide': typeof AppAideRoute
   '/_app/applications': typeof AppApplicationsRoute
   '/_app/profil': typeof AppProfilRoute
   '/_app/securite': typeof AppSecuriteRoute
@@ -123,7 +141,9 @@ export interface FileRouteTypes {
     | '/inscription'
     | '/mot-de-passe-oublie'
     | '/nouveau-mot-de-passe'
+    | '/rejoindre'
     | '/abonnements'
+    | '/aide'
     | '/applications'
     | '/profil'
     | '/securite'
@@ -134,7 +154,9 @@ export interface FileRouteTypes {
     | '/inscription'
     | '/mot-de-passe-oublie'
     | '/nouveau-mot-de-passe'
+    | '/rejoindre'
     | '/abonnements'
+    | '/aide'
     | '/applications'
     | '/profil'
     | '/securite'
@@ -147,7 +169,9 @@ export interface FileRouteTypes {
     | '/inscription'
     | '/mot-de-passe-oublie'
     | '/nouveau-mot-de-passe'
+    | '/rejoindre'
     | '/_app/abonnements'
+    | '/_app/aide'
     | '/_app/applications'
     | '/_app/profil'
     | '/_app/securite'
@@ -161,6 +185,7 @@ export interface RootRouteChildren {
   InscriptionRoute: typeof InscriptionRoute
   MotDePasseOublieRoute: typeof MotDePasseOublieRoute
   NouveauMotDePasseRoute: typeof NouveauMotDePasseRoute
+  RejoindreRoute: typeof RejoindreRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -207,6 +232,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof NouveauMotDePasseRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/rejoindre': {
+      id: '/rejoindre'
+      path: '/rejoindre'
+      fullPath: '/rejoindre'
+      preLoaderRoute: typeof RejoindreRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/_app/': {
       id: '/_app/'
       path: '/'
@@ -219,6 +251,13 @@ declare module '@tanstack/react-router' {
       path: '/abonnements'
       fullPath: '/abonnements'
       preLoaderRoute: typeof AppAbonnementsRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/aide': {
+      id: '/_app/aide'
+      path: '/aide'
+      fullPath: '/aide'
+      preLoaderRoute: typeof AppAideRouteImport
       parentRoute: typeof AppRoute
     }
     '/_app/applications': {
@@ -247,6 +286,7 @@ declare module '@tanstack/react-router' {
 
 interface AppRouteChildren {
   AppAbonnementsRoute: typeof AppAbonnementsRoute
+  AppAideRoute: typeof AppAideRoute
   AppApplicationsRoute: typeof AppApplicationsRoute
   AppProfilRoute: typeof AppProfilRoute
   AppSecuriteRoute: typeof AppSecuriteRoute
@@ -255,6 +295,7 @@ interface AppRouteChildren {
 
 const AppRouteChildren: AppRouteChildren = {
   AppAbonnementsRoute: AppAbonnementsRoute,
+  AppAideRoute: AppAideRoute,
   AppApplicationsRoute: AppApplicationsRoute,
   AppProfilRoute: AppProfilRoute,
   AppSecuriteRoute: AppSecuriteRoute,
@@ -270,6 +311,7 @@ const rootRouteChildren: RootRouteChildren = {
   InscriptionRoute: InscriptionRoute,
   MotDePasseOublieRoute: MotDePasseOublieRoute,
   NouveauMotDePasseRoute: NouveauMotDePasseRoute,
+  RejoindreRoute: RejoindreRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

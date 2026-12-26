@@ -1,16 +1,19 @@
 import { Outlet, createFileRoute } from "@tanstack/react-router";
 import { Shell } from "../components/Shell";
-import { getOperator } from "../server/admin";
+import { getInbox, getOperator } from "../server/admin";
 
 // Toutes les pages de la console passent par ici. /connexion vit en dehors.
 export const Route = createFileRoute("/_app")({
-  loader: () => getOperator(),
+  loader: async () => {
+    const operator = await getOperator();
+    return { operator, inbox: await getInbox() };
+  },
   component: AppLayout,
 });
 
 function AppLayout() {
   return (
-    <Shell operator={Route.useLoaderData()}>
+    <Shell {...Route.useLoaderData()}>
       <Outlet />
     </Shell>
   );

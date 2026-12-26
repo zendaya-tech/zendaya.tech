@@ -1,6 +1,7 @@
 import { Injectable } from "@nestjs/common";
 import { type Db, PrismaService } from "../prisma/prisma.service.js";
-import { PAGE } from "./console.dto.js";
+import { type AuditQuery, PAGE } from "./console.dto.js";
+import { auditWhere } from "./text.js";
 
 /** Le journal de la console : qui a fait quoi. */
 @Injectable()
@@ -18,9 +19,9 @@ export class AuditService {
     }));
   }
 
-  async list(before: number | undefined) {
+  async list(query: AuditQuery) {
     const rows = await this.prisma.auditEntry.findMany({
-      where: before ? { id: { lt: before } } : {}, orderBy: { id: "desc" }, take: PAGE,
+      where: auditWhere(query), orderBy: { id: "desc" }, take: PAGE,
     });
     return rows.map(({ id, at, actorEmail, action, target, detail }) => ({ id, at: at.getTime(), actor: actorEmail, action, target, detail }));
   }

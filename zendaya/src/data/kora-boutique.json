@@ -1,0 +1,121 @@
+{
+    "addons":  [
+                   {
+                       "id":  "ambiance",
+                       "name":  "Ambiance",
+                       "about":  "Change les fonds, le cadre arrondi autour de la page, et écrit dessus",
+                       "author":  "Zendaya",
+                       "version":  "1.1",
+                       "sha256":  "447cb10d56e5b3d31c894bc2d6afdccb650b813598ee7b6e8e967caebc995e87",
+                       "types":  [
+                                     "theme"
+                                 ],
+                       "color":  "#7a3ff2",
+                       "icon":  "\u003csvg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"black\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"\u003e\u003cpath d=\"M12 3a9 9 0 0 0 0 18c1.700 0 2-1.100 1.500-2.200-.6-1.300.2-2.800 1.800-2.800H18a3 3 0 0 0 3-3c0-5.500-4-10-9-10z\"/\u003e\u003cpath d=\"M7.500 11h.01M10 7.500h.01M14.500 7.500h.01M17 11h.01\"/\u003e\u003c/svg\u003e"
+                   },
+                   {
+                       "id":  "caisse",
+                       "name":  "Caisse",
+                       "about":  "Vends, imprime le reçu, suis ton stock. À plusieurs : le vendeur vend, le gérant voit tout",
+                       "author":  "Zendaya",
+                       "version":  "1.0",
+                       "sha256":  "3aab4a8bc3cc91ae54868af769dd2903ce22ab9351a72ae0d57143311003a5cd",
+                       "types":  [
+                                     "app"
+                                 ],
+                       "color":  "#0f9d74",
+                       "icon":  "\u003csvg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"black\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"\u003e\u003crect x=\"3\" y=\"11\" width=\"18\" height=\"10\" rx=\"2\"/\u003e\u003cpath d=\"M6 11V7h8v4\"/\u003e\u003cpath d=\"M10 7V3h8v4\"/\u003e\u003cpath d=\"M8 16h.01M12 16h.01M16 16h.01\"/\u003e\u003c/svg\u003e"
+                   },
+                   {
+                       "id":  "compteur-de-temps",
+                       "name":  "Compteur de temps",
+                       "about":  "Le temps passé dans Kora aujourd\u0027hui, et l\u0027heure",
+                       "author":  "Zendaya",
+                       "version":  "1.0",
+                       "sha256":  "642f47f1ace78fbf65a7d90a7ad080119de543fef323a34a6c8c51bccc0bf4a8",
+                       "types":  [
+                                     "app"
+                                 ],
+                       "color":  "#e8912d",
+                       "icon":  "\u003csvg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"black\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"\u003e\u003ccircle cx=\"12\" cy=\"13\" r=\"8\"/\u003e\u003cpath d=\"M12 9v4l2.500 2\"/\u003e\u003cpath d=\"M9.500 2h5\"/\u003e\u003c/svg\u003e"
+                   },
+                   {
+                       "id":  "eleve",
+                       "name":  "Élève",
+                       "about":  "Moyennes, devoirs, cours et révisions. L\u0027IA fait des questions à partir de tes cours, et te rappelle de les revoir",
+                       "author":  "Zendaya",
+                       "version":  "1.0",
+                       "sha256":  "15329aa642c3d32f7b48954a34edca3e756be3fed77e50f8a02b31de63e9d1cc",
+                       "types":  [
+                                     "app"
+                                 ],
+                       "color":  "#3b6cf0",
+                       "icon":  "\u003csvg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"black\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"\u003e\u003cpath d=\"M12 4L2 9l10 5 10-5z\"/\u003e\u003cpath d=\"M6 11.500V17c0 1.500 3 3 6 3s6-1.500 6-3v-5.500\"/\u003e\u003cpath d=\"M22 9v6\"/\u003e\u003c/svg\u003e"
+                   },
+                   {
+                       "id":  "ma-boutique",
+                       "name":  "Ma boutique",
+                       "about":  "Produits, clients et dépenses dans une seule application à plusieurs pages. L\u0027IA peut la tenir pour toi",
+                       "author":  "Zendaya",
+                       "version":  "1.0",
+                       "sha256":  "b8d29d96a12e412055ac65830da03428097a3936eb9e0e1c753f03f7f91b0015",
+                       "types":  [
+                                     "app"
+                                 ],
+                       "color":  "#e0457b",
+                       "icon":  "\u003csvg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"black\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"\u003e\u003cpath d=\"M3 9l1.5-5h15L21 9\"/\u003e\u003cpath d=\"M3 9a3 3 0 0 0 6 0 3 3 0 0 0 6 0 3 3 0 0 0 6 0\"/\u003e\u003cpath d=\"M5 12v8h14v-8\"/\u003e\u003cpath d=\"M10 20v-5h4v5\"/\u003e\u003c/svg\u003e"
+                   },
+                   {
+                       "id":  "mes-depenses",
+                       "name":  "Mes dépenses",
+                       "about":  "Note tes dépenses, suis ton budget du mois. L\u0027IA peut en ajouter pour toi",
+                       "author":  "Zendaya",
+                       "version":  "1.1",
+                       "sha256":  "5cf3cb6564c7278d16e220b5aca23b3883087ee8d433992c47bd3693c7be7129",
+                       "types":  [
+                                     "app"
+                                 ],
+                       "color":  "#e2553d",
+                       "icon":  "\u003csvg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"black\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"\u003e\u003cpath d=\"M20 7V5a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v3\"/\u003e\u003cpath d=\"M3 6v12a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-3\"/\u003e\u003cpath d=\"M21 12h-4a2 2 0 0 0 0 4h4z\"/\u003e\u003c/svg\u003e"
+                   },
+                   {
+                       "id":  "prospects-whatsapp",
+                       "name":  "Prospects WhatsApp",
+                       "about":  "Qui relancer, quand et avec quel message. Il lit la conversation ouverte si tu l\u0027acceptes ; c\u0027est toujours toi qui envoies",
+                       "author":  "Zendaya",
+                       "version":  "1.0",
+                       "sha256":  "7c1d186158800c64f5b6d416ff69d5828f74fd86c7a3dfd19d60115e75133be0",
+                       "types":  [
+                                     "app"
+                                 ],
+                       "color":  "#17a05d",
+                       "icon":  "\u003csvg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"black\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"\u003e\u003cpath d=\"M21 11.500a8.500 8.500 0 0 1-12.600 7.400L3 21l2.100-5.400A8.500 8.500 0 1 1 21 11.500z\"/\u003e\u003cpath d=\"M9 11.500l2 2 4-4\"/\u003e\u003c/svg\u003e"
+                   },
+                   {
+                       "id":  "suivi-mobile-money",
+                       "name":  "Suivi Mobile Money",
+                       "about":  "Colle les SMS de ton opérateur : entrées, sorties, frais et ventes retrouvées. Tout reste chez toi",
+                       "author":  "Zendaya",
+                       "version":  "1.0",
+                       "sha256":  "dfa3334153a34c6a0900427991d248cf7636bb41e00c92e9992cec9e25c24d12",
+                       "types":  [
+                                     "app"
+                                 ],
+                       "color":  "#d9a300",
+                       "icon":  "\u003csvg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"black\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"\u003e\u003crect x=\"6\" y=\"2\" width=\"12\" height=\"20\" rx=\"3\"/\u003e\u003cpath d=\"M10 18h4\"/\u003e\u003cpath d=\"M9.500 9.500h5M9.500 12.500h5\"/\u003e\u003c/svg\u003e"
+                   },
+                   {
+                       "id":  "tri-par-site",
+                       "name":  "Tri par site",
+                       "about":  "Range chaque nouvel onglet dans le groupe de son site",
+                       "author":  "Zendaya",
+                       "version":  "1.0",
+                       "sha256":  "2ac3f77af1b4cc81a90626c7b0359b1ed8074c3f3d1aadcd89474912447ebc7a",
+                       "types":  [
+                                     "app"
+                                 ],
+                       "color":  "#1f9bc4",
+                       "icon":  "\u003csvg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"\u003e\u003crect x=\"3\" y=\"4\" width=\"18\" height=\"6\" rx=\"2\"/\u003e\u003cpath d=\"M7 14h14M7 18h14M3 14v4\"/\u003e\u003c/svg\u003e"
+                   }
+               ]
+}

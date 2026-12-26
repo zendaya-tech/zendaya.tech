@@ -1,24 +1,26 @@
 import * as ui from "../ui";
 import { createFileRoute, getRouteApi, Link } from "@tanstack/react-router";
 import type { FormEvent } from "react";
+import { can, reminder, ROLES, whatsapp } from "../access";
 import { useAction, Wrong } from "../components/action";
 import { Field, text } from "../components/form";
 import { States } from "../components/States";
-import { closeSessions, editUser, getPlans, getUser, saveSubscription, stopSubscription } from "../server/admin";
+import { closeSessions, editUser, getOperator, getPlans, getUser, saveSubscription, stopSubscription, type Role } from "../server/admin";
 
 export const Route = createFileRoute("/_app/utilisateurs_/$id")({
   component: Compte,
   loader: async ({ params }) => {
-    const [user, plans] = await Promise.all([getUser({ data: { id: Number(params.id) } }), getPlans()]);
-    return { user, plans };
+    const [user, operator] = await Promise.all([getUser({ data: { id: Number(params.id) } }), getOperator()]);
+    return { user, plans: can(operator, "abonnements") ? await getPlans() : [] };
   },
 });
 
 function Compte() {
   const { user, plans } = Route.useLoaderData();
-  const me = getRouteApi("/_app").useLoaderData();
+  const { operator: me } = getRouteApi("/_app").useLoaderData();
   const { busy, error, run } = useAction();
-  const locked = user.owner || user.id === me.id;
+  // Son propre compte et celui du serveur ne se changent pas ici.
+  const locked = user.owner || user.id === me.id || !can(me, null);
   const sub = user.subscription;
 
   function subscribe(event: FormEvent<HTMLFormElement>) {
@@ -26,7 +28,7 @@ function Compte() {
     const form = new FormData(event.currentTarget);
     void run(() => saveSubscription({ data: { id: user.id, plan: text(form, "plan"), renews: text(form, "renews") } }));
   }
-  const change = (question: string, changes: { admin?: boolean; suspended?: boolean }) => {
+  const change = (question: string, changes: { role?: Role; suspended?: boolean }) => {
     if (window.confirm(question)) void run(() => editUser({ data: { id: user.id, ...changes } }));
   };
 
@@ -36,7 +38,7 @@ function Compte() {
         <div>
           <p className={ui.eyebrow}><Link className={ui.link} to="/utilisateurs">Comptes</Link></p>
           <h1 className={ui.pageTitle}>{user.name}</h1>
-          <p className={ui.note}>{user.email} · compte n° {user.id}, créé le {user.createdAt}</p>
+          <p className={ui.note}>{user.email}{user.phone ? ` · +${user.phone}` : ""} · compte n° {user.id}, créé le {user.createdAt}</p>
         </div>
         <States user={user} />
       </header>
@@ -46,9 +48,13 @@ function Compte() {
         <h2 className={ui.sectionTitle} id="abonnement">Abonnement</h2>
         <form key={`${sub?.plan} ${sub?.dueDay}`} className={`${ui.card} gap-5`} onSubmit={subscribe}>
           <p className={ui.note}>
-            {sub ? `Abonné depuis le ${sub.since}${sub.due ? `, échéance le ${sub.due}` : ", sans échéance"}.`
-              : "Aucun abonnement. Enregistrez-le ici une fois le paiement reçu."}
+            {sub ? `${sub.trial ? `Essai gratuit de ${sub.plan}` : sub.plan} depuis le ${sub.since}${sub.due ? `, échéance le ${sub.due}` : ", sans échéance"}${sub.seats > 1 ? `, ${sub.seats} places` : ""}.`
+              : can(me, "abonnements") ? "Aucun abonnement. Enregistrez-le ici une fois le paiement reçu." : "Aucun abonnement."}
           </p>
+          {sub?.due && user.phone ? (
+            <a className={`${ui.btnGhost} justify-self-start`} href={whatsapp(user.phone, reminder(sub.plan, sub.due, sub.overdue))} target="_blank" rel="noopener noreferrer">Relancer sur WhatsApp</a>
+          ) : null}
+          {can(me, "abonnements") ? <>
           <div className="grid gap-4 sm:grid-cols-2">
             <label className={ui.field}>
               <span className={ui.fieldLabel}>Offre</span>
@@ -69,6 +75,7 @@ function Compte() {
               </button>
             ) : null}
           </div>
+          </> : null}
         </form>
       </section>
 
@@ -82,7 +89,7 @@ function Compte() {
                 {user.sessions} appareil{user.sessions > 1 ? "s" : ""} · double authentification {user.two_factor ? "activée" : "non activée"} · adresse {user.email_verified ? "vérifiée" : "non vérifiée"}
               </span>
             </span>
-            {user.sessions === 0 || (user.owner && user.id !== me.id) ? null : (
+            {user.sessions === 0 || !can(me, "deconnexion") || (user.owner && user.id !== me.id) ? null : (
               <button type="button" className={ui.btnGhost} disabled={busy}
                 onClick={() => window.confirm(`Déconnecter ${user.name} partout ?`) && void run(() => closeSessions({ data: { id: user.id } }))}>
                 Déconnecter
@@ -99,16 +106,19 @@ function Compte() {
           </li>
           <li className={ui.listItem}>
             <span className={ui.listBody}>
-              <span className={ui.listTitle}>Administration</span>
+              <span className={ui.listTitle}>Rôle dans l’équipe</span>
               <span className={ui.listText}>
-                {user.owner ? "Nommé sur le serveur, dans ZENDAYA_ADMINS" : user.admin ? "Peut tout faire dans cette console" : "Aucun accès à cette console"}
+                {user.owner ? "Nommé sur le serveur, dans ZENDAYA_ADMINS" : ROLES[user.role].about}
               </span>
             </span>
             {locked ? null : (
-              <button type="button" className={ui.btnGhost} disabled={busy}
-                onClick={() => change(user.admin ? `Retirer l’administration à ${user.name} ?` : `Donner tous les droits de la console à ${user.name} ?`, { admin: !user.admin })}>
-                {user.admin ? "Retirer" : "Nommer"}
-              </button>
+              <select className={`${ui.input} min-h-10! px-3 text-[14px]!`} aria-label={`Rôle de ${user.name}`} value={user.role} disabled={busy}
+                onChange={(event) => {
+                  const role = event.target.value as Role;
+                  change(role === "member" ? `Retirer à ${user.name} l’accès à la console ?` : `Donner à ${user.name} le rôle ${ROLES[role].name} ?`, { role });
+                }}>
+                {Object.entries(ROLES).map(([id, role]) => <option key={id} value={id}>{role.name}</option>)}
+              </select>
             )}
           </li>
           {locked ? null : (

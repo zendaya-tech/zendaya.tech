@@ -21,6 +21,10 @@ export class AppConfig {
   mail: { url: string; from: string } | null;
   /** Les administrateurs que la console ne peut pas retirer : des numéros, une adresse n'étant pas vérifiée. */
   owners: ReadonlySet<number>;
+  /** La console exige un second facteur. Ne se coupe que sur sa propre machine. */
+  strongTeam: boolean;
+  /** Les clés d'accès valent pour tout le domaine, mais seulement sur nos propres pages. */
+  passkeys: { domain: string; origins: string[] };
   /** Le compte marchand CinetPay. Sans lui, rien ne se vend. */
   cinetpay: { key: string; site: string } | null;
 }
@@ -40,16 +44,24 @@ function readDataKey(given: string | undefined, production: boolean): Buffer {
 
 export function readConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
   if (!env.DATABASE_URL) throw new Error("DATABASE_URL manque : l'adresse de PostgreSQL. Voir api/.env.example.");
+  const production = env.NODE_ENV === "production";
+  const host = env.PUBLIC_HOST ?? "https://api.zendaya.tech";
+  const dashboard = env.DASHBOARD_URL || "https://dashboard.zendaya.tech";
   const { CINETPAY_APIKEY: key, CINETPAY_SITE_ID: site, SMTP_URL: smtp } = env;
   return {
     databaseUrl: env.DATABASE_URL,
-    dataKey: readDataKey(env.ZENDAYA_DATA_KEY, env.NODE_ENV === "production"),
+    dataKey: readDataKey(env.ZENDAYA_DATA_KEY, production),
     shopDir: env.SHOP_DIR ?? join(ROOT, "boutique"),
     proxied: env.TRUST_PROXY === "1",
-    host: env.PUBLIC_HOST ?? "https://api.zendaya.tech",
-    dashboard: env.DASHBOARD_URL || "https://dashboard.zendaya.tech",
+    host,
+    dashboard,
     mail: smtp ? { url: smtp, from: env.MAIL_FROM || "Zendaya <contact@zendaya.tech>" } : null,
     owners: new Set((env.ZENDAYA_ADMINS ?? "").split(",").filter(Boolean).map(Number)),
+    strongTeam: production || env.ADMIN_SANS_CODE !== "1",
+    passkeys: {
+      domain: env.PASSKEY_DOMAIN || "zendaya.tech",
+      origins: [host, dashboard, env.AUTH_URL || "https://auth.zendaya.tech", env.ADMIN_URL || "https://admin.zendaya.tech"],
+    },
     cinetpay: key && site ? { key, site } : null,
   };
 }

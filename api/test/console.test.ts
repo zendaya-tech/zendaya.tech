@@ -48,7 +48,9 @@ test("aucune route de la console ne s'ouvre à un compte ordinaire", async () =>
     ["GET", "/me"], ["GET", "/metrics"], ["GET", "/users"], ["GET", "/users/1"], ["PATCH", "/users/1"],
     ["PUT", "/users/2/subscription"], ["DELETE", "/users/2/subscription"], ["GET", "/clients"], ["POST", "/clients"],
     ["PUT", "/clients/x-y"], ["DELETE", "/clients/x-y"], ["GET", "/plans"], ["POST", "/plans"], ["PUT", "/plans/lion"], ["GET", "/audit"],
-    ["GET", "/payments"], ["GET", "/shop"], ["GET", "/shop/x-y"], ["POST", "/shop/x-y"], ["DELETE", "/users/2/sessions"],
+    ["GET", "/payments"], ["GET", "/inbox"], ["GET", "/months"], ["GET", "/audience"], ["GET", "/tickets"], ["GET", "/tickets/1"],
+    ["POST", "/tickets/1"], ["POST", "/tickets/1/close"], ["GET", "/leads"], ["PATCH", "/leads/1"], ["DELETE", "/leads/1"],
+    ["GET", "/export/users"], ["GET", "/export/payments"], ["GET", "/export/audit"], ["GET", "/ai"], ["PUT", "/ai"], ["GET", "/shop"], ["GET", "/shop/x-y"], ["POST", "/shop/x-y"], ["DELETE", "/users/2/sessions"],
   ];
   for (const [method, path] of routes) {
     const body = method === "GET" || method === "DELETE" ? undefined : {};
@@ -62,15 +64,15 @@ test("aucune route de la console ne s'ouvre à un compte ordinaire", async () =>
 test("on nomme, on retire et on suspend, sauf soi-même et le propriétaire", async () => {
   await signUp("chef");
   const id = (await call("GET", "/admin/users?q=chef", undefined, boss)).body.users[0].id;
-  assert.equal((await call("PATCH", `/admin/users/${id}`, { admin: true }, boss)).body.admin, true);
+  assert.equal((await call("PATCH", `/admin/users/${id}`, { role: "admin" }, boss)).body.role, "admin");
   const chef = (await signIn("chef", {}, "admin")).body.access;
-  assert.equal((await call("PATCH", "/admin/users/1", { admin: false }, chef)).status, 409);
+  assert.equal((await call("PATCH", "/admin/users/1", { role: "member" }, chef)).status, 409);
   assert.equal((await call("PATCH", `/admin/users/${id}`, { suspended: true }, chef)).status, 409);
   assert.equal((await call("PATCH", `/admin/users/${id}`, { suspended: "oui" }, boss)).status, 400);
   assert.equal((await call("PATCH", `/admin/users/${id}`, { suspended: true }, boss)).body.suspended, true);
   assert.equal((await call("GET", "/admin/me", undefined, chef)).status, 401, "coupé tout de suite");
   assert.equal((await signIn("chef")).status, 403);
-  await call("PATCH", `/admin/users/${id}`, { suspended: false, admin: false }, boss);
+  await call("PATCH", `/admin/users/${id}`, { suspended: false, role: "member" }, boss);
   assert.equal((await signIn("chef")).status, 200);
   assert.equal((await signIn("chef", {}, "admin")).status, 403);
 });
@@ -118,10 +120,15 @@ test("une application externe ne reçoit que ce qu'on lui accorde", async () => 
   assert.ok(!(await page.text()).includes("Forge <b>"));
 
   const authorize = async () => {
-    const response = await fetch(`${base}/oauth/authorize`, {
-      method: "POST", redirect: "manual",
-      body: new URLSearchParams({ ...ask, mode: "entrer", email: "awa@exemple.com", password: PASSWORD }),
-    });
+    const step = (fields: Record<string, string>) =>
+      fetch(`${base}/oauth/authorize`, { method: "POST", redirect: "manual", body: new URLSearchParams({ ...ask, ...fields }) });
+    const consent = await step({ step: "motdepasse", email: "awa@exemple.com", password: PASSWORD });
+    assert.equal(consent.status, 200, "le mot de passe seul n'autorise rien");
+    const pass = /name="pass" value="([0-9a-f]+)"/.exec(await consent.text())![1]!;
+    assert.equal((await step({ step: "accord", pass, state: "un-autre-etat-au-hasard" })).status, 400, "l'accord ne vaut que pour cette demande");
+    const again = /name="pass" value="([0-9a-f]+)"/.exec(await (await step({ step: "motdepasse", email: "awa@exemple.com", password: PASSWORD })).text())![1]!;
+    const response = await step({ step: "accord", pass: again });
+    assert.equal((await step({ step: "accord", pass: again })).status, 400, "un accord ne sert qu'une fois");
     const back = new URL(response.headers.get("location")!);
     assert.equal(back.origin + back.pathname, app.redirects[0]);
     assert.equal(back.searchParams.get("state"), ask.state);
@@ -178,9 +185,9 @@ test("la double authentification est demandée partout, et un code ne ressert pa
 
   const kora = await fetch(`${base}/browser/auth/authorize`, {
     method: "POST", redirect: "manual",
-    body: new URLSearchParams({ mode: "entrer", email: "sure@exemple.com", password: PASSWORD, challenge: challengeOf(token()), state: token() }),
+    body: new URLSearchParams({ step: "motdepasse", email: "sure@exemple.com", password: PASSWORD, challenge: challengeOf(token()), state: token() }),
   });
-  assert.equal(kora.status, 401);
+  assert.equal(kora.status, 200);
   assert.match(await kora.text(), /name="otp"/);
 
   assert.equal((await call("POST", "/browser/account/two-factor/stop", { password: "pas le bon" }, access)).status, 403);

@@ -2,7 +2,8 @@ import logo from "@zendaya/theme/logo.png";
 import { Link, useLocation } from "@tanstack/react-router";
 import * as ui from "../ui";
 import { type CSSProperties, type ReactNode, useRef } from "react";
-import { signOut, type Operator } from "../server/admin";
+import { can } from "../access";
+import { signOut, type Inbox, type Operator } from "../server/admin";
 
 function Icon({ children }: { children: ReactNode }) {
   return (
@@ -16,6 +17,7 @@ function Icon({ children }: { children: ReactNode }) {
 const nav = [
   {
     to: "/",
+    area: "equipe",
     label: "Vue d’ensemble",
     tint: "#b5651d",
     icon: (
@@ -27,6 +29,7 @@ const nav = [
   },
   {
     to: "/utilisateurs",
+    area: "comptes",
     label: "Comptes",
     tint: "#1f8a5f",
     icon: (
@@ -38,24 +41,27 @@ const nav = [
     ),
   },
   {
-    to: "/applications",
-    label: "Applications",
-    tint: "#2c6bd4",
+    to: "/demandes",
+    area: "aide",
+    label: "Demandes",
+    tint: "#a83f7a",
     icon: (
       <>
-        <rect x="2.6" y="4.4" width="14.8" height="11.2" rx="2" />
-        <path d="M2.6 8.2h14.8M5.8 12h3.4" />
+        <path d="M3 5.2A1.7 1.7 0 0 1 4.7 3.5h10.6A1.7 1.7 0 0 1 17 5.2v7a1.7 1.7 0 0 1-1.7 1.7H9l-4 3v-3h-.3A1.7 1.7 0 0 1 3 12.2Z" />
+        <path d="M6.6 7.4h6.8M6.6 10.2h4" />
       </>
     ),
   },
   {
     to: "/offres",
+    area: "offres",
     label: "Offres",
     tint: "#0f8f9e",
     icon: <path d="M3 7.5h14M3 7.5v7.8A1.7 1.7 0 0 0 4.7 17h10.6a1.7 1.7 0 0 0 1.7-1.7V7.5M3 7.5 4.8 3.6h10.4L17 7.5" />,
   },
   {
     to: "/paiements",
+    area: "paiements",
     label: "Paiements",
     tint: "#2f7d4f",
     icon: (
@@ -67,6 +73,7 @@ const nav = [
   },
   {
     to: "/boutique",
+    area: "boutique",
     label: "Boutique",
     tint: "#c0442e",
     icon: (
@@ -77,7 +84,32 @@ const nav = [
     ),
   },
   {
+    to: "/applications",
+    area: null,
+    label: "Applications",
+    tint: "#2c6bd4",
+    icon: (
+      <>
+        <rect x="2.6" y="4.4" width="14.8" height="11.2" rx="2" />
+        <path d="M2.6 8.2h14.8M5.8 12h3.4" />
+      </>
+    ),
+  },
+  {
+    to: "/ia",
+    area: null,
+    label: "IA",
+    tint: "#8a3fd1",
+    icon: (
+      <>
+        <path d="M9 3.4 10.7 8l4.6 1.7-4.6 1.7L9 16l-1.7-4.6-4.6-1.7L7.3 8Z" />
+        <path d="M15.6 3.2v3.2M14 4.8h3.2" />
+      </>
+    ),
+  },
+  {
     to: "/journal",
+    area: null,
     label: "Journal",
     tint: "#5b32ce",
     icon: (
@@ -89,9 +121,18 @@ const nav = [
   },
 ] as const;
 
+type Item = (typeof nav)[number];
 /** Sur téléphone : quatre onglets, et le reste derrière « Plus ». */
-const tabs = nav.filter((item) => ["/", "/utilisateurs", "/offres", "/paiements"].includes(item.to));
-const others = nav.filter((item) => !tabs.includes(item));
+const TABS = 4;
+
+const waiting = (item: Item, inbox: Inbox) =>
+  ({ "/utilisateurs": inbox.overdue, "/demandes": inbox.tickets + inbox.leads, "/boutique": inbox.shop } as Partial<Record<Item["to"], number>>)[item.to] ?? 0;
+
+const Count = ({ of, className = "" }: { of: number; className?: string }) => (of === 0 ? null : (
+  <span className={`grid h-5 min-w-5 place-items-center rounded-full bg-z-danger px-1.5 text-[11.5px] font-[640] text-white ${className}`}>
+    {of > 99 ? "99+" : of}<span className="sr-only"> à traiter</span>
+  </span>
+));
 
 const exit = <path d="M8 3.5H5A1.5 1.5 0 0 0 3.5 5v10A1.5 1.5 0 0 0 5 16.5h3M12.5 13 16 9.8l-3.5-3.2M16 9.8H7.5" />;
 
@@ -143,7 +184,9 @@ function Compte({ operator }: { operator: Operator }) {
   );
 }
 
-export function Shell({ operator, children }: { operator: Operator; children: ReactNode }) {
+export function Shell({ operator, inbox, children }: { operator: Operator; inbox: Inbox; children: ReactNode }) {
+  const open = nav.filter((item) => can(operator, item.area));
+  const [tabs, others] = [open.slice(0, TABS), open.slice(TABS)];
   return (
     <div className={ui.shell}>
       <header className={ui.topbar}>
@@ -155,7 +198,7 @@ export function Shell({ operator, children }: { operator: Operator; children: Re
 
       <div className={ui.body}>
         <nav className={ui.side} aria-label="Sections de la console">
-          {nav.map((item) => (
+          {open.map((item) => (
             <Link
               key={item.to}
               to={item.to}
@@ -168,6 +211,7 @@ export function Shell({ operator, children }: { operator: Operator; children: Re
                 <Icon>{item.icon}</Icon>
               </span>
               {item.label}
+              <Count of={waiting(item, inbox)} className="ml-auto" />
             </Link>
           ))}
         </nav>
@@ -184,26 +228,28 @@ export function Shell({ operator, children }: { operator: Operator; children: Re
             className={ui.tab}
             activeProps={{ className: "is-active" }}
           >
-            <span className={ui.tabIcon}>
+            <span className={`${ui.tabIcon} relative`}>
               <Icon>{item.icon}</Icon>
+              <Count of={waiting(item, inbox)} className="absolute -top-1 right-0" />
             </span>
             {item.to === "/" ? "Accueil" : item.label}
           </Link>
         ))}
-        <Plus />
+        {others.length > 0 ? <Plus others={others} inbox={inbox} /> : null}
       </nav>
     </div>
   );
 }
 
-function Plus() {
+function Plus({ others, inbox }: { others: Item[]; inbox: Inbox }) {
   const panel = useRef<HTMLDivElement>(null);
   const { pathname } = useLocation();
   const here = others.some((item) => pathname.startsWith(item.to));
   return (
     <>
       <button type="button" popoverTarget="menu-plus" className={`${ui.tab} cursor-pointer border-0 bg-transparent ${here ? "is-active" : ""}`}>
-        <span className={ui.tabIcon}>
+        <span className={`${ui.tabIcon} relative`}>
+          <Count of={others.reduce((sum, item) => sum + waiting(item, inbox), 0)} className="absolute -top-1 right-0" />
           <Icon><path d="M4.5 10h.01M10 10h.01M15.5 10h.01" strokeWidth="2.6" /></Icon>
         </span>
         Plus
@@ -213,6 +259,7 @@ function Plus() {
           <Link key={item.to} to={item.to} className={ui.menuItem} onClick={() => panel.current?.hidePopover()}>
             <Icon>{item.icon}</Icon>
             {item.label}
+            <Count of={waiting(item, inbox)} className="ml-auto" />
           </Link>
         ))}
       </div>

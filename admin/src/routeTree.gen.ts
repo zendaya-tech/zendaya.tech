@@ -14,6 +14,8 @@ import { Route as ConnexionRouteImport } from './routes/connexion'
 import { Route as AppIndexRouteImport } from './routes/_app.index'
 import { Route as AppApplicationsRouteImport } from './routes/_app.applications'
 import { Route as AppBoutiqueRouteImport } from './routes/_app.boutique'
+import { Route as AppDemandesRouteImport } from './routes/_app.demandes'
+import { Route as AppIaRouteImport } from './routes/_app.ia'
 import { Route as AppJournalRouteImport } from './routes/_app.journal'
 import { Route as AppOffresRouteImport } from './routes/_app.offres'
 import { Route as AppPaiementsRouteImport } from './routes/_app.paiements'
@@ -42,6 +44,16 @@ const AppApplicationsRoute = AppApplicationsRouteImport.update({
 const AppBoutiqueRoute = AppBoutiqueRouteImport.update({
   id: '/boutique',
   path: '/boutique',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppDemandesRoute = AppDemandesRouteImport.update({
+  id: '/demandes',
+  path: '/demandes',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppIaRoute = AppIaRouteImport.update({
+  id: '/ia',
+  path: '/ia',
   getParentRoute: () => AppRoute,
 } as any)
 const AppJournalRoute = AppJournalRouteImport.update({
@@ -75,6 +87,8 @@ export interface FileRoutesByFullPath {
   '/connexion': typeof ConnexionRoute
   '/applications': typeof AppApplicationsRoute
   '/boutique': typeof AppBoutiqueRoute
+  '/demandes': typeof AppDemandesRoute
+  '/ia': typeof AppIaRoute
   '/journal': typeof AppJournalRoute
   '/offres': typeof AppOffresRoute
   '/paiements': typeof AppPaiementsRoute
@@ -85,6 +99,8 @@ export interface FileRoutesByTo {
   '/connexion': typeof ConnexionRoute
   '/applications': typeof AppApplicationsRoute
   '/boutique': typeof AppBoutiqueRoute
+  '/demandes': typeof AppDemandesRoute
+  '/ia': typeof AppIaRoute
   '/journal': typeof AppJournalRoute
   '/offres': typeof AppOffresRoute
   '/paiements': typeof AppPaiementsRoute
@@ -98,6 +114,8 @@ export interface FileRoutesById {
   '/connexion': typeof ConnexionRoute
   '/_app/applications': typeof AppApplicationsRoute
   '/_app/boutique': typeof AppBoutiqueRoute
+  '/_app/demandes': typeof AppDemandesRoute
+  '/_app/ia': typeof AppIaRoute
   '/_app/journal': typeof AppJournalRoute
   '/_app/offres': typeof AppOffresRoute
   '/_app/paiements': typeof AppPaiementsRoute
@@ -112,6 +130,8 @@ export interface FileRouteTypes {
     | '/connexion'
     | '/applications'
     | '/boutique'
+    | '/demandes'
+    | '/ia'
     | '/journal'
     | '/offres'
     | '/paiements'
@@ -122,6 +142,8 @@ export interface FileRouteTypes {
     | '/connexion'
     | '/applications'
     | '/boutique'
+    | '/demandes'
+    | '/ia'
     | '/journal'
     | '/offres'
     | '/paiements'
@@ -134,6 +156,8 @@ export interface FileRouteTypes {
     | '/connexion'
     | '/_app/applications'
     | '/_app/boutique'
+    | '/_app/demandes'
+    | '/_app/ia'
     | '/_app/journal'
     | '/_app/offres'
     | '/_app/paiements'
@@ -184,6 +208,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppBoutiqueRouteImport
       parentRoute: typeof AppRoute
     }
+    '/_app/demandes': {
+      id: '/_app/demandes'
+      path: '/demandes'
+      fullPath: '/demandes'
+      preLoaderRoute: typeof AppDemandesRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/ia': {
+      id: '/_app/ia'
+      path: '/ia'
+      fullPath: '/ia'
+      preLoaderRoute: typeof AppIaRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/_app/journal': {
       id: '/_app/journal'
       path: '/journal'
@@ -225,6 +263,8 @@ declare module '@tanstack/react-router' {
 interface AppRouteChildren {
   AppApplicationsRoute: typeof AppApplicationsRoute
   AppBoutiqueRoute: typeof AppBoutiqueRoute
+  AppDemandesRoute: typeof AppDemandesRoute
+  AppIaRoute: typeof AppIaRoute
   AppJournalRoute: typeof AppJournalRoute
   AppOffresRoute: typeof AppOffresRoute
   AppPaiementsRoute: typeof AppPaiementsRoute
@@ -236,6 +276,8 @@ interface AppRouteChildren {
 const AppRouteChildren: AppRouteChildren = {
   AppApplicationsRoute: AppApplicationsRoute,
   AppBoutiqueRoute: AppBoutiqueRoute,
+  AppDemandesRoute: AppDemandesRoute,
+  AppIaRoute: AppIaRoute,
   AppJournalRoute: AppJournalRoute,
   AppOffresRoute: AppOffresRoute,
   AppPaiementsRoute: AppPaiementsRoute,

@@ -42,5 +42,8 @@ export const ACCOUNT_URL = "https://dashboard.zendaya.tech";
 /** true quand l'espace client est en ligne : sert à afficher ou non ses boutons. */
 export const hasAccounts = ACCOUNT_URL.trim().length > 0;
 
+/** Les prix, les projets reçus et le compte des visites passent par elle. */
+export const API_URL: string = import.meta.env.PUBLIC_API_URL ?? "https://api.zendaya.tech";
+
 export const signInHref = `${ACCOUNT_URL}/connexion`;
 export const signUpHref = `${ACCOUNT_URL}/inscription`;

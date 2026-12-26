@@ -1,6 +1,6 @@
 import { redirect } from "@tanstack/react-router";
 import { createServerFn } from "@tanstack/react-start";
-import { api, clearSession, day, enter, moment } from "./session.ts";
+import { api, ask, clearSession, day, enter, moment } from "./session.ts";
 
 /**
  * La console, côté serveur. Chaque appel porte la session de l'opérateur :
@@ -11,6 +11,12 @@ export const signIn = createServerFn({ method: "POST" })
   .validator((input: { email: string; password: string; otp: string }) => input)
   .handler(({ data }) => enter("/admin/auth/sign-in", { ...data, device: "la console" }));
 
+/** La question que l'appareil signe avec sa clé d'accès, puis sa réponse. */
+export const askPasskey = createServerFn({ method: "POST" }).handler(async () => JSON.stringify(await ask<unknown>("/admin/auth/passkey/options", {})));
+export const signInWithPasskey = createServerFn({ method: "POST" })
+  .validator((input: { answer: string }) => input)
+  .handler(({ data }) => enter("/admin/auth/passkey", { answer: JSON.parse(data.answer) as unknown, device: "la console" }));
+
 export const signOut = createServerFn({ method: "POST" }).handler(async () => {
   await api("/browser/auth/logout", "POST").catch(() => null);
   clearSession();
@@ -18,17 +24,23 @@ export const signOut = createServerFn({ method: "POST" }).handler(async () => {
 
 // --- Opérateur et chiffres ---
 
+export type Role = "member" | "support" | "comptable" | "boutique" | "admin";
+/** Une partie de la console ; « tout » pour l'administrateur (api/src/accounts/team.ts). */
+export type Area = "equipe" | "comptes" | "deconnexion" | "abonnements" | "paiements" | "offres" | "chiffres" | "boutique" | "aide";
+
 type Card = {
-  id: number; name: string; email: string; created_at: number;
-  admin: boolean; owner: boolean; suspended: boolean; two_factor: boolean; email_verified: boolean;
-  subscription: { plan: string; started_at: number; renews_at: number | null } | null;
+  id: number; name: string; email: string; phone: string; created_at: number;
+  role: Role; owner: boolean; suspended: boolean; two_factor: boolean; email_verified: boolean;
+  subscription: { plan: string; started_at: number; renews_at: number | null; seats: number; trial: boolean } | null;
 };
 type Detail = Card & { sessions: number; apps: { id: string; name: string; scopes: string[]; created_at: number }[] };
 
-export type Operator = { id: number; name: string; email: string; initials: string; twoFactor: boolean };
+export type Operator = { id: number; name: string; email: string; initials: string; twoFactor: boolean; areas: "tout" | Area[] };
+/** Ce qui attend quelqu'un, pour les pastilles du menu. */
+export type Inbox = { shop: number; tickets: number; leads: number; overdue: number };
 
 export const getOperator = createServerFn({ method: "GET" }).handler(async (): Promise<Operator> => {
-  const me = await api<Card>("/admin/me").catch((error: unknown) => {
+  const me = await api<Card & { areas: Operator["areas"] }>("/admin/me").catch((error: unknown) => {
     // Le rôle a pu être retiré depuis la connexion : on sort proprement.
     if (error instanceof Error && error.message.startsWith("Réservé")) {
       clearSession();
@@ -38,8 +50,10 @@ export const getOperator = createServerFn({ method: "GET" }).handler(async (): P
   });
   const parts = me.name.split(/\s+/).filter(Boolean);
   const initials = (parts.length > 1 ? parts[1][0] + parts[0][0] : me.name.slice(0, 2)).toUpperCase();
-  return { id: me.id, name: me.name, email: me.email, initials, twoFactor: me.two_factor };
+  return { id: me.id, name: me.name, email: me.email, initials, twoFactor: me.two_factor, areas: me.areas };
 });
+
+export const getInbox = createServerFn({ method: "GET" }).handler(() => api<Inbox>("/admin/inbox"));
 
 export const getMetrics = createServerFn({ method: "GET" }).handler(() =>
   api<Record<
@@ -47,11 +61,25 @@ export const getMetrics = createServerFn({ method: "GET" }).handler(() =>
   >>("/admin/metrics"),
 );
 
+const written = (iso: string, options: Intl.DateTimeFormatOptions) =>
+  new Intl.DateTimeFormat("fr-FR", { ...options, timeZone: "UTC" }).format(new Date(`${iso.length === 7 ? `${iso}-01` : iso}T12:00:00Z`));
+
+export const getMonths = createServerFn({ method: "GET" }).handler(async () => {
+  const { months } = await api<{ months: { month: string; accounts: number; revenue: number; lost: number }[] }>("/admin/months");
+  return months.map(({ month, ...figures }) => ({ ...figures, name: written(month, { month: "long", year: "numeric" }), short: written(month, { month: "short", year: "2-digit" }) }));
+});
+
+type Seen = { name: string; views: number; visitors: number };
+export const getAudience = createServerFn({ method: "GET" }).handler(async () => {
+  const { days, pages, sources } = await api<{ days: { day: string; views: number; visitors: number }[]; pages: Seen[]; sources: Seen[] }>("/admin/audience");
+  return { pages, sources, days: days.map(({ day: at, ...seen }) => ({ ...seen, name: written(at, { day: "numeric", month: "long" }), short: written(at, { day: "numeric", month: "short" }) })) };
+});
+
 // --- Comptes ---
 
 export type User = Omit<Card, "created_at" | "subscription"> & {
   createdAt: string;
-  subscription: { plan: string; since: string; due: string | null; dueDay: string; overdue: boolean } | null;
+  subscription: { plan: string; since: string; due: string | null; dueDay: string; overdue: boolean; seats: number; trial: boolean } | null;
 };
 
 const told = ({ created_at, subscription: sub, ...user }: Card): User => ({
@@ -63,14 +91,21 @@ const told = ({ created_at, subscription: sub, ...user }: Card): User => ({
     due: sub.renews_at === null ? null : day(sub.renews_at),
     dueDay: sub.renews_at === null ? "" : new Date(sub.renews_at).toISOString().slice(0, 10),
     overdue: sub.renews_at !== null && sub.renews_at < Date.now(),
+    seats: sub.seats, trial: sub.trial,
   },
 });
 
+export type UserState = "abonnes" | "essais" | "expires" | "suspendus" | "equipe";
+export type UserFilters = { q?: string; state?: UserState; plan?: string };
+
+/** Les filtres laissés vides ne partent pas. */
+const queryOf = (filters: Record<string, string | number | undefined>) =>
+  new URLSearchParams(Object.entries(filters).flatMap(([name, value]) => (value === undefined || value === "" ? [] : [[name, String(value)]])));
+
 export const getUsers = createServerFn({ method: "GET" })
-  .validator((input: { q: string; page: number }) => input)
+  .validator((input: UserFilters & { page?: number }) => input)
   .handler(async ({ data }) => {
-    const query = new URLSearchParams({ q: data.q, page: String(data.page) });
-    const { users, total, size } = await api<{ users: Card[]; total: number; size: number }>(`/admin/users?${query}`);
+    const { users, total, size } = await api<{ users: Card[]; total: number; size: number }>(`/admin/users?${queryOf(data)}`);
     return { users: users.map(told), total, pages: Math.max(1, Math.ceil(total / size)) };
   });
 
@@ -82,7 +117,7 @@ export const getUser = createServerFn({ method: "GET" })
   });
 
 export const editUser = createServerFn({ method: "POST" })
-  .validator((input: { id: number; admin?: boolean; suspended?: boolean }) => input)
+  .validator((input: { id: number; role?: Role; suspended?: boolean }) => input)
   .handler(async ({ data: { id, ...changes } }) => {
     await api(`/admin/users/${Number(id)}`, "PATCH", changes);
   });
@@ -107,7 +142,7 @@ export const stopSubscription = createServerFn({ method: "POST" })
 
 // --- Applications externes ---
 
-export type ClientFields = { name: string; about: string; redirects: string[]; scopes: string[] };
+export type ClientFields = { name: string; about: string; logo: string; redirects: string[]; scopes: string[] };
 export type Client = ClientFields & { id: string; disabled: boolean; accounts: number };
 
 export const getClients = createServerFn({ method: "GET" }).handler(async () =>
@@ -129,7 +164,7 @@ export const removeClient = createServerFn({ method: "POST" })
 
 // --- Offres ---
 
-export type PlanFields = { code: string; name: string; summary: string; benefits: string[]; price: number };
+export type PlanFields = { code: string; name: string; summary: string; benefits: string[]; price: number; ai_weekly: number };
 export type Plan = PlanFields & { slug: string; retired: boolean; accounts: number };
 
 export const getPlans = createServerFn({ method: "GET" }).handler(async () =>
@@ -143,6 +178,44 @@ export const savePlan = createServerFn({ method: "POST" })
     else await api(`/admin/plans/${encodeURIComponent(plan.slug)}`, "PUT", plan);
   });
 
+// --- IA de Zendaya ---
+
+export type AiProvider = {
+  id: string; name: string; models: { id: string; name: string }[]; keys: string; model: string;
+  /** Les quatre derniers caractères de la clé : l'API ne rend jamais le reste. */
+  key: string | null;
+};
+export type Ai = {
+  active: string; free: number; week: number; providers: AiProvider[];
+  today: { accounts: number; tokens: number; requests: number };
+};
+
+export const getAi = createServerFn({ method: "GET" }).handler(() => api<Ai>("/admin/ai"));
+
+export const saveAiLimits = createServerFn({ method: "POST" })
+  .validator((input: { provider: string; free: number }) => input)
+  .handler(async ({ data }) => {
+    await api("/admin/ai", "PUT", data);
+  });
+
+export const saveAiProvider = createServerFn({ method: "POST" })
+  .validator((input: { id: string; key: string; model: string }) => input)
+  .handler(async ({ data: { id, ...body } }) => {
+    await api(`/admin/ai/providers/${encodeURIComponent(id)}`, "PUT", body);
+  });
+
+export const forgetAiKey = createServerFn({ method: "POST" })
+  .validator((input: { id: string }) => input)
+  .handler(async ({ data }) => {
+    await api(`/admin/ai/providers/${encodeURIComponent(data.id)}`, "DELETE");
+  });
+
+export const tryAiKey = createServerFn({ method: "POST" })
+  .validator((input: { id: string }) => input)
+  .handler(async ({ data }) => {
+    await api(`/admin/ai/providers/${encodeURIComponent(data.id)}/try`, "POST", {});
+  });
+
 // --- Paiements ---
 
 export type Payment = {
@@ -151,15 +224,15 @@ export type Payment = {
 };
 
 export const getPayments = createServerFn({ method: "GET" })
-  .validator((input: { page: number }) => input)
+  .validator((input: { status?: Payment["status"]; page?: number }) => input)
   .handler(async ({ data }) => {
     const { payments, total, size } = await api<{
-      payments: (Omit<Payment, "amount" | "detail"> & { amount: number; months: number; at: number })[]; total: number; size: number;
-    }>(`/admin/payments?page=${Number(data.page)}`);
+      payments: (Omit<Payment, "amount" | "detail"> & { amount: number; months: number; seats: number; at: number })[]; total: number; size: number;
+    }>(`/admin/payments?${queryOf(data)}`);
     return {
       total, pages: Math.max(1, Math.ceil(total / size)),
-      payments: payments.map(({ id, name, user, status, amount, months, at }): Payment => ({
-        id, name, user, status, amount: `${amount.toLocaleString("fr-FR")} FCFA`, detail: `${moment(at)} · ${months} mois · réf. ${id}`,
+      payments: payments.map(({ id, name, user, status, amount, months, seats, at }): Payment => ({
+        id, name, user, status, amount: `${amount.toLocaleString("fr-FR")} FCFA`, detail: `${moment(at)} · ${months} mois${seats > 1 ? ` · ${seats} personnes` : ""} · réf. ${id}`,
       })),
     };
   });
@@ -188,10 +261,71 @@ export const judge = createServerFn({ method: "POST" })
 export type Entry = { id: number; at: string; actor: string; action: string; target: string; detail: string };
 
 export const getAudit = createServerFn({ method: "GET" })
-  .validator((input: { before?: number }) => input)
+  .validator((input: { q?: string; before?: number }) => input)
   .handler(async ({ data }): Promise<Entry[]> => {
     const { entries } = await api<{ entries: (Omit<Entry, "at"> & { at: number })[] }>(
-      `/admin/audit${data.before ? `?before=${Number(data.before)}` : ""}`,
+      `/admin/audit?${queryOf(data)}`,
     );
     return entries.map((entry) => ({ ...entry, at: moment(entry.at) }));
+  });
+
+/** Un tableau pour le tableur, avec les filtres de la page. */
+export const exportCsv = createServerFn({ method: "GET" })
+  .validator((input: { what: "users" | "payments" | "audit"; filters: Record<string, string | undefined> }) => input)
+  .handler(async ({ data }) => (await api<{ csv: string }>(`/admin/export/${encodeURIComponent(data.what)}?${queryOf(data.filters)}`)).csv);
+
+// --- Demandes ---
+
+type TicketRow = {
+  id: number; subject: string; waiting: boolean; closed: boolean; updated_at: number;
+  user: { id: number; name: string; email: string; phone?: string };
+};
+export type Ticket = Omit<TicketRow, "updated_at"> & { date: string };
+export type Conversation = Ticket & { messages: { team: boolean; text: string; date: string }[] };
+export type TicketState = "attente" | "ouvertes" | "fermees" | "toutes";
+
+const ticketOf = ({ updated_at, ...row }: TicketRow): Ticket => ({ ...row, date: moment(updated_at) });
+type FullTicket = TicketRow & { messages: { team: boolean; text: string; at: number }[] };
+const threadOf = ({ messages, ...row }: FullTicket): Conversation => ({
+  ...ticketOf(row), messages: messages.map(({ at, ...one }) => ({ ...one, date: moment(at) })),
+});
+
+export const getTickets = createServerFn({ method: "GET" })
+  .validator((input: { state?: TicketState; page?: number }) => input)
+  .handler(async ({ data }) => {
+    const { tickets, total, size } = await api<{ tickets: TicketRow[]; total: number; size: number }>(`/admin/tickets?${queryOf(data)}`);
+    return { tickets: tickets.map(ticketOf), total, pages: Math.max(1, Math.ceil(total / size)) };
+  });
+
+export const getTicket = createServerFn({ method: "GET" })
+  .validator((input: { id: number }) => input)
+  .handler(async ({ data }) => threadOf(await api<FullTicket>(`/admin/tickets/${Number(data.id)}`)));
+
+export const replyTicket = createServerFn({ method: "POST" })
+  .validator((input: { id: number; text: string }) => input)
+  .handler(async ({ data }) => threadOf(await api<FullTicket>(`/admin/tickets/${Number(data.id)}`, "POST", { text: data.text })));
+
+export const closeTicket = createServerFn({ method: "POST" })
+  .validator((input: { id: number }) => input)
+  .handler(async ({ data }) => threadOf(await api<FullTicket>(`/admin/tickets/${Number(data.id)}/close`, "POST", {})));
+
+export type Lead = { id: number; name: string; contact: string; need: string; budget: string; deadline: string; done: boolean; date: string };
+
+export const getLeads = createServerFn({ method: "GET" })
+  .validator((input: { page?: number }) => input)
+  .handler(async ({ data }) => {
+    const { leads, total, size } = await api<{ leads: (Omit<Lead, "date"> & { at: number })[]; total: number; size: number }>(`/admin/leads?${queryOf(data)}`);
+    return { leads: leads.map(({ at, ...lead }): Lead => ({ ...lead, date: moment(at) })), total, pages: Math.max(1, Math.ceil(total / size)) };
+  });
+
+export const setLead = createServerFn({ method: "POST" })
+  .validator((input: { id: number; done: boolean }) => input)
+  .handler(async ({ data }) => {
+    await api(`/admin/leads/${Number(data.id)}`, "PATCH", { done: data.done });
+  });
+
+export const removeLead = createServerFn({ method: "POST" })
+  .validator((input: { id: number }) => input)
+  .handler(async ({ data }) => {
+    await api(`/admin/leads/${Number(data.id)}`, "DELETE");
   });

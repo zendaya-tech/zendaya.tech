@@ -13,3 +13,7 @@ dist/
 
 # Dossier local de justificatifs administratifs
 /cinetpay/
+
+# Traces des essais dans le navigateur
+/test-results/
+/playwright-report/

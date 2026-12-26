@@ -5,7 +5,7 @@ export const products: { slug: string; name: string; tagline: string; url: strin
   {
     slug: "forge",
     name: "Forge",
-    tagline: "ERP métier — plannings, stocks, finances.",
+    tagline: "Logiciel de gestion : plannings, stocks, finances.",
     url: "https://forge.domilix.com",
     mark: { background: "#15224a", color: "#7aa6f0" },
   },

@@ -108,6 +108,9 @@ services:
       ZENDAYA_DATA_KEY: ${ZENDAYA_DATA_KEY:?Configure the persistent API data key}
       PUBLIC_HOST: https://${API_HOST:-api.zendaya.tech}
       DASHBOARD_URL: https://${DASHBOARD_HOST:-dashboard.zendaya.tech}
+      ADMIN_URL: https://${ADMIN_HOST:-admin.zendaya.tech}
+      AUTH_URL: https://${AUTH_HOST:-auth.zendaya.tech}
+      PASSKEY_DOMAIN: ${FRONTEND_HOST:-zendaya.tech}
       SMTP_URL: ${SMTP_URL:-}
       MAIL_FROM: ${MAIL_FROM:-}
       CINETPAY_APIKEY: ${CINETPAY_APIKEY:-}
@@ -148,6 +151,35 @@ services:
       - traefik.http.routers.zendaya-auth-home.middlewares=zendaya-auth-login
       - traefik.http.middlewares.zendaya-auth-login.redirectregex.regex=^https?://[^/]+/.*
       - traefik.http.middlewares.zendaya-auth-login.redirectregex.replacement=https://${DASHBOARD_HOST:-dashboard.zendaya.tech}/connexion
+
+  # Démarrée par le déploiement une fois configurée : voir deploy/README.md.
+  backup:
+    image: ${BACKUP_IMAGE:-ghcr.io/zendaya-tech/zendaya-tech-backup:latest}
+    container_name: zendaya-tech-backup
+    restart: unless-stopped
+    init: true
+    profiles: [sauvegarde]
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      PGHOST: zendaya-tech-postgres
+      PGUSER: zendaya
+      PGPASSWORD: ${POSTGRES_PASSWORD}
+      PGDATABASE: zendaya
+      BACKUP_AGE_RECIPIENT: ${BACKUP_AGE_RECIPIENT:-}
+      BACKUP_REMOTE: ${BACKUP_REMOTE:-}
+      RCLONE_CONFIG_SAUVEGARDE_TYPE: s3
+      RCLONE_CONFIG_SAUVEGARDE_PROVIDER: ${BACKUP_S3_PROVIDER:-Other}
+      RCLONE_CONFIG_SAUVEGARDE_ENDPOINT: ${BACKUP_S3_ENDPOINT:-}
+      RCLONE_CONFIG_SAUVEGARDE_REGION: ${BACKUP_S3_REGION:-auto}
+      RCLONE_CONFIG_SAUVEGARDE_ACCESS_KEY_ID: ${BACKUP_S3_KEY:-}
+      RCLONE_CONFIG_SAUVEGARDE_SECRET_ACCESS_KEY: ${BACKUP_S3_SECRET:-}
+      RCLONE_CONFIG_SAUVEGARDE_NO_CHECK_BUCKET: "true"
+    # `traefik` pour sortir vers le stockage ; aucune adresse ne mène à ce conteneur.
+    networks:
+      - backend
+      - traefik
 
 volumes:
   zendaya-api:

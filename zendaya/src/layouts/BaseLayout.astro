@@ -15,7 +15,7 @@ const t = translate(locale);
 const {
   title = t("Zendaya Technology | Innovation digitale et solutions IA", "Zendaya Technology | Digital innovation and AI solutions"),
   description = t("Zendaya Technology transforme vos idées en plateformes digitales, automatisations intelligentes et expériences IA utiles.", "Zendaya Technology turns your ideas into digital products, automated workflows and useful AI tools."),
-  image = "/assets/images/imagen-hero-violet.png",
+  image = "/assets/images/zendaya-partage.jpg",
 } = Astro.props;
 const canonical = (option: typeof locale) => new URL(localizedHref(option, Astro.url.pathname), Astro.site ?? "https://zendaya.tech").href;
 
@@ -105,5 +105,6 @@ const organization = {
   </head>
   <body>
     <slot />
+    <script src="../scripts/visit.ts"></script>
   </body>
 </html>

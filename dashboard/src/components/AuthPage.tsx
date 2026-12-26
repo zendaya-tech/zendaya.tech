@@ -1,146 +1,118 @@
 import { Link } from "@tanstack/react-router";
-import { useId, useState } from "react";
+import { startAuthentication, WebAuthnError } from "@simplewebauthn/browser";
+import { useState, type FormEvent } from "react";
 import * as ui from "../ui";
+import { useT } from "../i18n";
+import { askPasskey, signIn, signInWithPasskey, signUp, type AuthResult } from "../server/auth";
+import { Wrong } from "./action";
 import { AuthFrame } from "./AuthFrame";
-import { signIn, signUp, type AuthResult } from "../server/auth";
+import { Field, Secret } from "./form";
 
-type Mode = "sign-in" | "sign-up";
+/** L'invitation qu'on était en train d'accepter attend dans cet onglet. */
+export const INVITATION = "zendaya-invitation";
 
-const copy = {
-  "sign-in": {
-    title: "Connexion.",
-    lead: "Un seul compte pour Forge, Ujamora, Riizlou et vos abonnements.",
-    submit: "Se connecter",
-    switchText: "Pas encore de compte ?",
-    switchLabel: "Créer un compte",
-    switchTo: "/inscription" as const,
-  },
-  "sign-up": {
-    title: "Créer un compte.",
-    lead: "Votre adresse e-mail devient votre identifiant sur tous nos produits.",
-    submit: "Créer mon compte",
-    switchText: "Vous avez déjà un compte ?",
-    switchLabel: "Se connecter",
-    switchTo: "/connexion" as const,
-  },
-} satisfies Record<Mode, unknown>;
+type Step = "email" | "password" | "code";
 
-/** `forgot` : l'envoi d'e-mails est ouvert, un mot de passe perdu peut se remplacer. */
-export function AuthPage({ mode, forgot = false }: { mode: Mode; forgot?: boolean }) {
-  const text = copy[mode];
-  const nameId = useId();
-  const emailId = useId();
-  const passwordId = useId();
-
+/** Se connecter ou s'inscrire, une question par écran. `forgot` : un mot de passe perdu peut se remplacer. */
+export function AuthPage({ mode, forgot = false, referral = "" }: { mode: "sign-in" | "sign-up"; forgot?: boolean; referral?: string }) {
+  const t = useT();
+  const creating = mode === "sign-up";
+  const [step, setStep] = useState<Step>("email");
+  const [given, setGiven] = useState({ name: "", email: "", password: "" });
   const [busy, setBusy] = useState(false);
-  const [result, setResult] = useState<AuthResult | null>(null);
+  const [error, setError] = useState<string | null>(null);
 
-  async function submit(event: React.FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    const form = new FormData(event.currentTarget);
-    const email = String(form.get("email") ?? "");
-    const password = String(form.get("password") ?? "");
-    const name = String(form.get("name") ?? "");
-
+  async function attempt(job: () => Promise<AuthResult>) {
     setBusy(true);
-    setResult(null);
+    setError(null);
     try {
-      const answer =
-        mode === "sign-up"
-          ? await signUp({ data: { email, password, name } })
-          : await signIn({ data: { email, password, otp: String(form.get("otp") ?? "") } });
-      setResult(answer);
-      // Rechargement complet : le cookie de session vient d’être posé, et
-      // c’est le serveur qui doit relire le compte avec.
-      if (answer.ok) window.location.assign("/");
-    } catch (error) {
-      setResult({
-        ok: false,
-        otp: false,
-        message: error instanceof Error ? error.message : "Réessayez dans un instant.",
-      });
-    } finally {
-      setBusy(false);
+      const answer = await job();
+      // Rechargement complet : le cookie de session vient d'être posé, et
+      // c'est le serveur qui doit relire le compte avec.
+      if (answer.ok) return window.location.assign(sessionStorage.getItem(INVITATION) ? "/rejoindre" : "/");
+      if (answer.otp && step !== "code") setStep("code");
+      else setError(answer.message);
+    } catch (problem) {
+      // Fermer la fenêtre de la clé d'accès n'est pas une panne.
+      if (problem instanceof WebAuthnError || (problem instanceof Error && problem.name === "NotAllowedError"))
+        setError("La clé d'accès n'a pas été utilisée. Le mot de passe marche toujours.");
+      else setError(problem instanceof Error ? problem.message : "Réessayez dans un instant.");
     }
+    setBusy(false);
   }
 
+  function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const form = new FormData(event.currentTarget);
+    const read = (name: string) => String(form.get(name) ?? "");
+    if (step === "email") {
+      setError(null);
+      setGiven({ name: read("name"), email: read("email").trim(), password: "" });
+      return setStep("password");
+    }
+    if (step === "password") {
+      const next = { ...given, password: read("password") };
+      setGiven(next);
+      return void attempt(() => (creating ? signUp({ data: { ...next, referral } })
+        : signIn({ data: { email: next.email, password: next.password, otp: "", remember: false } })));
+    }
+    void attempt(() => signIn({ data: { email: given.email, password: given.password, otp: read("otp"), remember: form.has("remember") } }));
+  }
+
+  const passkey = () => attempt(async () => {
+    const optionsJSON = JSON.parse(await askPasskey()) as Parameters<typeof startAuthentication>[0]["optionsJSON"];
+    return signInWithPasskey({ data: { answer: JSON.stringify(await startAuthentication({ optionsJSON })) } });
+  });
+
+  const back = () => { setStep("email"); setError(null); setGiven({ ...given, password: "" }); };
+  const title = step === "code" ? "Validation en deux étapes" : creating ? (step === "email" ? "Créez votre compte Zendaya" : "Choisissez un mot de passe")
+    : step === "email" ? "Connexion" : "Bienvenue";
+
   return (
-    <AuthFrame title={text.title} lead={text.lead}>
-      <form className="grid gap-4" onSubmit={submit}>
-        {mode === "sign-up" && (
-          <div className={ui.field}>
-            <label className={ui.fieldLabel} htmlFor={nameId}>
-              Nom affiché
-            </label>
-            <input
-              className={ui.input}
-              id={nameId}
-              name="name"
-              type="text"
-              autoComplete="name"
-              required
-              minLength={2}
-              placeholder="Christian Nguewo"
-            />
-          </div>
-        )}
-
-        <div className={ui.field}>
-          <label className={ui.fieldLabel} htmlFor={emailId}>
-            Adresse e-mail
-          </label>
-          <input
-            className={ui.input}
-            id={emailId}
-            name="email"
-            type="email"
-            autoComplete="email"
-            required
-            placeholder="vous@exemple.com"
-          />
-        </div>
-
-        <div className={ui.field}>
-          <label className={ui.fieldLabel} htmlFor={passwordId}>
-            Mot de passe
-          </label>
-          <input
-            className={ui.input}
-            id={passwordId}
-            name="password"
-            type="password"
-            autoComplete={mode === "sign-up" ? "new-password" : "current-password"}
-            required
-            minLength={10}
-          />
-          {forgot ? <Link className={`${ui.link} justify-self-start text-[13.5px]`} to="/mot-de-passe-oublie">Mot de passe oublié ?</Link> : null}
-          {mode === "sign-up" && (
-            <p className={ui.note}>Au moins 10 caractères.</p>
-          )}
-        </div>
-
-        {result && !result.ok && result.otp ? (
-          <label className={ui.field}>
-            <span className={ui.fieldLabel}>Code de votre téléphone, ou code de secours</span>
-            <input className={ui.input} name="otp" autoComplete="one-time-code" required autoFocus maxLength={20} />
-          </label>
-        ) : null}
-
-        <button className={`${ui.btn} w-full`} type="submit" disabled={busy}>
-          {busy ? "Un instant…" : text.submit}
+    <AuthFrame title={t(title)} lead={step === "email"
+      ? t(creating ? "Votre profil, vos applications et vos abonnements, au même endroit." : "pour ouvrir votre compte Zendaya")
+      : (
+        <button type="button" className={ui.accountChip} onClick={back} title={t("Changer d'adresse")}>
+          <span className="grid size-[30px] flex-none place-items-center rounded-full bg-z-violet/10 text-[13px] font-[600] text-z-violet" aria-hidden="true">
+            {given.email.charAt(0).toUpperCase()}
+          </span>
+          <span className={ui.truncate}>{given.email}</span><span aria-hidden="true">▾</span>
         </button>
+      )}>
+      <form className={ui.authForm} onSubmit={submit} key={step}>
+        {step === "email" ? (
+          <>
+            {creating ? <Field label={t("Votre nom")} name="name" autoComplete="name" maxLength={80} defaultValue={given.name} autoFocus /> : null}
+            <Field label={t("Adresse e-mail")} name="email" type="email" autoComplete="username" maxLength={200} defaultValue={given.email} autoFocus={!creating} />
+          </>
+        ) : step === "password" ? (
+          <>
+            {/* Pour que le gestionnaire de mots de passe sache de quel compte il s'agit. */}
+            <input className="sr-only" name="username" type="email" autoComplete="username" readOnly tabIndex={-1} aria-hidden="true" value={given.email} />
+            <Secret label={t("Mot de passe")} name="password" autoComplete={creating ? "new-password" : "current-password"} minLength={creating ? 10 : undefined} autoFocus
+              note={creating ? t("Au moins 10 caractères.") : undefined} />
+          </>
+        ) : (
+          <>
+            <p className={ui.note}>{t("Ouvrez votre application d’authentification et entrez le code à six chiffres.")}</p>
+            <Field label={t("Code")} name="otp" autoComplete="one-time-code" maxLength={20} autoFocus />
+            <p className={ui.note}>{t("Téléphone perdu : entrez un de vos codes de secours.")}</p>
+            <label className={ui.tick}><input type="checkbox" name="remember" />{t("Ne plus demander de code ici pendant 30 jours")}</label>
+          </>
+        )}
+        <Wrong>{error}</Wrong>
+        {!creating && step === "email" ? (
+          <button type="button" className={`${ui.btnGhost} self-start`} disabled={busy} onClick={() => void passkey()}>{t("Utiliser une clé d’accès")}</button>
+        ) : null}
+        <div className={ui.authActions}>
+          {step === "email" ? (
+            <Link className={ui.btnText} to={creating ? "/connexion" : "/inscription"}>{t(creating ? "J’ai déjà un compte" : "Créer un compte")}</Link>
+          ) : step === "password" && !creating && forgot ? (
+            <Link className={ui.btnText} to="/mot-de-passe-oublie">{t("Mot de passe oublié ?")}</Link>
+          ) : null}
+          <button className={ui.btn} disabled={busy}>{t(busy ? "Un instant…" : creating && step === "password" ? "Créer mon compte" : "Suivant")}</button>
+        </div>
       </form>
-
-      {result && !result.ok && (
-        <p className="m-0 text-center text-[13.5px] text-z-danger" role="alert">{result.message}</p>
-      )}
-
-      <p className="m-0 text-center text-[14px] text-z-muted">
-        {text.switchText}{" "}
-        <Link className={ui.link} to={text.switchTo}>
-          {text.switchLabel}
-        </Link>
-      </p>
     </AuthFrame>
   );
 }

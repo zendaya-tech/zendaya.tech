@@ -38,10 +38,10 @@ export class OAuthController {
     const client = await this.clients.asking(fields.client_id, fields.redirect_uri, scopes);
     if (fields.response_type !== "code" || fields.code_challenge_method !== "S256" || scopes.length === 0
       || !/^[\w-]{43}$/.test(fields.code_challenge) || !/^[\x21-\x7e]{8,500}$/.test(fields.state))
-      throw new Refusal(400, `La demande de ${client.name} est incomplète. Recommence depuis l'application.`);
+      throw new Refusal(400, `La demande de ${client.name} est incomplète. Recommencez depuis l'application.`);
     const ask = {
-      action: "/api/oauth/authorize", fields, about: `Pour ${client.name}.`,
-      rights: scopes.map((one) => SCOPES[one]!), app: client.name, returns: new URL(fields.redirect_uri).origin,
+      action: "/api/oauth/authorize", fields, app: { name: client.name, about: "", logo: client.logo },
+      outside: { rights: scopes.map((one) => SCOPES[one]!), site: new URL(fields.redirect_uri).host, returns: new URL(fields.redirect_uri).origin },
     };
     return { ask, fields, scopes, device: client.name };
   }
@@ -51,24 +51,27 @@ export class OAuthController {
   async show(@Req() request: Request, @Res() response: Response) {
     const query = fieldsOf(request.query);
     const { ask } = await this.asks(query);
-    this.form.show(response, ask, query.mode);
+    await this.form.show(request, response, ask, query.screen ?? query.mode);
   }
 
   @Post("authorize")
   @UseFilters(PageFilter)
   async enter(@Req() request: Request, @Res() response: Response) {
     const { ask, fields, scopes, device } = await this.asks(readForm(request));
-    await this.form.enter(request, response, ask, async (userId) => {
-      const [clientId, redirect] = [fields.client_id, fields.redirect_uri];
+    const [clientId, redirect] = [fields.client_id, fields.redirect_uri];
+    const refused = new URL(redirect);
+    refused.searchParams.set("error", "access_denied");
+    refused.searchParams.set("state", fields.state);
+    await this.form.enter(request, response, ask, async (userId, strong) => {
       const code = await this.prisma.$transaction(async (db) => {
         await this.clients.grant(userId, clientId, scopes, db);
-        return this.sessions.code(userId, fields.code_challenge, device, { clientId, redirect, scopes }, db);
+        return this.sessions.code(userId, fields.code_challenge, device, strong, { clientId, redirect, scopes }, db);
       });
       const back = new URL(redirect);
       back.searchParams.set("code", code);
       back.searchParams.set("state", fields.state);
       return back.href;
-    });
+    }, refused.href);
   }
 
   @Post("token")

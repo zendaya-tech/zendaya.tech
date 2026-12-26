@@ -5,15 +5,15 @@ import { type Db, isDuplicate, PrismaService } from "../prisma/prisma.service.js
 
 /** Les droits qu'une application peut demander, et ce qu'ils disent en clair. */
 export const SCOPES: Record<string, string> = {
-  openid: "Savoir que c'est toi",
-  profile: "Voir ton nom et ta photo",
-  email: "Voir ton adresse e-mail",
+  openid: "Savoir que c'est vous",
+  profile: "Voir votre nom et votre photo",
+  email: "Voir votre adresse e-mail",
 };
 
-export type ClientFields = Pick<Client, "name" | "about" | "redirects" | "scopes">;
+export type ClientFields = Pick<Client, "name" | "about" | "logo" | "redirects" | "scopes">;
 
-const told = ({ id, name, about, redirects, scopes, createdAt, disabledAt }: Client) => ({
-  id, name, about, redirects, scopes, created_at: createdAt.getTime(), disabled: disabledAt !== null,
+const told = ({ id, name, about, logo, redirects, scopes, createdAt, disabledAt }: Client) => ({
+  id, name, about, logo, redirects, scopes, created_at: createdAt.getTime(), disabled: disabledAt !== null,
 });
 
 /** Les applications externes déclarées, et ce que chaque compte leur a accordé. */
@@ -74,7 +74,7 @@ export class ClientsService {
   async granted(userId: number, db: Db = this.prisma) {
     const rows = await db.grant.findMany({ where: { userId }, include: { client: true }, orderBy: { createdAt: "desc" } });
     return rows.map(({ client, scopes, createdAt }) => ({
-      id: client.id, name: client.name, about: client.about, scopes, created_at: createdAt.getTime(),
+      id: client.id, name: client.name, about: client.about, logo: client.logo, scopes, created_at: createdAt.getTime(),
     }));
   }
 

@@ -51,5 +51,5 @@ export const Free = (max: number) =>
   );
 
 /** Un mot de passe : on n'en rogne pas les espaces. */
-export const Password = (message = "Il manque ton mot de passe.") =>
+export const Password = (message = "Il manque : le mot de passe.") =>
   applyDecorators(IsString({ message }), IsNotEmpty({ message }));

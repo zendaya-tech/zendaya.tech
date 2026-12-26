@@ -1,9 +1,10 @@
+import { useT } from "../i18n";
 import * as ui from "../ui";
 import { useRef, useState } from "react";
 import { createFileRoute, useRouter } from "@tanstack/react-router";
 import { useAction, Wrong } from "../components/action";
 import { Field, read } from "../components/form";
-import { changeEmail, getAccount, saveAvatar, saveBio, saveName, verifyEmail, type Account } from "../server/account";
+import { changeEmail, getAccount, saveAvatar, saveBio, saveName, savePhone, verifyEmail, type Account } from "../server/account";
 import { getOptions } from "../server/auth";
 
 export const Route = createFileRoute("/_app/profil")({
@@ -67,6 +68,7 @@ function toSquareDataUrl(file: File): Promise<string> {
 
 /** L'adresse du compte : la vérifier, ou en changer. Les deux passent par un lien reçu par e-mail. */
 function Email({ account, mail }: { account: Account; mail: boolean }) {
+  const t = useT();
   const { busy, error, run } = useAction();
   const [open, setOpen] = useState(false);
   const [sentTo, setSentTo] = useState<string | null>(null);
@@ -84,42 +86,42 @@ function Email({ account, mail }: { account: Account; mail: boolean }) {
 
   return (
     <section className={ui.section} aria-labelledby="adresse">
-      <h2 className={ui.sectionTitle} id="adresse">Adresse e-mail</h2>
+      <h2 className={ui.sectionTitle} id="adresse">{t("Adresse e-mail")}</h2>
       <div className={`${ui.card} gap-5`}>
         <div className={ui.row}>
           <span className={ui.listBody}>
             <span className={`${ui.listTitle} [overflow-wrap:anywhere]`}>{account.email}</span>
-            <span className={ui.listText}>Votre identifiant sur tous les produits Zendaya</span>
+            <span className={ui.listText}>{t("Votre identifiant de connexion")}</span>
           </span>
-          {account.emailVerified ? <span className={`${ui.pillOk} ${ui.rowState}`}>Vérifiée</span>
-            : mail ? <span className={`${ui.pillWarn} ${ui.rowState}`}>Non vérifiée</span> : null}
+          {account.emailVerified ? <span className={`${ui.pillOk} ${ui.rowState}`}>{t("Vérifiée")}</span>
+            : mail ? <span className={`${ui.pillWarn} ${ui.rowState}`}>{t("Non vérifiée")}</span> : null}
           {mail ? (
             <button type="button" className={ui.btnGhost} aria-expanded={open} onClick={() => setOpen(!open)}>
-              {open ? "Annuler" : "Changer"}
+              {t(open ? "Annuler" : "Changer")}
             </button>
           ) : null}
         </div>
 
         {open ? (
           <form className={ui.form} onSubmit={change}>
-            <Field label="Nouvelle adresse e-mail" name="email" type="email" autoComplete="email" />
-            <Field label="Votre mot de passe" name="password" type="password" autoComplete="current-password" />
-            <button className={`${ui.btn} sm:justify-self-start`} disabled={busy}>Recevoir le lien</button>
+            <Field label={t("Nouvelle adresse e-mail")} name="email" type="email" autoComplete="email" />
+            <Field label={t("Votre mot de passe")} name="password" type="password" autoComplete="current-password" />
+            <button className={`${ui.btn} sm:justify-self-start`} disabled={busy}>{t("Recevoir le lien")}</button>
           </form>
         ) : null}
 
         {sentTo ? (
           <p className={ui.note} role="status">
-            Un lien est parti à {sentTo}. Ouvrez-le dans les 24 heures pour confirmer cette adresse.
+            {t("Un lien est parti à {email}. Ouvrez-le dans les 24 heures pour confirmer cette adresse.", { email: sentTo })}
           </p>
         ) : mail && !account.emailVerified && !open ? (
           <button type="button" className={`${ui.btn} sm:justify-self-start`} disabled={busy} onClick={() => void verify()}>
-            Vérifier cette adresse
+            {t("Vérifier cette adresse")}
           </button>
         ) : null}
         {mail ? null : (
           <p className={ui.note}>
-            Pour changer d’adresse, écrivez à{" "}
+            {t("Pour changer d’adresse, écrivez à")}{" "}
             <a className={ui.link} href="mailto:contact@zendaya.tech">contact@zendaya.tech</a>.
           </p>
         )}
@@ -129,7 +131,31 @@ function Email({ account, mail }: { account: Account; mail: boolean }) {
   );
 }
 
+/** Pour être rappelé sur WhatsApp avant une échéance. Facultatif. */
+function Phone({ initial }: { initial: string }) {
+  const t = useT();
+  const { busy, error, run } = useAction();
+  const [saved, setSaved] = useState(false);
+  return (
+    <section className={ui.section} aria-labelledby="telephone">
+      <h2 id="telephone" className={ui.sectionTitle}>{t("Numéro WhatsApp")}</h2>
+      <form className={`${ui.card} gap-5`} onSubmit={async (event) => {
+        event.preventDefault();
+        const phone = read(event, "phone");
+        setSaved(await run(async () => (await savePhone({ data: { phone } }), true)) ?? false);
+      }}>
+        <Field label={t("Facultatif : pour vous prévenir avant une échéance")} name="phone" type="tel" autoComplete="tel" required={false} maxLength={24}
+          defaultValue={initial ? `+${initial}` : ""} placeholder="6 72 00 59 34" />
+        <button className={`${ui.btn} sm:justify-self-start`} disabled={busy}>{t("Enregistrer")}</button>
+        {saved ? <p className={ui.note} role="status">{t("Numéro enregistré.")}</p> : null}
+        <Wrong>{error}</Wrong>
+      </form>
+    </section>
+  );
+}
+
 function About({ initial }: { initial: string }) {
+  const t = useT();
   const [bio, setBio] = useState(initial);
   const [saved, setSaved] = useState(initial);
   const { busy, error, run } = useAction();
@@ -145,13 +171,13 @@ function About({ initial }: { initial: string }) {
 
   return (
     <section className={ui.section} aria-labelledby="a-propos">
-      <h2 id="a-propos" className={ui.sectionTitle}>À propos de vous</h2>
+      <h2 id="a-propos" className={ui.sectionTitle}>{t("À propos de vous")}</h2>
       <form className={`${ui.card} ${ui.form}`} onSubmit={save}>
-        <label htmlFor="bio">Que voulez-vous nous dire à propos de vous ?</label>
+        <label htmlFor="bio">{t("Que voulez-vous nous dire à propos de vous ?")}</label>
         <textarea id="bio" name="bio" className={ui.input} rows={4} maxLength={1000}
           value={bio} onChange={(event) => setBio(event.target.value)} disabled={busy} />
-        <p className={ui.note}>{bio.length} / 1 000 caractères</p>
-        <button className={`${ui.btn} sm:justify-self-start`} disabled={busy || bio === saved}>Enregistrer</button>
+        <p className={ui.note}>{t("{count} / 1 000 caractères", { count: bio.length })}</p>
+        <button className={`${ui.btn} sm:justify-self-start`} disabled={busy || bio === saved}>{t("Enregistrer")}</button>
         <Wrong>{error}</Wrong>
       </form>
     </section>
@@ -159,6 +185,7 @@ function About({ initial }: { initial: string }) {
 }
 
 function Profil() {
+  const t = useT();
   const { account, mail } = Route.useLoaderData();
   const router = useRouter();
   const fileInput = useRef<HTMLInputElement>(null);
@@ -207,13 +234,13 @@ function Profil() {
     <>
       <header className={ui.head}>
         <div>
-          <p className={ui.eyebrow}>Profil</p>
-          <h1 className={ui.pageTitle}>Vos informations.</h1>
+          <p className={ui.eyebrow}>{t("Profil")}</p>
+          <h1 className={ui.pageTitle}>{t("Vos informations.")}</h1>
         </div>
       </header>
 
       <section className={ui.section}>
-        <h2 className={ui.sectionTitle}>Photo de profil</h2>
+        <h2 className={ui.sectionTitle}>{t("Photo de profil")}</h2>
 
         <div className={`${ui.card} grid-cols-[auto_minmax(0,1fr)] items-center gap-5 md:gap-6`}>
           {photo ? (
@@ -232,7 +259,7 @@ function Profil() {
                 disabled={busy}
                 onClick={() => fileInput.current?.click()}
               >
-                {photo ? "Changer la photo" : "Ajouter une photo"}
+                {t(photo ? "Changer la photo" : "Ajouter une photo")}
               </button>
 
               {photo ? (
@@ -242,24 +269,23 @@ function Profil() {
                   disabled={busy}
                   onClick={() => void envoyer(null)}
                 >
-                  Retirer
+                  {t("Retirer")}
                 </button>
               ) : null}
             </div>
 
             <p className={ui.note}>
-              PNG ou JPEG. L’image est recadrée en carré et réduite à{" "}
-              {AVATAR_PX} px avant l’envoi.
+              {t("PNG ou JPEG. L’image est recadrée en carré avant l’envoi.")}
             </p>
 
             {state.kind === "ok" ? (
               <p className="m-0 text-[13.5px] font-[600] text-z-ok">
-                Photo enregistrée.
+                {t("Photo enregistrée.")}
               </p>
             ) : null}
             {state.kind === "error" ? (
               <p className="m-0 text-[13.5px] font-[600] text-z-danger">
-                {state.message}
+                {t(state.message)}
               </p>
             ) : null}
           </div>
@@ -279,7 +305,7 @@ function Profil() {
       </section>
 
       <section className={ui.section}>
-        <h2 className={ui.sectionTitle}>Identité</h2>
+        <h2 className={ui.sectionTitle}>{t("Identité")}</h2>
         <form
           className={`${ui.card} gap-5`}
           onSubmit={async (event) => {
@@ -299,14 +325,14 @@ function Profil() {
           }}
         >
           <div className={ui.field}>
-            <label className={ui.fieldLabel} htmlFor="name">Nom affiché</label>
+            <label className={ui.fieldLabel} htmlFor="name">{t("Nom affiché")}</label>
             <input className={ui.input} id="name" name="name" defaultValue={account.name} />
           </div>
 
-          {nameState.kind === "ok" && <p className={ui.note}>Nom enregistré.</p>}
+          {nameState.kind === "ok" && <p className={ui.note}>{t("Nom enregistré.")}</p>}
           {nameState.kind === "error" && (
             <p className="m-0 text-[13.5px] text-z-danger" role="alert">
-              {nameState.message}
+              {t(nameState.message)}
             </p>
           )}
 
@@ -315,13 +341,14 @@ function Profil() {
             className={`${ui.btn} sm:justify-self-start`}
             disabled={nameState.kind === "busy"}
           >
-            {nameState.kind === "busy" ? "Un instant…" : "Enregistrer"}
+            {t(nameState.kind === "busy" ? "Un instant…" : "Enregistrer")}
           </button>
         </form>
       </section>
 
       <About initial={account.bio} />
       <Email account={account} mail={mail} />
+      <Phone initial={account.phone} />
     </>
   );
 }

@@ -13,7 +13,7 @@ import { type Paid, TILL, type Till } from "../payments/till.js";
 const MAX_WAITING = 10;
 const DAY = 24 * 3_600_000;
 
-type Offer = { name: string; about: string; price: number; version: string };
+type Offer = { name: string; about: string; price: number; version: string; types: string[]; color: string; icon: string };
 
 const absent = () => new Refusal(404, "Cette application n'est pas dans la boutique.");
 const taken = () => new Refusal(409, "Ce nom est déjà pris dans la boutique.");
@@ -61,8 +61,8 @@ export class ShopService {
     return {
       addons: [
         ...house.map((item) => ({ ...item, price: 0, ...told(item.id) })),
-        ...people.map(({ id, name, about, seller, version, sha256, price }) => (
-          { id, name, about, author: seller.name, version, sha256, price, ...told(id) })),
+        ...people.map(({ id, name, about, seller, version, sha256, price, types, color, icon }) => (
+          { id, name, about, author: seller.name, version, sha256, price, types, color, icon, ...told(id) })),
       ],
       paying: this.till !== null,
     };

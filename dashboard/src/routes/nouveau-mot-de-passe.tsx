@@ -1,9 +1,10 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useState } from "react";
+import { useT } from "../i18n";
 import * as ui from "../ui";
 import { useAction, Wrong } from "../components/action";
 import { AuthFrame } from "../components/AuthFrame";
-import { Field, read } from "../components/form";
+import { read, Secret } from "../components/form";
 import { useLink } from "../components/useLink";
 import { resetPassword } from "../server/auth";
 
@@ -13,33 +14,34 @@ export const Route = createFileRoute("/nouveau-mot-de-passe")({
 });
 
 function Nouveau() {
+  const t = useT();
   const token = useLink();
   const { busy, error, run } = useAction();
   const [done, setDone] = useState(false);
   return (
-    <AuthFrame title="Nouveau mot de passe." lead="Tous vos appareils seront déconnectés.">
+    <AuthFrame title={t("Nouveau mot de passe")} lead={t("Tous vos appareils seront déconnectés.")}>
       {done ? (
         <>
-          <p className={`${ui.note} text-center`} role="status">Votre mot de passe est changé.</p>
-          <Link className={ui.btn} to="/connexion">Se connecter</Link>
+          <p className={ui.note} role="status">{t("Votre mot de passe est changé.")}</p>
+          <div className={ui.authActions}><Link className={ui.btn} to="/connexion">{t("Se connecter")}</Link></div>
         </>
       ) : token === "" ? (
         <>
-          <p className={`${ui.note} text-center`}>Ce lien est incomplet. Demandez-en un autre.</p>
-          <Link className={ui.btn} to="/mot-de-passe-oublie">Recevoir un lien</Link>
+          <p className={ui.note}>{t("Ce lien est incomplet. Demandez-en un autre.")}</p>
+          <div className={ui.authActions}><Link className={ui.btn} to="/mot-de-passe-oublie">{t("Recevoir le lien")}</Link></div>
         </>
       ) : (
         <form
-          className="grid gap-4"
+          className={ui.authForm}
           onSubmit={async (event) => {
             event.preventDefault();
             const password = read(event, "password");
             if (await run(async () => (await resetPassword({ data: { token: token ?? "", password } }), true))) setDone(true);
           }}
         >
-          <Field label="Nouveau mot de passe, 10 caractères au moins" name="password" type="password" autoComplete="new-password" minLength={10} />
+          <Secret label={t("Nouveau mot de passe")} note={t("Au moins 10 caractères.")} name="password" autoComplete="new-password" minLength={10} autoFocus />
           <Wrong>{error}</Wrong>
-          <button className={`${ui.btn} w-full`} disabled={busy || !token}>{busy ? "Un instant…" : "Changer le mot de passe"}</button>
+          <div className={ui.authActions}><button className={ui.btn} disabled={busy || !token}>{t(busy ? "Un instant…" : "Changer le mot de passe")}</button></div>
         </form>
       )}
     </AuthFrame>

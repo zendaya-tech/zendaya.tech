@@ -2,8 +2,10 @@ import { Body, Controller, Delete, Get, HttpCode, Param, Patch, Post, Put, UseGu
 import { ClientsService } from "../clients/clients.service.js";
 import { Id, Slug } from "../common/params.js";
 import { PlansService } from "../plans/plans.service.js";
-import { AvatarDto, BioDto, ChangeEmailDto, ChangePasswordDto, OtpDto, PasswordDto, RenameDto } from "./accounts.dto.js";
+import { AvatarDto, BioDto, ChangeEmailDto, LongIdDto, ChangePasswordDto, NewKeyDto, OtpDto, PasswordDto, PhoneDto, RenameDto } from "./accounts.dto.js";
 import { AccountsService, profile } from "./accounts.service.js";
+import { BrowsersService } from "./browsers.service.js";
+import { PasskeysService } from "./passkeys.service.js";
 import { ExportService } from "./export.service.js";
 import { MailLinksService } from "./mail-links.service.js";
 import { Me, SessionGuard, type SignedIn } from "./session.guard.js";
@@ -24,6 +26,8 @@ export class AccountController {
     private readonly plans: PlansService,
     private readonly links: MailLinksService,
     private readonly exports: ExportService,
+    private readonly browsers: BrowsersService,
+    private readonly passkeys: PasskeysService,
   ) {}
 
   @Get()
@@ -39,6 +43,11 @@ export class AccountController {
   @Put("bio")
   setBio(@Me() me: SignedIn, @Body() { bio }: BioDto) {
     return this.accounts.setBio(me.userId, bio);
+  }
+
+  @Put("phone")
+  setPhone(@Me() me: SignedIn, @Body() { phone }: PhoneDto) {
+    return this.accounts.setPhone(me.userId, phone);
   }
 
   @Put("avatar")
@@ -99,6 +108,45 @@ export class AccountController {
   @Delete("sessions/:id")
   async disconnect(@Me() me: SignedIn, @Param("id", Id) id: number) {
     await this.sessions.leave(me.userId, id);
+    return done;
+  }
+
+  // --- Navigateurs qui se souviennent de moi ---
+
+  @Get("browsers")
+  async rememberedBy(@Me() me: SignedIn) {
+    return { browsers: await this.browsers.of(me.userId) };
+  }
+
+  @Delete("browsers")
+  async forgetBrowsers(@Me() me: SignedIn) {
+    await this.browsers.forgetAll(me.userId);
+    return done;
+  }
+
+  // --- Clés d'accès ---
+
+  @Get("passkeys")
+  async listPasskeys(@Me() me: SignedIn) {
+    return { passkeys: await this.passkeys.of(me.userId) };
+  }
+
+  @Post("passkeys/options")
+  @HttpCode(200)
+  startPasskey(@Me() me: SignedIn, @Body() { password }: PasswordDto) {
+    return this.passkeys.start(me.userId, password);
+  }
+
+  @Post("passkeys")
+  @HttpCode(200)
+  async addPasskey(@Me() me: SignedIn, @Body() { name, answer }: NewKeyDto) {
+    return { passkeys: await this.passkeys.add(me.userId, name, answer) };
+  }
+
+  @Post("passkeys/remove")
+  @HttpCode(200)
+  async removePasskey(@Me() me: SignedIn, @Body() { id }: LongIdDto) {
+    await this.passkeys.remove(me.userId, id);
     return done;
   }
 

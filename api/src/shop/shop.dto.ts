@@ -1,7 +1,7 @@
 import { Transform } from "class-transformer";
-import { IsBoolean, IsInstance, IsInt, IsNumber, Matches, Max, Min } from "class-validator";
+import { IsArray, IsBoolean, IsInstance, IsInt, IsNumber, IsString, Matches, Max, Min } from "class-validator";
 import { Refusal } from "../common/refusal.js";
-import { Free, Word } from "../common/validation.js";
+import { Free, plain, Word } from "../common/validation.js";
 
 const MAX_PRICE = 500_000;
 const MAX_ZIP = 5_000_000;
@@ -20,12 +20,31 @@ function readPrice(value: unknown): number {
   return price;
 }
 
+/** Comme dans le manifest de Kora. Un type inconnu est ignoré ; sans type, c'est une application. */
+export const TYPES = ["app", "theme"];
+function readTypes(value: unknown): string[] {
+  const types = TYPES.filter((type) => Array.isArray(value) && value.includes(type));
+  return types.length > 0 ? types : ["app"];
+}
+
+const MAX_ICON = 6_000;
+/** Un dessin SVG, ou un petit PNG en `data:`. Kora le dessine ; aucune page Web ne l'insère telle quelle. */
+function readIcon(value: unknown): string {
+  if (value === undefined || value === null || value === "") return "";
+  if (typeof value !== "string" || value.length > MAX_ICON) throw new Refusal(400, "L'icône est trop lourde : un dessin .svg simple, ou un .png de 4 Ko.");
+  if (!value.startsWith("<svg") && !/^data:image\/png;base64,[A-Za-z0-9+/=]+$/.test(value)) throw new Refusal(400, "L'icône : un fichier .svg ou .png.");
+  return plain(value);
+}
+
 export class ProposalDto {
   @Matches(/^[a-z0-9-]{1,60}$/, { message: "Le dossier de l'application : a-z, 0-9 et - seulement." }) id: string;
   @Word("le nom", 60) name: string;
   @Free(300) about: string = "";
   @Transform(({ value }) => readPrice(value)) @IsNumber() price: number = 0;
   @Free(20) version: string = "";
+  @Transform(({ value }) => readTypes(value)) @IsArray() types: string[] = ["app"];
+  @Matches(/^(#[0-9a-fA-F]{6})?$/, { message: "La couleur s'écrit comme #3366ff." }) color: string = "";
+  @Transform(({ value }) => readIcon(value)) @IsString() icon: string = "";
   @Transform(({ obj }) => readZip(obj.zip)) @IsInstance(Buffer, { message: "Une archive .zip de 5 Mo au plus." }) zip: Buffer<ArrayBuffer>;
 }
 

@@ -7,6 +7,7 @@ import type { Payment, Plan, Subscription } from "../generated/prisma/client.js"
 import { MailService } from "../mail/mail.service.js";
 import { PlansService } from "../plans/plans.service.js";
 import { type Db, PrismaService } from "../prisma/prisma.service.js";
+import { receipt } from "./receipt.js";
 import { type Paid, TILL, type Till } from "./till.js";
 
 const DAY = 86_400_000;
@@ -14,8 +15,8 @@ const PAGE = 50;
 /** Au-delà, CinetPay ne confirmera plus rien. */
 const PENDING = 2 * DAY;
 
-const told = ({ id, planSlug, months, amount, status, at, paidAt }: Payment) => ({
-  id, plan: planSlug, months, amount, status, at: at.getTime(), paid_at: paidAt?.getTime() ?? null,
+const told = ({ id, planSlug, months, seats, amount, status, at, paidAt }: Payment) => ({
+  id, plan: planSlug, months, seats, amount, status, at: at.getTime(), paid_at: paidAt?.getTime() ?? null,
 });
 
 function addMonths(from: Date, months: number): Date {
@@ -26,15 +27,22 @@ function addMonths(from: Date, months: number): Date {
   return to;
 }
 
+/** Douze mois au prix de dix. */
+export const priceOf = (plan: Pick<Plan, "price">, months: number, seats: number) => plan.price * seats * (months === 12 ? 10 : months);
+
+type Mine = Subscription & { plan: Plan };
+const rate = (plan: Pick<Plan, "price">, seats: number) => plan.price * seats;
+
 /**
- * Jusqu'à quand va l'abonnement après ce paiement. La même offre se prolonge ;
- * une offre plus chère commence tout de suite, et les jours déjà payés sont
- * convertis à son prix.
+ * Jusqu'à quand va l'abonnement après ce paiement. Le même se prolonge ; un
+ * plus cher (une autre offre, ou plus de places) commence tout de suite, et
+ * les jours déjà payés sont convertis à son prix. Un essai n'a rien coûté :
+ * ses jours ne se convertissent pas.
  */
-export function renewal(now: Date, mine: (Subscription & { plan: Plan }) | null, plan: Plan, months: number): Date {
+export function renewal(now: Date, mine: Mine | null, plan: Plan, months: number, seats = 1): Date {
   const left = mine?.renewsAt && mine.renewsAt > now ? mine.renewsAt.getTime() - now.getTime() : 0;
-  if (mine && left > 0 && mine.planSlug === plan.slug) return addMonths(mine.renewsAt!, months);
-  const kept = mine && plan.price > 0 ? Math.floor(left * Math.min(1, mine.plan.price / plan.price)) : 0;
+  if (mine && left > 0 && mine.planSlug === plan.slug && (mine.seats ?? 1) === seats) return addMonths(mine.renewsAt!, months);
+  const kept = mine && !mine.trial && plan.price > 0 ? Math.floor(left * Math.min(1, rate(mine.plan, mine.seats ?? 1) / rate(plan, seats))) : 0;
   return new Date(addMonths(now, months).getTime() + kept);
 }
 
@@ -53,23 +61,24 @@ export class PaymentsService {
     return db.subscription.findUnique({ where: { userId }, include: { plan: true } });
   }
 
-  async buy(userId: number, slug: string, months: number) {
+  async buy(userId: number, slug: string, months: number, seats: number) {
     if (!this.till) throw new Refusal(503, "Le paiement en ligne n'est pas encore ouvert.");
     const [plan, mine] = await Promise.all([this.plans.get(slug), this.mine(userId)]);
     const same = mine?.planSlug === slug;
-    if (plan.price === 0) throw new Refusal(409, "Cette offre est gratuite : écris-nous pour l'activer.");
+    if (plan.price === 0) throw new Refusal(409, "Cette offre est gratuite : écrivez-nous pour l'activer.");
     if (plan.retiredAt && !same) throw new Refusal(409, "Cette offre n'est plus au catalogue.");
     const running = mine && (!mine.renewsAt || mine.renewsAt > new Date());
-    if (running && !mine.renewsAt) throw new Refusal(409, "Ton abonnement n'a pas d'échéance : écris-nous pour le changer.");
-    if (running && !same && plan.price < mine.plan.price)
-      throw new Refusal(409, `Tu pourras passer à ${plan.name} à la fin de ton abonnement ${mine.plan.name}.`);
+    if (running && !mine.renewsAt) throw new Refusal(409, "Votre abonnement n'a pas d'échéance : écrivez-nous pour le changer.");
+    if (running && !mine.trial && rate(plan, seats) < rate(mine.plan, mine.seats))
+      throw new Refusal(409, same ? "Vous pourrez réduire le nombre de places à la fin de votre abonnement."
+        : `Vous pourrez passer à ${plan.name} à la fin de votre abonnement ${mine.plan.name}.`);
 
     const id = randomUUID().replaceAll("-", "");
-    const amount = plan.price * months;
+    const amount = priceOf(plan, months, seats);
     // Écrit avant d'ouvrir la page : un paiement ne peut pas arriver sans que l'on sache pour qui.
-    await this.prisma.payment.create({ data: { id, userId, planSlug: slug, months, amount } });
+    await this.prisma.payment.create({ data: { id, userId, planSlug: slug, months, seats, amount } });
     const url = await this.till.start({
-      order: id, amount, what: `${plan.name} ${months} mois`,
+      order: id, amount, what: `${plan.name} ${months} mois${seats > 1 ? ` ${seats} personnes` : ""}`,
       notify: `${this.config.host}/api/payments/paid`, back: `${this.config.host}/api/payments/back`,
     }).catch(async (error: unknown) => {
       await this.prisma.payment.deleteMany({ where: { id } });
@@ -96,8 +105,12 @@ export class PaymentsService {
       // Deux paiements différents du même compte s'ajoutent, l'un après l'autre.
       await db.$queryRaw`SELECT id FROM users WHERE id = ${payment.userId} FOR UPDATE`;
       const mine = await this.mine(payment.userId, db);
-      const renewsAt = renewal(now, mine, payment.plan, payment.months);
-      const data = { planSlug: payment.planSlug, renewsAt, startedAt: mine?.planSlug === payment.planSlug ? mine.startedAt : now };
+      const paidUntil = renewal(now, mine, payment.plan, payment.months, payment.seats);
+      const renewsAt = await this.thankSponsor(payment.userId, now, db) ? addMonths(paidUntil, 1) : paidUntil;
+      const data = {
+        planSlug: payment.planSlug, renewsAt, seats: payment.seats, trial: false, reminded: 0,
+        startedAt: mine?.planSlug === payment.planSlug && !mine.trial ? mine.startedAt : now,
+      };
       await db.subscription.upsert({ where: { userId: payment.userId }, create: { userId: payment.userId, ...data }, update: data });
       return renewsAt;
     });
@@ -105,9 +118,38 @@ export class PaymentsService {
       this.mail.later(payment.user.email, `Paiement reçu : ${payment.plan.name}`, [
         `Bonjour ${payment.user.name},`,
         `Nous avons reçu ${payment.amount} FCFA pour ${payment.plan.name}, ${payment.months} mois. Référence : ${id}.`,
-        `Ton abonnement va jusqu'au ${new Intl.DateTimeFormat("fr-FR", { dateStyle: "long", timeZone: "Africa/Douala" }).format(until)}.`,
+        `Votre abonnement va jusqu'au ${new Intl.DateTimeFormat("fr-FR", { dateStyle: "long", timeZone: "Africa/Douala" }).format(until)}.`,
       ], { label: "Voir mon abonnement", path: "/abonnements" });
     return status;
+  }
+
+  /** Au premier paiement d'une personne parrainée : un mois offert aux deux. Dit si elle y a droit. */
+  private async thankSponsor(userId: number, now: Date, db: Db): Promise<boolean> {
+    const { count } = await db.user.updateMany({ where: { id: userId, referredById: { not: null }, referralAt: null }, data: { referralAt: now } });
+    if (count === 0) return false;
+    const { referredBy: sponsor } = await db.user.findUniqueOrThrow({ where: { id: userId }, select: { referredBy: true } });
+    if (!sponsor || sponsor.suspendedAt) return true;
+    const theirs = await this.mine(sponsor.id, db);
+    if (theirs && !theirs.renewsAt) return true;
+    const running = theirs && theirs.renewsAt! > now;
+    const smallest = running ? null : await db.plan.findFirst({ where: { retiredAt: null, price: { gt: 0 } }, orderBy: { rank: "asc" } });
+    if (!running && !smallest) return true;
+    const data = running ? { renewsAt: addMonths(theirs.renewsAt!, 1), reminded: 0 }
+      : { planSlug: smallest!.slug, startedAt: now, renewsAt: addMonths(now, 1), seats: 1, trial: false, reminded: 0 };
+    if (running) await db.subscription.update({ where: { userId: sponsor.id }, data });
+    else await db.subscription.upsert({ where: { userId: sponsor.id }, create: { userId: sponsor.id, ...data } as Subscription, update: data });
+    this.mail.later(sponsor.email, "Un mois offert, merci !", [
+      `Bonjour ${sponsor.name},`,
+      "Une personne que vous avez parrainée vient de s'abonner à Zendaya. Un mois est ajouté à votre abonnement.",
+    ], { label: "Voir mon abonnement", path: "/abonnements" });
+    return true;
+  }
+
+  /** Le reçu d'un paiement confirmé, en PDF. */
+  async receipt(userId: number, id: string): Promise<Buffer> {
+    const payment = await this.prisma.payment.findFirst({ where: { id, userId, status: "payee" }, include: { plan: true, user: true } });
+    if (!payment?.user) throw new Refusal(404, "Ce paiement n'a pas de reçu.");
+    return receipt({ ...payment, user: payment.user });
   }
 
   /** Les paiements encore en attente sont redemandés : la notification a pu se perdre. */
@@ -130,12 +172,13 @@ export class PaymentsService {
 
   // --- Pour la console ---
 
-  async all(page: number) {
+  async all(page: number, status?: Payment["status"]) {
+    const where = status ? { status } : {};
     const [rows, total] = await Promise.all([
       this.prisma.payment.findMany({
-        orderBy: { at: "desc" }, take: PAGE, skip: page * PAGE, include: { plan: true, user: { select: { id: true, name: true, email: true } } },
+        where, orderBy: { at: "desc" }, take: PAGE, skip: page * PAGE, include: { plan: true, user: { select: { id: true, name: true, email: true } } },
       }),
-      this.prisma.payment.count(),
+      this.prisma.payment.count({ where }),
     ]);
     return { payments: rows.map((row) => ({ ...told(row), name: row.plan.name, user: row.user })), total, page, size: PAGE };
   }

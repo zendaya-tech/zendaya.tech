@@ -3,7 +3,7 @@ import { checkPassword, hashPassword } from "../common/crypto.js";
 import { Limit } from "../common/limit.js";
 import { Refusal } from "../common/refusal.js";
 import { AppConfig } from "../config/config.js";
-import type { User } from "../generated/prisma/client.js";
+import type { Role, User } from "../generated/prisma/client.js";
 import { type Db, isDuplicate, PrismaService } from "../prisma/prisma.service.js";
 import type { SignedIn } from "./session.guard.js";
 import { TwoFactorService } from "./two-factor.service.js";
@@ -17,6 +17,7 @@ export const profile = (user: User) => ({
   email: user.email,
   email_verified: user.emailVerifiedAt !== null,
   avatar: user.avatar,
+  phone: user.phone,
   created_at: user.createdAt.getTime(),
   password_at: user.passwordAt?.getTime() ?? null,
   two_factor: user.totp !== null,
@@ -39,6 +40,7 @@ export function readNewPassword(value: string): string {
 export class AccountsService {
   private readonly byAddress = new Limit(30);
   private readonly byEmail = new Limit(8);
+  private readonly byCode = new Limit(8);
 
   constructor(
     private readonly prisma: PrismaService,
@@ -58,15 +60,23 @@ export class AccountsService {
   }
 
   isAdmin(user: Pick<User, "id" | "role">) {
-    return this.isOwner(user.id) || user.role === "admin";
+    return this.roleOf(user) === "admin";
   }
 
-  async signUp(ip: string, name: string, address: string, password: string): Promise<number> {
+  roleOf(user: Pick<User, "id" | "role">): Role {
+    return this.isOwner(user.id) ? "admin" : user.role;
+  }
+
+  async signUp(ip: string, name: string, address: string, password: string, referral = ""): Promise<number> {
     this.byAddress.use(ip);
     const email = readEmail(address);
     const hash = await hashPassword(readNewPassword(password));
+    // Un code de parrainage inconnu n'empêche personne de s'inscrire.
+    const sponsor = referral ? await this.prisma.user.findUnique({ where: { referralCode: referral }, select: { id: true } }) : null;
     try {
-      const { id } = await this.prisma.user.create({ data: { email, name, password: hash, passwordAt: new Date() } });
+      const { id } = await this.prisma.user.create({
+        data: { email, name, password: hash, passwordAt: new Date(), referredById: sponsor?.id ?? null },
+      });
       return id;
     } catch (error) {
       if (isDuplicate(error)) throw new Refusal(409, "Un compte existe déjà avec cette adresse.");
@@ -74,7 +84,8 @@ export class AccountsService {
     }
   }
 
-  async signIn(ip: string, address: string, password: string, otp = ""): Promise<number> {
+  /** L'adresse et le mot de passe. Le second facteur reste à demander si `user.totp`. */
+  async knock(ip: string, address: string, password: string): Promise<User> {
     const email = address.trim().toLowerCase();
     // Compté avant la réponse : des essais lancés ensemble comptent tous.
     this.byAddress.use(ip);
@@ -82,10 +93,28 @@ export class AccountsService {
     const user = await this.prisma.user.findUnique({ where: { email } });
     const right = await checkPassword(password.slice(0, 200), user?.password ?? null);
     if (!user || !right) throw new Refusal(401, "Adresse ou mot de passe incorrect.");
-    await this.twoFactor.check(user, otp);
     this.byEmail.clear(email);
+    this.refuseSuspended(user);
+    return user;
+  }
+
+  refuseSuspended(user: Pick<User, "suspendedAt">) {
     if (user.suspendedAt) throw new Refusal(403, "Ce compte est suspendu : contact@zendaya.tech.");
-    return user.id;
+  }
+
+  /** Les six chiffres, ou un code de secours : huit essais par quart d'heure. */
+  async code(user: User, otp: string) {
+    if (otp) this.byCode.use(user.email);
+    await this.twoFactor.check(user, otp);
+    this.byCode.clear(user.email);
+  }
+
+  /** Tout d'un coup. `strong` : un second facteur vient d'être donné, pas seulement retenu par l'appareil. */
+  async signIn(ip: string, address: string, password: string, otp = "", trusted: (id: number) => Promise<boolean> = async () => false) {
+    const user = await this.knock(ip, address, password);
+    const strong = user.totp !== null && !(!otp && await trusted(user.id));
+    if (strong) await this.code(user, otp);
+    return { userId: user.id, strong };
   }
 
   /** Redemande le mot de passe, avec les mêmes limites d'essais qu'à la connexion. */
@@ -104,6 +133,10 @@ export class AccountsService {
     return profile(await this.prisma.user.update({ where: { id }, data: { bio } }));
   }
 
+  async setPhone(id: number, phone: string) {
+    return profile(await this.prisma.user.update({ where: { id }, data: { phone } }));
+  }
+
   async setAvatar(id: number, avatar: string | null) {
     return profile(await this.prisma.user.update({ where: { id }, data: { avatar } }));
   }
@@ -115,6 +148,7 @@ export class AccountsService {
     await this.prisma.$transaction([
       this.prisma.user.update({ where: { id: current.userId }, data: { password, passwordAt: new Date() } }),
       this.prisma.session.deleteMany({ where: { userId: current.userId, id: { not: current.id } } }),
+      this.prisma.browserLogin.deleteMany({ where: { userId: current.userId } }),
     ]);
   }
 

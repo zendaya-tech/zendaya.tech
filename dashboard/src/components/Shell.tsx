@@ -2,6 +2,7 @@ import logo from "@zendaya/theme/logo.png";
 import { Link } from "@tanstack/react-router";
 import { signOut } from "../server/auth";
 import { useId, useRef, useState } from "react";
+import { usePrefs, useSetPref, useT } from "../i18n";
 import * as ui from "../ui";
 import type { CSSProperties, ReactNode } from "react";
 import type { Account } from "../server/account";
@@ -91,6 +92,18 @@ const nav = [
       </>
     ),
   },
+  {
+    to: "/aide",
+    label: "Aide",
+    tint: "#b0560c",
+    keywords: "question problème message contact support demande help",
+    icon: (
+      <>
+        <path d="M3 5.5A2.5 2.5 0 0 1 5.5 3h9A2.5 2.5 0 0 1 17 5.5v6a2.5 2.5 0 0 1-2.5 2.5H9l-4 3v-3.1A2.5 2.5 0 0 1 3 11.5Z" />
+        <path d="M7 7.2h6M7 10h4" />
+      </>
+    ),
+  },
 ] as const;
 
 /**
@@ -101,6 +114,7 @@ const nav = [
  * barre quand on touche la loupe.
  */
 function Recherche({ open, close }: { open: boolean; close: () => void }) {
+  const t = useT();
   const [query, setQuery] = useState("");
   const listId = useId();
   const terme = query.trim().toLowerCase();
@@ -108,7 +122,7 @@ function Recherche({ open, close }: { open: boolean; close: () => void }) {
   const resultats = terme
     ? nav.filter(
         (item) =>
-          item.label.toLowerCase().includes(terme) ||
+          t(item.label).toLowerCase().includes(terme) ||
           item.keywords.includes(terme),
       )
     : [];
@@ -133,8 +147,8 @@ function Recherche({ open, close }: { open: boolean; close: () => void }) {
         type="search"
         value={query}
         onChange={(event) => setQuery(event.target.value)}
-        placeholder="Rechercher dans le compte"
-        aria-label="Rechercher dans le compte Zendaya"
+        placeholder={t("Rechercher dans le compte")}
+        aria-label={t("Rechercher dans le compte")}
         aria-controls={listId}
       />
 
@@ -145,7 +159,7 @@ function Recherche({ open, close }: { open: boolean; close: () => void }) {
         >
           {resultats.length === 0 ? (
             <li className="px-4 py-3 text-[14px] text-z-muted">
-              Aucune section ne correspond.
+              {t("Aucune section ne correspond.")}
             </li>
           ) : (
             resultats.map((item) => (
@@ -161,7 +175,7 @@ function Recherche({ open, close }: { open: boolean; close: () => void }) {
                   >
                     <Icon>{item.icon}</Icon>
                   </span>
-                  {item.label}
+                  {t(item.label)}
                 </Link>
               </li>
             ))
@@ -172,6 +186,9 @@ function Recherche({ open, close }: { open: boolean; close: () => void }) {
   );
 }
 
+const moon = <path d="M16.5 11.8A6.8 6.8 0 0 1 8.2 3.5a6.8 6.8 0 1 0 8.3 8.3Z" />;
+const sun = <><circle cx="10" cy="10" r="3.4" /><path d="M10 2.5v1.6M10 15.9v1.6M2.5 10h1.6M15.9 10h1.6M4.7 4.7l1.1 1.1M14.2 14.2l1.1 1.1M15.3 4.7l-1.1 1.1M5.8 14.2l-1.1 1.1" /></>;
+const globe = <><circle cx="10" cy="10" r="7" /><path d="M3 10h14M10 3c2 2 3 4.3 3 7s-1 5-3 7c-2-2-3-4.3-3-7s1-5 3-7Z" /></>;
 const exit = <path d="M8 3.5H5A1.5 1.5 0 0 0 3.5 5v10A1.5 1.5 0 0 0 5 16.5h3M12.5 13 16 9.8l-3.5-3.2M16 9.8H7.5" />;
 
 async function leave() {
@@ -199,10 +216,13 @@ export function Brand({ label }: { label: string }) {
 
 /** Portrait, et le menu qu'il ouvre. Le navigateur le ferme d'un clic dehors ou avec Échap. */
 function Compte({ account }: { account: Account }) {
+  const t = useT();
+  const { language, dark } = usePrefs();
+  const setPref = useSetPref();
   const menu = useRef<HTMLDivElement>(null);
   return (
     <>
-      <button type="button" className={ui.iconBtn} popoverTarget="menu-compte" aria-label="Votre compte">
+      <button type="button" className={ui.iconBtn} popoverTarget="menu-compte" aria-label={t("Votre compte")}>
         {account.avatarUrl ? (
           <img className={ui.avatar} src={account.avatarUrl} alt="" width={36} height={36} />
         ) : (
@@ -216,11 +236,23 @@ function Compte({ account }: { account: Account }) {
         </div>
         <Link to="/profil" className={ui.menuItem} onClick={() => menu.current?.hidePopover()}>
           <Icon>{nav[1].icon}</Icon>
-          Gérer mon profil
+          {t("Gérer mon profil")}
         </Link>
+        <Link to="/aide" className={ui.menuItem} onClick={() => menu.current?.hidePopover()}>
+          <Icon>{nav[5].icon}</Icon>
+          {t("Aide")}
+        </Link>
+        <button type="button" className={ui.menuItem} onClick={() => void setPref("theme", dark ? "light" : "dark")}>
+          <Icon>{dark ? sun : moon}</Icon>
+          {t(dark ? "Thème clair" : "Thème sombre")}
+        </button>
+        <button type="button" className={ui.menuItem} onClick={() => void setPref("langue", language === "en" ? "fr" : "en")}>
+          <Icon>{globe}</Icon>
+          {language === "en" ? "Français" : "English"}
+        </button>
         <button type="button" className={ui.menuItem} onClick={() => void leave()}>
           <Icon>{exit}</Icon>
-          Se déconnecter
+          {t("Se déconnecter")}
         </button>
       </div>
     </>
@@ -228,23 +260,24 @@ function Compte({ account }: { account: Account }) {
 }
 
 export function Shell({ account, children }: { account: Account; children: ReactNode }) {
+  const t = useT();
   const [searching, setSearching] = useState(false);
   const close = () => setSearching(false);
   return (
     <div className={ui.shell}>
       <header className={ui.topbar}>
         <div className={searching ? "max-md:hidden" : "max-md:mr-auto"}>
-          <Brand label="Compte" />
+          <Brand label={t("Compte")} />
         </div>
 
         <Recherche open={searching} close={close} />
 
         {searching ? (
-          <button type="button" className={`${ui.iconBtn} md:hidden`} aria-label="Fermer la recherche" onClick={close}>
+          <button type="button" className={`${ui.iconBtn} md:hidden`} aria-label={t("Fermer la recherche")} onClick={close}>
             <Icon><path className="stroke-current" d="m5 5 10 10M15 5 5 15" /></Icon>
           </button>
         ) : (
-          <button type="button" className={`${ui.iconBtn} md:hidden`} aria-label="Rechercher" onClick={() => setSearching(true)}>
+          <button type="button" className={`${ui.iconBtn} md:hidden`} aria-label={t("Rechercher")} onClick={() => setSearching(true)}>
             <Icon><path className="stroke-current" d="M8.8 3.2a5.6 5.6 0 1 0 0 11.2 5.6 5.6 0 0 0 0-11.2ZM13 13l4 4" /></Icon>
           </button>
         )}
@@ -255,7 +288,7 @@ export function Shell({ account, children }: { account: Account; children: React
       </header>
 
       <div className={ui.body}>
-        <nav className={ui.side} aria-label="Sections du compte">
+        <nav className={ui.side} aria-label={t("Sections du compte")}>
           {nav.map((item) => (
             <Link
               key={item.to}
@@ -268,7 +301,7 @@ export function Shell({ account, children }: { account: Account; children: React
               <span className={ui.navIcon}>
                 <Icon>{item.icon}</Icon>
               </span>
-              {item.label}
+              {t(item.label)}
             </Link>
           ))}
         </nav>
@@ -276,8 +309,9 @@ export function Shell({ account, children }: { account: Account; children: React
         <main className={ui.main}>{children}</main>
       </div>
 
-      <nav className={ui.tabs} aria-label="Sections du compte">
-        {nav.map((item) => (
+      <nav className={ui.tabs} aria-label={t("Sections du compte")}>
+        {/* Cinq onglets tiennent sur un téléphone : l’aide est dans le menu du compte. */}
+        {nav.slice(0, 5).map((item) => (
           <Link
             key={item.to}
             to={item.to}
@@ -288,7 +322,7 @@ export function Shell({ account, children }: { account: Account; children: React
             <span className={ui.tabIcon}>
               <Icon>{item.icon}</Icon>
             </span>
-            {item.to === "/" ? "Accueil" : item.to === "/abonnements" ? "Offres" : item.label}
+            {t(item.to === "/" ? "Accueil" : item.to === "/abonnements" ? "Offres" : item.label)}
           </Link>
         ))}
       </nav>

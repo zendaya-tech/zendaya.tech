@@ -3,8 +3,10 @@ import type { Request, Response } from "express";
 import { fieldsOf, readIp } from "../common/params.js";
 import { Refusal } from "../common/refusal.js";
 import { AppConfig } from "../config/config.js";
-import { deviceOf, EmailDto, LinkDto, RefreshDto, ResetDto, SignInDto, SignUpDto, TokenDto } from "./accounts.dto.js";
+import { deviceOf, EmailDto, KeyDto, LinkDto, RefreshDto, ResetDto, SignInDto, SignUpDto, TokenDto } from "./accounts.dto.js";
 import { AccountsService } from "./accounts.service.js";
+import { BrowsersService } from "./browsers.service.js";
+import { PasskeysService } from "./passkeys.service.js";
 import { MailLinksService } from "./mail-links.service.js";
 import { type Ask, donePage, sendPage } from "./pages.js";
 import { Me, SessionGuard, type SignedIn } from "./session.guard.js";
@@ -15,9 +17,9 @@ import { PageFilter, readForm, SignInForm } from "./sign-in-form.js";
 function koraAsks(given: Record<string, string>): Ask & { fields: { challenge: string; state: string; device: string } } {
   const { challenge = "", state = "" } = given;
   if (!/^[\w-]{43}$/.test(challenge) || !/^[\w-]{20,100}$/.test(state))
-    throw new Refusal(400, "Cette adresse est incomplète. Recommence depuis Kora.");
+    throw new Refusal(400, "Cette adresse est incomplète. Recommencez depuis Kora.");
   const device = deviceOf(given.device, "un PC");
-  return { action: "/api/browser/auth/authorize", fields: { challenge, state, device }, about: `Pour Kora, sur ${device}.` };
+  return { action: "/api/browser/auth/authorize", fields: { challenge, state, device }, app: { name: "Kora", about: `sur ${device}` } };
 }
 
 @Controller("api/browser/auth")
@@ -27,6 +29,8 @@ export class AuthController {
     private readonly sessions: SessionsService,
     private readonly form: SignInForm,
     private readonly links: MailLinksService,
+    private readonly browsers: BrowsersService,
+    private readonly passkeys: PasskeysService,
     private readonly config: AppConfig,
   ) {}
 
@@ -36,7 +40,7 @@ export class AuthController {
   @UseFilters(PageFilter)
   show(@Req() request: Request, @Res() response: Response) {
     const query = fieldsOf(request.query);
-    this.form.show(response, koraAsks(query), query.mode);
+    return this.form.show(request, response, koraAsks(query), query.screen ?? query.mode);
   }
 
   @Post("authorize")
@@ -44,8 +48,8 @@ export class AuthController {
   async enter(@Req() request: Request, @Res() response: Response) {
     const ask = koraAsks(readForm(request));
     const { challenge, state, device } = ask.fields;
-    await this.form.enter(request, response, ask, async (userId) => {
-      const code = await this.sessions.code(userId, challenge, device);
+    await this.form.enter(request, response, ask, async (userId, strong) => {
+      const code = await this.sessions.code(userId, challenge, device, strong);
       return `/api/browser/auth/done?${new URLSearchParams({ code, state })}`;
     });
   }
@@ -66,14 +70,30 @@ export class AuthController {
   @Post("sign-in")
   @HttpCode(200)
   async signIn(@Req() request: Request, @Body() body: SignInDto) {
-    const userId = await this.accounts.signIn(readIp(request, this.config), body.email, body.password, body.otp);
-    return this.sessions.open(userId, body.device);
+    const { userId, strong } = await this.accounts.signIn(
+      readIp(request, this.config), body.email, body.password, body.otp, (id) => this.browsers.isTrusted(body.trust, id),
+    );
+    const trust = body.remember && strong ? await this.browsers.trust(userId, body.device) : undefined;
+    return { ...await this.sessions.open(userId, body.device, strong), ...(trust ? { trust } : {}) };
+  }
+
+  /** Une question que l'appareil signe avec sa clé d'accès. */
+  @Post("passkey/options")
+  @HttpCode(200)
+  passkeyOptions() {
+    return this.passkeys.challenge();
+  }
+
+  @Post("passkey")
+  @HttpCode(200)
+  async passkey(@Req() request: Request, @Body() body: KeyDto) {
+    return this.sessions.open(await this.passkeys.enter(readIp(request, this.config), body.answer), body.device, true);
   }
 
   @Post("sign-up")
   @HttpCode(200)
   async signUp(@Req() request: Request, @Body() body: SignUpDto) {
-    const userId = await this.accounts.signUp(readIp(request, this.config), body.name, body.email, body.password);
+    const userId = await this.accounts.signUp(readIp(request, this.config), body.name, body.email, body.password, body.referral);
     this.links.welcome(userId);
     return this.sessions.open(userId, body.device);
   }

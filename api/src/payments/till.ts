@@ -38,7 +38,7 @@ export class CinetPay implements Till {
       });
       return await response.json() as Answer;
     } catch {
-      throw new Refusal(502, "Le service de paiement ne répond pas. Réessaie dans un instant.");
+      throw new Refusal(502, "Le service de paiement ne répond pas. Réessayez dans un instant.");
     }
   }
 

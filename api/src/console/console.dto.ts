@@ -1,9 +1,11 @@
+import { applyDecorators } from "@nestjs/common";
 import { Transform } from "class-transformer";
 import {
-  ArrayMaxSize, ArrayMinSize, IsArray, IsBoolean, IsInt, IsOptional, IsString, Matches, Max, MaxLength, Min,
+  ArrayMaxSize, ArrayMinSize, IsArray, IsBoolean, IsIn, IsInt, IsOptional, IsString, Matches, Max, MaxLength, Min,
 } from "class-validator";
 import { SCOPES } from "../clients/clients.service.js";
 import { Refusal } from "../common/refusal.js";
+import { OrderStatus as PaymentState, Role } from "../generated/prisma/client.js";
 import { Free, plain, Word } from "../common/validation.js";
 
 /** Les listes de la console vont de cinquante en cinquante. */
@@ -47,6 +49,11 @@ function readDay(value: unknown): string | null {
 class ClientFieldsDto {
   @Word("le nom", 60) name: string;
   @Free(200) about: string = "";
+  /** Seulement une image déjà réduite par la console : ni adresse, ni SVG. */
+  @Transform(({ value }) => (value === undefined ? "" : value))
+  @IsString() @MaxLength(60_000, { message: "Le logo est trop lourd." })
+  @Matches(/^(data:image\/(png|jpeg);base64,[A-Za-z0-9+/]+={0,2})?$/, { message: "Le logo : une image PNG ou JPEG." })
+  logo: string = "";
   @Transform(({ value }) => readRedirects(value)) @IsArray({ message: "Il faut entre une et dix adresses de retour." }) redirects: string[];
   @Transform(({ value }) => readScopes(value)) @IsArray({ message: "Il faut au moins un droit." }) scopes: string[];
 }
@@ -56,6 +63,12 @@ export class NewClientDto extends ClientFieldsDto {
 export class ClientDto extends ClientFieldsDto {
   @Truth("disabled") disabled: boolean;
 }
+
+/** Des jetons d'IA par semaine : mille font un crédit. */
+const Tokens = () => applyDecorators(
+  IsInt({ message: "La limite : un nombre entier de jetons." }),
+  Min(0, { message: "La limite : zéro ou plus." }), Max(1_000_000_000, { message: "La limite : trop grande." }),
+);
 
 const benefitsMessage = { message: "Entre un et huit avantages." };
 const priceMessage = { message: "Le prix : un nombre entier de francs CFA." };
@@ -70,6 +83,7 @@ class PlanFieldsDto {
   @Matches(/^[^\0]{1,160}$/, { each: true, message: "Un avantage : de 1 à 160 caractères." })
   benefits: string[];
   @IsInt(priceMessage) @Min(0, priceMessage) @Max(100_000_000, priceMessage) price: number;
+  @Tokens() ai_weekly: number;
 }
 export class NewPlanDto extends PlanFieldsDto {
   @Matches(SLUG, slugMessage) slug: string;
@@ -78,8 +92,18 @@ export class PlanDto extends PlanFieldsDto {
   @Truth("retired") retired: boolean;
 }
 
+export class AiLimitsDto {
+  @Word("le fournisseur", 40) provider: string;
+  @Tokens() free: number;
+}
+export class AiProviderDto {
+  /** Vide : garder celle qui est là. */
+  @Free(400) @Matches(/^[\x21-\x7e]*$/, { message: "Cette clé contient un espace ou un accent." }) key: string = "";
+  @Word("le modèle", 80) model: string;
+}
+
 export class EditUserDto {
-  @IsOptional() @Truth("admin") admin?: boolean;
+  @IsOptional() @IsIn(Object.values(Role), { message: "Ce rôle n'existe pas." }) role?: Role;
   @IsOptional() @Truth("suspended") suspended?: boolean;
 }
 
@@ -88,10 +112,26 @@ export class SubscriptionDto {
   @IsOptional() @Transform(({ value }) => readDay(value)) @IsString() renews: string | null = null;
 }
 
+const Page = () => applyDecorators(Transform(({ value }) => Math.min(1e6, Math.max(0, Math.trunc(Number(value)) || 0))), IsInt());
+const STATES = ["abonnes", "essais", "expires", "suspendus", "equipe"] as const;
 export class UsersQuery {
   @Free(100) q: string = "";
-  @Transform(({ value }) => Math.min(1e6, Math.max(0, Math.trunc(Number(value)) || 0))) @IsInt() page: number = 0;
+  @IsOptional() @IsIn(STATES, { message: "Ce filtre n'existe pas." }) state?: (typeof STATES)[number];
+  @Free(40) plan: string = "";
+  @Page() page: number = 0;
+}
+export class PaymentsQuery {
+  @IsOptional() @IsIn(Object.values(PaymentState), { message: "Ce filtre n'existe pas." }) status?: PaymentState;
+  @Page() page: number = 0;
+}
+export class TicketsQuery {
+  @IsOptional() @IsIn(["attente", "ouvertes", "fermees", "toutes"], { message: "Ce filtre n'existe pas." }) state: string = "ouvertes";
+  @Page() page: number = 0;
+}
+export class LeadDoneDto {
+  @Truth("done") done: boolean;
 }
 export class AuditQuery {
+  @Free(100) q: string = "";
   @IsOptional() @Transform(({ value }) => Math.min(2 ** 31 - 1, Math.trunc(Number(value))) || undefined) @IsInt() before?: number;
 }

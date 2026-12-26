@@ -13,6 +13,10 @@ datasource db {
 
 enum Role {
   member
+  /// L'équipe : chacun n'ouvre que sa partie de la console (src/accounts/team.ts).
+  support
+  comptable
+  boutique
   admin
 
   @@map("role")
@@ -40,6 +44,18 @@ model User {
   /// Le dernier pas utilisé : un code ne ressert pas.
   totpStep Int    @default(0) @map("totp_step")
 
+  /// Pour relancer sur WhatsApp ; « 237… », ou vide.
+  phone        String    @default("")
+  /// Les appareils déjà vus : une connexion depuis un autre prévient par e-mail.
+  knownDevices String[]  @default([]) @map("known_devices")
+  referralCode String?   @unique @map("referral_code")
+  referredById Int?      @map("referred_by")
+  /// Le mois offert aux deux ne se donne qu'une fois.
+  referralAt   DateTime? @map("referral_at") @db.Timestamptz(3)
+  trialAt      DateTime? @map("trial_at") @db.Timestamptz(3)
+  referredBy   User?     @relation("Parrainage", fields: [referredById], references: [id], onDelete: SetNull)
+  referred     User[]    @relation("Parrainage")
+
   recoveryCodes RecoveryCode[]
   loginCodes    LoginCode[]
   sessions      Session[]
@@ -58,7 +74,14 @@ model User {
   audit         AuditEntry[]
   mailTokens    MailToken[]
   payments      Payment[]
+  aiUsage       AiUsage[]
+  browsers      BrowserLogin[]
+  passkeys      Passkey[]
+  offeredSeats  Seat[]         @relation("Offertes")
+  seat          Seat?          @relation("Occupee")
+  tickets       Ticket[]
 
+  @@index([referredById])
   @@map("users")
 }
 
@@ -70,6 +93,40 @@ model RecoveryCode {
 
   @@id([userId, code])
   @@map("recovery_codes")
+}
+
+/// Un navigateur qui se souvient d'un compte, sur la page de connexion.
+model BrowserLogin {
+  /// L'empreinte du jeton que garde son cookie.
+  browser    String
+  userId     Int       @map("user_id")
+  name       String
+  createdAt  DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  /// Jusque-là, un clic suffit pour entrer.
+  until      DateTime? @db.Timestamptz(3)
+  /// Jusque-là, pas de code à six chiffres.
+  trustUntil DateTime? @map("trust_until") @db.Timestamptz(3)
+  user       User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([browser, userId])
+  @@index([userId])
+  @@map("browser_logins")
+}
+
+/// Une clé d'accès (empreinte, visage). La partie secrète ne quitte jamais l'appareil.
+model Passkey {
+  id         String    @id
+  userId     Int       @map("user_id")
+  name       String
+  publicKey  Bytes     @map("public_key")
+  counter    BigInt
+  transports String[]
+  createdAt  DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  usedAt     DateTime? @map("used_at") @db.Timestamptz(3)
+  user       User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("passkeys")
 }
 
 /// Le code d'autorisation, valable deux minutes et une seule fois.
@@ -84,6 +141,7 @@ model LoginCode {
   clientId  String?  @map("client_id")
   redirect  String?
   scopes    String[]
+  strong    Boolean  @default(false)
   user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
   client    Client?  @relation(fields: [clientId], references: [id], onDelete: Cascade)
 
@@ -124,6 +182,8 @@ model Session {
   oldRefresh   String?  @map("old_refresh")
   /// Le dernier jeton a servi : l'ancien ne vaut plus rien.
   confirmed    Boolean  @default(false)
+  /// Ouverte avec un code à six chiffres ou une clé d'accès : la console l'exige.
+  strong       Boolean  @default(false)
   /// Vide pour Kora et le tableau de bord, qui ont la main sur le compte.
   clientId     String?  @map("client_id")
   scopes       String[]
@@ -264,6 +324,11 @@ model Listing {
   about      String
   price      Int
   version    String
+  /// « app », « theme », ou les deux.
+  types      String[] @default(["app"])
+  color      String   @default("")
+  /// Un SVG, ou un PNG en `data:`.
+  icon       String   @default("")
   sha256     String?
   /// Ce que la boutique donne ; vide tant que rien n'a été accepté.
   zip        Bytes?
@@ -320,6 +385,8 @@ model Client {
   id         String      @id
   name       String
   about      String
+  /// Une petite image en data:, ou vide.
+  logo       String      @default("")
   redirects  String[]
   scopes     String[]
   createdAt  DateTime    @default(now()) @map("created_at") @db.Timestamptz(3)
@@ -354,6 +421,8 @@ model Plan {
   benefits      String[]
   /// Des francs CFA entiers, par mois.
   price         Int
+  /// Les jetons d'IA de Kora, par semaine et par personne.
+  aiWeekly      Int            @default(0) @map("ai_weekly")
   rank          Int
   retiredAt     DateTime?      @map("retired_at") @db.Timestamptz(3)
   subscriptions Subscription[]
@@ -368,11 +437,33 @@ model Subscription {
   planSlug  String    @map("plan")
   startedAt DateTime  @map("started_at") @db.Timestamptz(3)
   renewsAt  DateTime? @map("renews_at") @db.Timestamptz(3)
+  /// Les personnes comprises, celle qui paie incluse.
+  seats     Int       @default(1)
+  trial     Boolean   @default(false)
+  /// Le dernier rappel parti : 7 ou 1 jour avant l'échéance ; 0, aucun.
+  reminded  Int       @default(0)
   user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
   plan      Plan      @relation(fields: [planSlug], references: [slug], onDelete: Restrict)
 
   @@index([planSlug])
   @@map("subscriptions")
+}
+
+/// Une place offerte par le titulaire d'un abonnement à plusieurs.
+model Seat {
+  id        Int       @id @default(autoincrement())
+  ownerId   Int       @map("owner_id")
+  email     String
+  /// L'empreinte du lien d'invitation, effacée une fois la place prise.
+  code      String?   @unique
+  userId    Int?      @unique @map("user_id")
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  joinedAt  DateTime? @map("joined_at") @db.Timestamptz(3)
+  owner     User      @relation("Offertes", fields: [ownerId], references: [id], onDelete: Cascade)
+  user      User?     @relation("Occupee", fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([ownerId, email])
+  @@map("seats")
 }
 
 /// Un paiement d'abonnement. Il reste dans les comptes de Zendaya même si la personne supprime le sien.
@@ -381,6 +472,7 @@ model Payment {
   userId   Int?        @map("user_id")
   planSlug String      @map("plan")
   months   Int
+  seats    Int         @default(1)
   amount   Int
   status   OrderStatus @default(attente)
   at       DateTime    @default(now()) @db.Timestamptz(3)
@@ -392,6 +484,100 @@ model Payment {
   @@index([planSlug])
   @@index([at])
   @@map("payments")
+}
+
+// --- IA de Zendaya ---
+
+/// Une seule ligne, la numéro 1, posée par la migration.
+model AiSettings {
+  id        Int    @id @default(1)
+  /// Celui qui répond : un nom de `src/ai/providers.ts`.
+  provider  String @default("deepseek")
+  /// Des jetons par semaine, sans abonnement. Avec un abonnement, l'offre décide.
+  freeWeekly Int   @default(500000) @map("free_weekly")
+
+  @@map("ai_settings")
+}
+
+model AiKey {
+  provider String @id
+  /// Chiffrée avec ZENDAYA_DATA_KEY.
+  key      Bytes
+  model    String
+
+  @@map("ai_keys")
+}
+
+/// Ce que chacun a utilisé, par jour. Ni les questions, ni les réponses.
+model AiUsage {
+  userId   Int      @map("user_id")
+  day      DateTime @db.Date
+  tokens   BigInt
+  requests Int
+  user     User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([userId, day])
+  @@index([day])
+  @@map("ai_usage")
+}
+
+// --- Relation client ---
+
+model Ticket {
+  id        Int             @id @default(autoincrement())
+  userId    Int             @map("user_id")
+  subject   String
+  /// La dernière réponse attendue est celle de l'équipe.
+  waiting   Boolean         @default(true)
+  closedAt  DateTime?       @map("closed_at") @db.Timestamptz(3)
+  createdAt DateTime        @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime        @default(now()) @map("updated_at") @db.Timestamptz(3)
+  user      User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  messages  TicketMessage[]
+
+  @@index([userId])
+  @@index([updatedAt])
+  @@map("tickets")
+}
+
+model TicketMessage {
+  id       Int      @id @default(autoincrement())
+  ticketId Int      @map("ticket_id")
+  /// Écrit par l'équipe, ou par la personne.
+  team     Boolean
+  text     String
+  at       DateTime @default(now()) @db.Timestamptz(3)
+  ticket   Ticket   @relation(fields: [ticketId], references: [id], onDelete: Cascade)
+
+  @@index([ticketId])
+  @@map("ticket_messages")
+}
+
+/// Un projet décrit sur zendaya.tech, par quelqu'un qui n'a pas forcément de compte.
+model Lead {
+  id       Int       @id @default(autoincrement())
+  name     String
+  contact  String
+  need     String
+  budget   String
+  deadline String
+  at       DateTime  @default(now()) @db.Timestamptz(3)
+  doneAt   DateTime? @map("done_at") @db.Timestamptz(3)
+
+  @@index([at])
+  @@map("leads")
+}
+
+/// L'audience du site, par jour et par page : ni cookie, ni adresse, ni personne.
+model Visit {
+  day      DateTime @db.Date
+  path     String
+  source   String
+  views    Int
+  visitors Int
+
+  @@id([day, path, source])
+  @@map("visits")
 }
 
 // --- Journal de la console : aucune route ne l'efface ---

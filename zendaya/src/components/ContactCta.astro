@@ -1,10 +1,15 @@
 ---
-import { EMAIL, contactHref, hasWhatsapp } from "../config";
+import { API_URL, EMAIL, contactHref, hasWhatsapp } from "../config";
 import { language, translate } from "../i18n";
 
 const t = translate(language(Astro.url.pathname));
 const message = t("Bonjour, je souhaite discuter d’un projet avec Zendaya Technology.", "Hello, I’d like to discuss a project with Zendaya Technology.");
-const primary = contactHref(message, t("Discuter d’un projet", "Discuss a project"));
+const budgets = [
+  t("Moins de 300 000 FCFA", "Under 300,000 FCFA"),
+  t("300 000 à 1 000 000 FCFA", "300,000 to 1,000,000 FCFA"),
+  t("Plus de 1 000 000 FCFA", "Over 1,000,000 FCFA"),
+];
+const deadlines = [t("Dès que possible", "As soon as possible"), t("Dans les trois mois", "Within three months"), t("Plus tard", "Later")];
 ---
 
 <section id="contact" class="studio-contact" aria-labelledby="contact-title">
@@ -12,13 +17,34 @@ const primary = contactHref(message, t("Discuter d’un projet", "Discuss a proj
     <header class="studio-heading">
       <p class="studio-label">Contact</p>
       <h2 id="contact-title">{t("Parlons de votre projet.", "Let’s talk about your project.")}</h2>
-    </header>
-    <div class="studio-contact__details">
-      <p>{t("Décrivez votre besoin en quelques mots. On vous répond avec une première piste, sans engagement.", "Tell us what you need in a few words. We’ll suggest an initial direction, with no obligation.")}</p>
-      <a class="studio-button" href={primary} {...hasWhatsapp ? { target: "_blank", rel: "noopener noreferrer" } : {}}>
+      <p class="studio-contact__lead">{t("Décrivez votre besoin en quelques mots. On vous répond avec une première piste, sans engagement.", "Tell us what you need in a few words. We’ll suggest an initial direction, with no obligation.")}</p>
+      <a class="studio-link" href={contactHref(message, t("Discuter d’un projet", "Discuss a project"))} {...hasWhatsapp ? { target: "_blank", rel: "noopener noreferrer" } : {}}>
         {hasWhatsapp ? t("Écrire sur WhatsApp", "Message us on WhatsApp") : t("Écrire à l’équipe", "Email the team")} <span aria-hidden="true">↗</span>
       </a>
       {hasWhatsapp && <a class="studio-link" href={`mailto:${EMAIL}`}>{EMAIL}</a>}
-    </div>
+    </header>
+
+    <form class="studio-form" method="post" action={`${API_URL}/api/leads`} data-project
+      data-sent={t("C’est envoyé. Nous revenons vers vous très vite.", "Sent. We’ll get back to you shortly.")}
+      data-failed={t("L’envoi n’a pas marché. Écrivez-nous sur WhatsApp ou par e-mail.", "It could not be sent. Message us on WhatsApp or by email.")}>
+      <label class="studio-form__wide">{t("Votre besoin", "What you need")}
+        <textarea name="need" rows="4" required maxlength="2000" placeholder={t("Un site pour mon restaurant, avec la carte et les réservations.", "A website for my restaurant, with the menu and bookings.")}></textarea>
+      </label>
+      <label>{t("Votre budget", "Your budget")}
+        <select name="budget"><option value="">{t("Je ne sais pas encore", "I don’t know yet")}</option>{budgets.map((one) => <option>{one}</option>)}</select>
+      </label>
+      <label>{t("Pour quand ?", "When?")}
+        <select name="deadline"><option value="">{t("Pas de date précise", "No set date")}</option>{deadlines.map((one) => <option>{one}</option>)}</select>
+      </label>
+      <label>{t("Votre nom", "Your name")}<input name="name" autocomplete="name" required maxlength="80" /></label>
+      <label>{t("Téléphone ou e-mail", "Phone or email")}<input name="contact" required maxlength="120" /></label>
+      {/* Personne ne le voit : seul un robot le remplit. */}
+      <input class="studio-form__trap" name="site" tabindex="-1" autocomplete="off" aria-hidden="true" />
+      <div class="studio-form__wide studio-form__send">
+        <button class="studio-button">{t("Envoyer", "Send")} <span aria-hidden="true">→</span></button>
+        <p role="status"></p>
+      </div>
+    </form>
   </div>
 </section>
+<script src="../scripts/project.ts"></script>

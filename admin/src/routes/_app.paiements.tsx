@@ -1,13 +1,17 @@
 import * as ui from "../ui";
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { Bar, Choice, Export } from "../components/Filters";
 import { Pages } from "../components/Pages";
 import { getPayments, type Payment } from "../server/admin";
 
 export const Route = createFileRoute("/_app/paiements")({
   component: Paiements,
-  validateSearch: (search): { page?: number } => (Number(search.page) > 0 ? { page: Math.trunc(Number(search.page)) } : {}),
+  validateSearch: (search): { status?: Payment["status"]; page?: number } => ({
+    ...(Object.hasOwn(STATES, String(search.status)) ? { status: search.status as Payment["status"] } : {}),
+    ...(Number(search.page) > 0 ? { page: Math.trunc(Number(search.page)) } : {}),
+  }),
   loaderDeps: ({ search }) => search,
-  loader: ({ deps }) => getPayments({ data: { page: deps.page ?? 0 } }),
+  loader: ({ deps }) => getPayments({ data: deps }),
 });
 
 const STATES: Record<Payment["status"], { label: string; look: string }> = {
@@ -18,7 +22,8 @@ const STATES: Record<Payment["status"], { label: string; look: string }> = {
 
 function Paiements() {
   const { payments, total, pages } = Route.useLoaderData();
-  const { page = 0 } = Route.useSearch();
+  const { page = 0, status } = Route.useSearch();
+  const navigate = Route.useNavigate();
   return (
     <>
       <header className={ui.head}>
@@ -28,9 +33,14 @@ function Paiements() {
         </div>
         <p className={ui.meta}>{total} paiement{total > 1 ? "s" : ""}</p>
       </header>
+      <Bar>
+        <Choice label="État" value={status} all="Tous les paiements" options={Object.entries(STATES).map(([id, state]) => [id, state.label] as const)}
+          onPick={(wanted) => void navigate({ search: wanted ? { status: wanted as Payment["status"] } : {} })} />
+        <Export what="payments" filters={{ status }} />
+      </Bar>
 
       {payments.length === 0 ? (
-        <p className={ui.empty}>Aucun paiement en ligne pour l’instant.</p>
+        <p className={ui.empty}>Aucun paiement ici.</p>
       ) : (
         <ul className={ui.list}>
           {payments.map((payment) => (
@@ -49,7 +59,7 @@ function Paiements() {
           ))}
         </ul>
       )}
-      <Pages to="/paiements" page={page} pages={pages} />
+      <Pages page={page} pages={pages} link={(next, look, label) => <Link className={look} to="/paiements" search={{ status, page: next }}>{label}</Link>} />
     </>
   );
 }

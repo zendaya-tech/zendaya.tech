@@ -7,6 +7,7 @@ import KoraDownload from "../components/kora/KoraDownload.astro";
 import KoraIcon from "../components/kora/KoraIcon.astro";
 import KoraMotion from "../components/kora/KoraMotion.astro";
 import KoraPage from "../components/kora/KoraPage.astro";
+import KoraShop from "../components/kora/KoraShop.astro";
 import KoraTabs, { type TabList } from "../components/kora/KoraTabs.astro";
 import KoraWindow from "../components/kora/KoraWindow.astro";
 import { koraContent } from "../data/kora";
@@ -329,6 +330,8 @@ const spending = [[t("Repas", "Meals"), 1], [t("Transport", "Transport"), .62], 
           <p class="k-note">{copy.addons.note}</p>
         </div>
       </section>
+
+      <KoraShop />
 
       <section class="k-arrive" aria-labelledby="kora-arrive">
         <div class="k-shell">

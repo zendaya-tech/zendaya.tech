@@ -5,11 +5,12 @@ import { translate } from "../i18n";
  * Les trois abonnements Zendaya : un félin d'Afrique par palier, du plus léger
  * au plus fort. Chacun réunit nos produits et l'aide de l'équipe.
  *
- * Les limites de Riizlou et de Forge sont celles de leurs propres plans
- * (Starter, Pro) : si elles changent là-bas, les changer ici.
+ * Les limites de Riizlou sont celles de ses propres plans (Starter, Pro).
+ * Un crédit d'IA vaut mille jetons ; sans abonnement, Kora en donne 500 par
+ * semaine (AiSettings.freeWeekly).
  *
- * Le tableau de bord affiche les mêmes offres (dashboard/src/server/account.ts) :
- * modifier les deux, jusqu'au jour où l'API les servira.
+ * L'API garde ces mêmes offres dans sa base et les sert au tableau de bord :
+ * un avantage changé ici se change aussi dans la console, sous Offres.
  */
 export type Offre = {
   slug: string;
@@ -30,12 +31,13 @@ export function offres(locale: Locale): Offre[] {
       name: "Zendaya Serval",
       summary: t(
         "Léger et rapide : votre site en ligne pour vous lancer.",
-        "Light and quick: your site online to get started.",
+        "Light and fast: your website online to get you started.",
       ),
       benefits: [
+        t("IA de Kora : 1 500 crédits par semaine, 3 fois plus que sans abonnement", "Kora AI: 1,500 credits a week, 3 times more than without a plan"),
+        t("Synchronisation de Kora : favoris, réglages et sauvegardes sur tous vos PC", "Kora sync: bookmarks, settings and backups on all your PCs"),
         t("Riizlou Starter : 100 crédits IA par mois", "Riizlou Starter: 100 AI credits a month"),
         t("Jusqu’à 5 sites en ligne sur une adresse Riizlou", "Up to 5 live sites on a Riizlou address"),
-        t("Kora Browser avec vos favoris et réglages synchronisés", "Kora Browser with your bookmarks and settings synced"),
       ],
       price: t("2 500 FCFA / mois", "2,500 FCFA / month"),
     },
@@ -43,12 +45,12 @@ export function offres(locale: Locale): Offre[] {
       slug: "caracal",
       name: "Zendaya Caracal",
       summary: t(
-        "Il saute plus haut : votre site et votre gestion ensemble.",
-        "Jumps higher: your site and your back office together.",
+        "Il saute plus haut : deux fois plus d’IA, et notre équipe sur votre site.",
+        "It leaps higher: twice the AI, and our team on your site.",
       ),
       benefits: [
         t("Tout ce que contient Serval", "Everything in Serval"),
-        t("Forge Starter : 2 utilisateurs et 5 projets actifs", "Forge Starter: 2 users and 5 active projects"),
+        t("IA de Kora : 3 000 crédits par semaine, 6 fois plus que sans abonnement", "Kora AI: 3,000 credits a week, 6 times more than without a plan"),
         t("Une retouche de votre site faite par notre équipe chaque mois", "One edit to your site made by our team every month"),
       ],
       price: t("5 000 FCFA / mois", "5,000 FCFA / month"),
@@ -58,11 +60,12 @@ export function offres(locale: Locale): Offre[] {
       slug: "lion",
       name: "Zendaya Lion",
       summary: t(
-        "Le plus fort : plus de place pour vos sites, et nos réponses en premier.",
-        "The strongest: more room for your sites, and our replies first.",
+        "Le plus fort : le plus d’IA, plus de place pour vos sites, et nos réponses en premier.",
+        "The strongest: the most AI, more room for your sites, and our replies first.",
       ),
       benefits: [
         t("Tout ce que contient Caracal", "Everything in Caracal"),
+        t("IA de Kora : 6 000 crédits par semaine, 12 fois plus que sans abonnement", "Kora AI: 6,000 credits a week, 12 times more than without a plan"),
         t("Riizlou Pro : 500 crédits IA reportables à la place de 100", "Riizlou Pro: 500 AI credits that roll over, instead of 100"),
         t("Sites illimités et votre propre nom de domaine", "Unlimited sites and your own domain name"),
         t("Réponse prioritaire sous 24 h ouvrées", "Priority reply within 24 working hours"),

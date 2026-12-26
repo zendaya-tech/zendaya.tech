@@ -4,7 +4,7 @@ import { Injectable } from "@nestjs/common";
 import { Refusal } from "../common/refusal.js";
 import { AppConfig } from "../config/config.js";
 
-type Item = { id: string; name: string; about: string; author: string; version: string; sha256: string };
+type Item = { id: string; name: string; about: string; author: string; version: string; sha256: string; types?: string[]; color?: string; icon?: string };
 
 const ID = /^[a-z0-9-]{1,60}$/;
 

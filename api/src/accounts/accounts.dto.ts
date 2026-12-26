@@ -1,5 +1,5 @@
 import { Transform } from "class-transformer";
-import { IsString, Matches, MaxLength, ValidateIf } from "class-validator";
+import { IsBoolean, IsObject, IsOptional, IsString, Matches, MaxLength, ValidateIf } from "class-validator";
 import { Free, Password, plain, Word } from "../common/validation.js";
 
 /** Le nom que la personne verra dans la liste de ses appareils. */
@@ -7,17 +7,39 @@ export const deviceOf = (value: unknown, otherwise = "un navigateur") =>
   plain(typeof value === "string" ? value : "").slice(0, 60) || otherwise;
 
 export class SignInDto {
-  @Word("ton adresse", 200) email: string;
+  @Word("l'adresse e-mail", 200) email: string;
   @Password() password: string;
   @Free(20) otp: string = "";
+  /** Le jeton d'un appareil qui n'a plus à donner de code. */
+  @Free(64) trust: string = "";
+  @IsOptional() @IsBoolean({ message: "remember : vrai ou faux." }) remember: boolean = false;
   @Transform(({ value }) => deviceOf(value)) @IsString() device: string = deviceOf("");
 }
 
 export class SignUpDto {
-  @Word("ton nom", 80) name: string;
-  @Word("ton adresse", 200) email: string;
+  @Word("le nom", 80) name: string;
+  @Word("l'adresse e-mail", 200) email: string;
   @Password() password: string;
+  @Free(20) referral: string = "";
   @Transform(({ value }) => deviceOf(value)) @IsString() device: string = deviceOf("");
+}
+
+/** La réponse d'une clé d'accès : la bibliothèque la vérifie entière. */
+export class KeyDto {
+  @IsObject({ message: "Il manque : la clé d'accès." }) @Transform(({ obj }) => (obj as { answer: unknown }).answer) answer: object;
+  @Transform(({ value }) => deviceOf(value)) @IsString() device: string = deviceOf("");
+}
+export class NewKeyDto extends KeyDto {
+  @Word("le nom de la clé", 60) name: string;
+}
+export class PhoneDto {
+  /** « 6 72 00 59 34 » devient « 237672005934 » : wa.me veut l'indicatif, sans le « + ». */
+  @Transform(({ value }) => {
+    const digits = (typeof value === "string" ? value : "").replace(/\D/g, "").replace(/^00/, "");
+    return /^[62]\d{8}$/.test(digits) ? `237${digits}` : digits;
+  })
+  @Matches(/^(\d{8,15})?$/, { message: "Ce numéro n'est pas valable." })
+  phone: string;
 }
 
 export class TokenDto {
@@ -30,7 +52,7 @@ export class RefreshDto {
 }
 
 export class RenameDto {
-  @Word("ton nom", 80) name: string;
+  @Word("le nom", 80) name: string;
 }
 
 export class BioDto {
@@ -59,7 +81,7 @@ export class PasswordDto {
 }
 
 export class EmailDto {
-  @Word("ton adresse", 200) email: string;
+  @Word("l'adresse e-mail", 200) email: string;
 }
 export class ChangeEmailDto extends EmailDto {
   @Password() password: string;
@@ -73,4 +95,8 @@ export class ResetDto extends LinkDto {
 
 export class OtpDto {
   @Word("le code", 20) code: string;
+}
+/** L'identifiant d'une clé d'accès est long, et choisi par l'appareil. */
+export class LongIdDto {
+  @Word("la clé", 1500) id: string;
 }

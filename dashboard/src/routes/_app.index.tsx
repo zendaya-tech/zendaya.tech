@@ -1,15 +1,17 @@
+import { useT } from "../i18n";
 import * as ui from "../ui";
 import { useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { Apps } from "../components/Apps";
 import { products } from "../products";
-import { getAccount, getConnectedApps, getDevices } from "../server/account";
+import { UsageCard } from "../components/UsageCard";
+import { getAccount, getConnectedApps, getDevices, getUsage } from "../server/account";
 
 export const Route = createFileRoute("/_app/")({
   component: Overview,
   loader: async () => {
-    const [account, apps, devices] = await Promise.all([getAccount(), getConnectedApps(), getDevices()]);
-    return { account, apps, devices: devices.length };
+    const [account, apps, devices, usage] = await Promise.all([getAccount(), getConnectedApps(), getDevices(), getUsage()]);
+    return { account, apps, usage, devices: devices.length };
   },
 });
 
@@ -23,7 +25,8 @@ const raccourcis = [
 ] as const;
 
 function Overview() {
-  const { account, apps, devices } = Route.useLoaderData();
+  const t = useT();
+  const { account, apps, devices, usage } = Route.useLoaderData();
   const firstName = account.name.split(" ")[0];
 
   // Masqué pour la visite en cours seulement : l'avertissement compte trop
@@ -37,7 +40,7 @@ function Overview() {
         <Link
           to="/profil"
           className="relative mb-4 inline-grid no-underline"
-          aria-label="Changer la photo de profil"
+          aria-label={t("Changer la photo de profil")}
         >
           {account.avatarUrl ? (
             <img
@@ -72,17 +75,17 @@ function Overview() {
         </Link>
 
         <h1 className="m-0 text-[clamp(1.8rem,3.4vw,2.4rem)] font-[400] tracking-[-0.01em] text-z-ink">
-          Bonjour {firstName}
+          {t("Bonjour {name}", { name: firstName })}
         </h1>
         <p className="m-0 text-[15px] text-z-muted">{account.email}</p>
 
         <nav
           className="mt-6 flex flex-wrap justify-center gap-2.5 max-md:hidden"
-          aria-label="Raccourcis"
+          aria-label={t("Raccourcis")}
         >
           {raccourcis.map((item) => (
             <Link className={ui.chip} key={item.label} to={item.to}>
-              {item.label}
+              {t(item.label)}
             </Link>
           ))}
         </nav>
@@ -99,11 +102,10 @@ function Overview() {
             </span>
             <div className="grid gap-1">
               <strong className="text-[16px] font-[560] text-z-ink">
-                Votre compte n’est pas protégé par la double authentification
+                {t("Votre compte n’est pas protégé par la double authentification")}
               </strong>
               <p className={ui.note}>
-                Un mot de passe seul suffirait à ouvrir votre compte Zendaya et
-                toutes les applications qui y sont liées.
+                {t("Un mot de passe seul suffirait à ouvrir votre compte Zendaya et toutes les applications qui y sont liées.")}
               </p>
             </div>
           </div>
@@ -113,10 +115,10 @@ function Overview() {
               className={`${ui.btnGhost} border-transparent`}
               onClick={() => setAlerteMasquee(true)}
             >
-              Ignorer
+              {t("Ignorer")}
             </button>
             <Link className={ui.btn} to="/securite">
-              Activer
+              {t("Activer")}
             </Link>
           </div>
         </div>
@@ -124,56 +126,56 @@ function Overview() {
 
       <section className={ui.section} aria-labelledby="etat">
         <h2 className={ui.sectionTitle} id="etat">
-          État du compte
+          {t("État du compte")}
         </h2>
         <ul className={ui.list}>
           <li className={ui.listItem}>
             <span className={ui.listBody}>
-              <span className={ui.listTitle}>Adresse e-mail</span>
+              <span className={ui.listTitle}>{t("Adresse e-mail")}</span>
               <span className={ui.listText}>
-                {account.email} · identifiant de connexion unique
+                {account.email} · {t("identifiant de connexion unique")}
               </span>
             </span>
-            {account.emailVerified ? <span className={`${ui.pillOk} ${ui.rowState}`}>Vérifiée</span> : null}
+            {account.emailVerified ? <span className={`${ui.pillOk} ${ui.rowState}`}>{t("Vérifiée")}</span> : null}
             <Link className={ui.btnGhost} to="/profil">
-              Gérer
+              {t("Gérer")}
             </Link>
           </li>
 
           <li className={ui.listItem}>
             <span className={ui.listBody}>
-              <span className={ui.listTitle}>Double authentification</span>
+              <span className={ui.listTitle}>{t("Double authentification")}</span>
               <span className={ui.listText}>
-                {account.twoFactor
-                  ? "Second facteur exigé à chaque connexion"
-                  : "Fortement recommandée"}
+                {t(account.twoFactor ? "Un code en plus du mot de passe" : "Fortement recommandée")}
               </span>
             </span>
             <span className={`${account.twoFactor ? ui.pillOk : ui.pillWarn} ${ui.rowState}`}>
-              {account.twoFactor ? "Activée" : "Non activée"}
+              {t(account.twoFactor ? "Activée" : "Non activée")}
             </span>
             <Link className={ui.btnGhost} to="/securite">
-              {account.twoFactor ? "Gérer" : "Activer"}
+              {t(account.twoFactor ? "Gérer" : "Activer")}
             </Link>
           </li>
 
           <li className={ui.listItem}>
             <span className={ui.listBody}>
-              <span className={ui.listTitle}>Appareils</span>
+              <span className={ui.listTitle}>{t("Appareils")}</span>
               <span className={ui.listText}>
-                {devices} appareil{devices > 1 ? "s" : ""} connecté{devices > 1 ? "s" : ""}
+                {t(devices > 1 ? "{count} appareils connectés" : "{count} appareil connecté", { count: devices })}
               </span>
             </span>
             <Link className={ui.btnGhost} to="/securite">
-              Voir
+              {t("Voir")}
             </Link>
           </li>
         </ul>
       </section>
 
+      <UsageCard usage={usage} />
+
       <section className={ui.section} aria-labelledby="produits">
         <h2 className={ui.sectionTitle} id="produits">
-          Vos produits Zendaya
+          {t("Nos produits")}
         </h2>
         <div className={ui.grid}>
           {products.map((product) => (
@@ -183,7 +185,7 @@ function Overview() {
               </span>
               <div className="grid min-w-0 gap-1">
                 <h3 className={ui.productName}>{product.name}</h3>
-                <p className={ui.productText}>{product.tagline}</p>
+                <p className={ui.productText}>{t(product.tagline)}</p>
               </div>
               <a
                 className={`${ui.btnGhost} justify-self-start`}
@@ -191,7 +193,7 @@ function Overview() {
                 target="_blank"
                 rel="noopener noreferrer"
               >
-                Ouvrir
+                {t("Ouvrir")}
               </a>
             </article>
           ))}
@@ -201,10 +203,10 @@ function Overview() {
       <section className={ui.section} aria-labelledby="apps">
         <div className="flex flex-wrap items-baseline justify-between gap-2.5">
           <h2 className={ui.sectionTitle} id="apps">
-            Applications connectées
+            {t("Applications connectées")}
           </h2>
           <Link to="/applications" className={`${ui.link} text-[13.5px]`}>
-            Tout gérer
+            {t("Tout gérer")}
           </Link>
         </div>
         <Apps apps={apps} />

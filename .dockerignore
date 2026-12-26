@@ -20,3 +20,5 @@ deploy/.env.production
 api/donnees
 api/.test
 api/src/generated
+essais
+test-results

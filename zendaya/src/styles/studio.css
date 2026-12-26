@@ -376,10 +376,19 @@ a.studio-game__art:hover img { transform: scale(1.035); }
 .studio-faq__list details { border-bottom: 1px solid var(--studio-line); }
 .studio-faq__list summary:hover { color: var(--studio-violet); }
 .studio-contact { background: #1d1636; }
-.studio-contact__grid { align-items: end; }
-.studio-contact .studio-heading { margin-bottom: 0; }
-.studio-contact__details { display: grid; justify-items: start; gap: 12px; }
-.studio-contact__details p { max-width: 38ch; margin-bottom: 8px; font-size: clamp(1rem, 1.6vw, 1.2rem); color: #c5bade; }
+.studio-contact__grid { align-items: start; }
+.studio-contact .studio-heading { display: grid; justify-items: start; margin-bottom: 0; }
+.studio-contact__lead { max-width: 38ch; margin-block: 18px 10px; font-size: clamp(1rem, 1.6vw, 1.2rem); color: #c5bade; }
+.studio-form { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px 16px; }
+.studio-form label { display: grid; align-content: start; gap: 7px; font-size: .95rem; font-weight: 560; }
+.studio-form :is(input, select, textarea) { width: 100%; min-height: 50px; padding: 12px 14px; border: 1px solid #6d6390; border-radius: var(--r-sm); background: #120d22; color: inherit; font: inherit; font-weight: 400; }
+.studio-form textarea { resize: vertical; }
+.studio-form ::placeholder { color: #a79dc4; opacity: 1; }
+.studio-form :is(input, select, textarea):focus-visible { outline: 2px solid var(--studio-violet); outline-offset: 1px; }
+.studio-form__wide { grid-column: 1 / -1; }
+.studio-form .studio-form__trap { position: absolute; left: -9999px; width: 1px; min-height: 0; }
+.studio-form__send { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 18px; }
+.studio-form__send p { margin: 0; font-weight: 560; }
 
 .studio-detail-hero { padding-block: clamp(112px, 11vw, 176px) clamp(54px, 7vw, 100px); }
 .studio-detail-grid { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); gap: clamp(24px, 6vw, 90px); align-items: center; }
@@ -398,6 +407,9 @@ a.studio-game__art:hover img { transform: scale(1.035); }
   .studio-project__image { width: 100%; }
   .studio-services dl { grid-template-columns: minmax(0, 1fr); }
   .studio-detail-art { max-width: 320px; }
+}
+@media (max-width: 480px) {
+  .studio-form { grid-template-columns: minmax(0, 1fr); }
 }
 @media (prefers-reduced-motion: reduce) {
   .studio img, .studio-button { transition: none; }
@@ -430,7 +442,9 @@ a.studio-game__art:hover img { transform: scale(1.035); }
 [data-theme="light"] .studio-games { background: var(--studio-paper); }
 [data-theme="light"] .studio-about { background: #ede8fa; }
 [data-theme="light"] .studio-contact { background: #ded5ff; }
-[data-theme="light"] .studio-contact__details p { color: #453763; }
+[data-theme="light"] .studio-contact__lead { color: #453763; }
+[data-theme="light"] .studio-form :is(input, select, textarea) { border-color: #8d7fc0; background: #fff; }
+[data-theme="light"] .studio-form ::placeholder { color: #6b6480; }
 [data-theme="light"] .studio-hero .studio-button--outline { border-color: #b9b1c6; }
 
 /* la bande Services reste sombre dans les deux themes : c'est un parti pris
