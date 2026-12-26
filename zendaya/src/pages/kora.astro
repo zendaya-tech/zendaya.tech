@@ -3,6 +3,7 @@ import BaseLayout from "../layouts/BaseLayout.astro";
 import Header from "../components/Header.astro";
 import Footer from "../components/Footer.astro";
 import KoraCursor from "../components/kora/KoraCursor.astro";
+import KoraFilm from "../components/kora/KoraFilm.astro";
 import KoraDownload from "../components/kora/KoraDownload.astro";
 import KoraIcon from "../components/kora/KoraIcon.astro";
 import KoraMotion from "../components/kora/KoraMotion.astro";
@@ -69,6 +70,8 @@ const code = [
           <KoraMotion />
         </div>
       </section>
+
+      <KoraFilm />
 
       <section class="k-manifesto">
         <p class="k-shell" data-words>{copy.manifesto.split(" ").map((word) => <Fragment><span>{word}</span>{" "}</Fragment>)}</p>

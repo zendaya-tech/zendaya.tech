@@ -25,6 +25,12 @@ export const koraContent = (t: Translate) => ({
     ),
   },
 
+  film: {
+    title: t("Kora en une minute.", "Kora in one minute."),
+    play: t("Regarder le film", "Watch the film"),
+    label: t("Le film de présentation de Kora, une minute, avec le son.", "The Kora film, one minute, with sound, in French with English subtitles."),
+  },
+
   manifesto: t(
     "On ouvre un navigateur pour lire une page. Puis un logiciel pour la résumer, un autre pour la filmer, un autre pour noter ses dépenses. Kora fait tout cela dans la même fenêtre.",
     "You open a browser to read a page. Then one app to summarise it, another to record it, another to track what you spend. Kora does all of it in the same window.",

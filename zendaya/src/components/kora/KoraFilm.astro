@@ -1,0 +1,41 @@
+---
+// Le film de présentation, en français. Rien n'est téléchargé avant la lecture.
+// Sans script, le lecteur du navigateur s'affiche tel quel.
+import KoraIcon from "./KoraIcon.astro";
+import { koraContent } from "../../data/kora";
+import { language, translate } from "../../i18n";
+
+const locale = language(Astro.url.pathname);
+const { film } = koraContent(translate(locale));
+const file = "/assets/videos/kora-film";
+---
+
+<section class="k-film" aria-labelledby="kora-film">
+  <div class="k-shell">
+    <h2 id="kora-film" data-rise>{film.title}</h2>
+    <div class="k-film__screen" data-film data-rise>
+      <video controls playsinline preload="none" width="1920" height="1080" poster={`${file}.webp`} aria-label={film.label}>
+        <source src={`${file}.mp4`} type="video/mp4" />
+        <track kind="subtitles" src={`${file}.fr.vtt`} srclang="fr" label="Français" />
+        <track kind="subtitles" src={`${file}.en.vtt`} srclang="en" label="English" default={locale === "en"} />
+      </video>
+      <button class="k-film__play" type="button" hidden><KoraIcon name="play" />{film.play}</button>
+    </div>
+  </div>
+</section>
+
+<script>
+  for (const screen of document.querySelectorAll<HTMLElement>("[data-film]")) {
+    const video = screen.querySelector("video");
+    const button = screen.querySelector("button");
+    if (!video || !button) continue;
+    video.controls = false;
+    button.hidden = false;
+    button.addEventListener("click", () => {
+      button.hidden = true;
+      video.controls = true;
+      video.focus();
+      void video.play();
+    });
+  }
+</script>
