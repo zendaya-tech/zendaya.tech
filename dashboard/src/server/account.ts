@@ -233,33 +233,37 @@ export const getSubscription = createServerFn({ method: "GET" }).handler(async (
   };
 });
 
-export type Usage = { used: number; limit: number; resets: string; devices: { name: string; at: string }[]; backups: number };
+/** `percent` : la part de la semaine déjà utilisée. Le nombre de jetons, lui, ne sort pas de ce serveur. */
+export type Usage = { percent: number; resets: string; devices: { name: string; at: string }[]; backups: number };
 export const getUsage = createServerFn({ method: "GET" }).handler(async (): Promise<Usage> => {
   const { ai, sync } = await api<{
     ai: { used: number; limit: number; resets_at: number }; sync: { devices: { name: string; at: number }[]; backups: number };
   }>("/browser/account/usage");
-  // Mille jetons font un crédit.
+  const share = ai.limit === 0 ? 100 : Math.floor((ai.used / ai.limit) * 100);
   return {
-    used: Math.ceil(ai.used / 1000), limit: Math.floor(ai.limit / 1000), resets: day(ai.resets_at),
+    percent: Math.min(100, Math.max(ai.used > 0 ? 1 : 0, share)), resets: day(ai.resets_at),
     devices: sync.devices.map(({ name, at }) => ({ name, at: moment(at) })), backups: sync.backups,
   };
 });
 
+export type Method = "orange" | "mtn" | "carte";
+/** `test` : un compte d'essai, que seule l'équipe voit. */
+export type OpenMethod = { id: Method; test: boolean };
 export type Payment = {
-  id: string; name: string; date: string; months: number; seats: number; amount: number; status: "attente" | "payee" | "refusee";
+  id: string; name: string; date: string; months: number; seats: number; amount: number; status: "attente" | "payee" | "refusee"; method: Method | ""; test: boolean;
 };
 
-export const getPayments = createServerFn({ method: "GET" }).handler(async (): Promise<{ open: boolean; payments: Payment[] }> => {
-  const { open, payments } = await api<{ open: boolean; payments: (Omit<Payment, "date"> & { at: number })[] }>("/browser/account/payments");
+export const getPayments = createServerFn({ method: "GET" }).handler(async (): Promise<{ open: boolean; methods: OpenMethod[]; payments: Payment[] }> => {
+  const { open, methods, payments } = await api<{ open: boolean; methods: OpenMethod[]; payments: (Omit<Payment, "date"> & { at: number })[] }>("/browser/account/payments");
   return {
-    open,
-    payments: payments.map(({ id, name, at, months, seats, amount, status }) => ({ id, name, date: day(at), months, seats, amount, status })),
+    open, methods,
+    payments: payments.map(({ id, name, at, months, seats, amount, status, method, test }) => ({ id, name, date: day(at), months, seats, amount, status, method, test })),
   };
 });
 
 /** Rend l'adresse de la page de paiement : c'est là, pas chez nous, qu'on paie. */
 export const buyPlan = createServerFn({ method: "POST" })
-  .validator((input: { plan: string; months: number; seats: number }) => input)
+  .validator((input: { plan: string; months: number; seats: number; method?: Method }) => input)
   .handler(async ({ data }) => (await api<{ url: string }>("/browser/account/payments", "POST", data)).url);
 
 /** Le reçu, un PDF en base64. */
@@ -295,6 +299,18 @@ export const leaveTeam = createServerFn({ method: "POST" }).handler(async () => 
 
 export type Referral = { url: string; joined: number; rewarded: number };
 export const getReferral = createServerFn({ method: "GET" }).handler(() => api<Referral>("/browser/account/referral"));
+
+// --- Notifications ---
+
+export type Notice = { id: number; title: string; text: string; path: string; date: string; team: boolean; fresh: boolean };
+export const getNotices = createServerFn({ method: "GET" }).handler(async (): Promise<Notice[]> => {
+  const { notices } = await api<{ notices: (Omit<Notice, "date"> & { at: number })[] }>("/browser/account/notices");
+  return notices.map(({ at, ...one }) => ({ ...one, date: moment(at) }));
+});
+export const countNotices = createServerFn({ method: "GET" }).handler(async () => (await api<{ fresh: number }>("/browser/account/notices/fresh")).fresh);
+export const seeNotices = createServerFn({ method: "POST" }).handler(async () => {
+  await api("/browser/account/notices/seen", "POST", {});
+});
 
 // --- Aide ---
 

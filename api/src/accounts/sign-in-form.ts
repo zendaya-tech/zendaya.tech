@@ -5,6 +5,7 @@ import { fieldsOf, readIp } from "../common/params.js";
 import { Pending } from "../common/pending.js";
 import { Refusal } from "../common/refusal.js";
 import { AppConfig } from "../config/config.js";
+import { MailService } from "../mail/mail.service.js";
 import { AccountsService, readEmail } from "./accounts.service.js";
 import { BrowsersService } from "./browsers.service.js";
 import { MailLinksService } from "./mail-links.service.js";
@@ -46,13 +47,13 @@ export class SignInForm {
 
   constructor(
     private readonly accounts: AccountsService, private readonly browsers: BrowsersService, private readonly passkeys: PasskeysService,
-    private readonly links: MailLinksService, private readonly config: AppConfig,
+    private readonly links: MailLinksService, private readonly config: AppConfig, private readonly mail: MailService,
   ) {}
 
   async show(request: Request, response: Response, ask: Ask, screen: string | undefined) {
     const pages = new SignInPages(ask);
     // « mode=creer » : l'ancien nom, que Kora 0.1 utilise peut-être encore.
-    if (screen === "creer") return sendPage(response, pages.create());
+    if (screen === "creer") return sendPage(response, pages.newName());
     const known = screen === "autre" ? [] : await this.browsers.known(request);
     sendPage(response, known.length > 0 ? pages.choose(known) : pages.email(await this.passkeys.challenge()));
   }
@@ -88,7 +89,7 @@ export class SignInForm {
         sendPage(response, await screen({ error: error.message, status: error.getStatus() }));
       }
     };
-    const forgot = this.config.mail ? `${this.config.dashboard}/mot-de-passe-oublie` : null;
+    const forgot = this.mail.open ? `${this.config.dashboard}/mot-de-passe-oublie` : null;
     const firstScreen = async (wrong: { error: string; status: number }) => pages.email(await this.passkeys.challenge(), { email, ...wrong });
 
     switch (step) {
@@ -130,12 +131,23 @@ export class SignInForm {
         await this.browsers.forget(request, Number(given.account) || 0);
         return this.show(request, response, ask, undefined);
 
+      // --- Créer un compte : le nom, l'adresse, puis le mot de passe ---
+      case "nom":
+        return orShow(async () => sendPage(response, pages.newEmail({ name: readName(name), email })), (wrong) => pages.newName({ name, ...wrong }));
+
+      case "nouvelle-adresse":
+        return orShow(async () => sendPage(response, pages.newPassword({ name: readName(name), email: readEmail(email) })),
+          (wrong) => pages.newEmail({ name, email, ...wrong }));
+
       case "creer":
         return orShow(async () => {
+          if (password !== given.again) throw new Refusal(400, "Les deux mots de passe ne sont pas les mêmes.");
+          if (given.terms !== "1") throw new Refusal(400, "Il faut accepter les conditions d'utilisation.");
           const userId = await this.accounts.signUp(ip, readName(name), email, password);
           this.links.welcome(userId);
           return entered(userId, false, { session: false, trust: false });
-        }, (wrong) => pages.create({ name, email, ...wrong }));
+        // Une adresse déjà prise se corrige sur son propre écran.
+        }, (wrong) => (wrong.status === 409 ? pages.newEmail({ name, email, ...wrong }) : pages.newPassword({ name, email, ...wrong })));
 
       case "accord": {
         const { userId, strong } = stage("accord", this.stages.take(pass));

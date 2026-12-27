@@ -1,13 +1,14 @@
 import { All, Body, Controller, Get, HttpCode, Param, Post, Req, Res, UseGuards } from "@nestjs/common";
-import { IsInt, Max, Min } from "class-validator";
+import { IsIn, IsInt, IsOptional, Max, Min } from "class-validator";
 import type { Request, Response } from "express";
 import { Me, SessionGuard, type SignedIn } from "../accounts/session.guard.js";
-import { readForm } from "../accounts/sign-in-form.js";
 import { OrderId } from "../common/params.js";
 import { Refusal } from "../common/refusal.js";
 import { Word } from "../common/validation.js";
 import { AppConfig } from "../config/config.js";
+import { ShopService } from "../shop/shop.service.js";
 import { PaymentsService } from "./payments.service.js";
+import { type Method, METHODS } from "./till.js";
 
 const months = { message: "De 1 à 12 mois." };
 const seats = { message: "De 1 à 50 personnes." };
@@ -15,6 +16,15 @@ class BuyDto {
   @Word("l'offre", 40) plan: string;
   @IsInt(months) @Min(1, months) @Max(12, months) months: number = 1;
   @IsInt(seats) @Min(1, seats) @Max(50, seats) seats: number = 1;
+  @IsOptional() @IsIn(METHODS, { message: "Ce moyen de paiement n'existe pas." }) method?: Method;
+}
+
+/** Notre numéro, là où chaque service le met : CinetPay, CamPay (avec des tirets), Stripe. */
+function orderOf(given: Record<string, unknown>): string {
+  const { cpm_trans_id, external_reference, data } = given;
+  const object = (data as { object?: { client_reference_id?: unknown } } | undefined)?.object;
+  const id = String(cpm_trans_id ?? external_reference ?? object?.client_reference_id ?? "").replaceAll("-", "").toLowerCase();
+  return /^[0-9a-f]{32}$/.test(id) ? id : "";
 }
 
 @Controller("api/browser/account/payments")
@@ -29,8 +39,8 @@ export class MyPaymentsController {
 
   @Post()
   @HttpCode(200)
-  buy(@Me() me: SignedIn, @Body() { plan, months, seats }: BuyDto) {
-    return this.payments.buy(me.userId, plan, months, seats);
+  buy(@Me() me: SignedIn, @Body() { plan, months, seats, method }: BuyDto) {
+    return this.payments.buy(me.userId, plan, months, seats, method);
   }
 
   @Get(":id/receipt")
@@ -39,30 +49,41 @@ export class MyPaymentsController {
   }
 }
 
-/** Là où CinetPay répond. */
+/** Là où les services de paiement répondent : abonnements et applications de Kora, à la même adresse. */
 @Controller("api/payments")
 export class PaymentsController {
-  constructor(private readonly payments: PaymentsService, private readonly config: AppConfig) {}
+  constructor(private readonly payments: PaymentsService, private readonly shop: ShopService, private readonly config: AppConfig) {}
 
-  /** Il vérifie que l'adresse répond… */
+  /** CinetPay vérifie que l'adresse répond ; CamPay peut prévenir par ici. */
   @Get("paid")
-  ping() {
+  async ping(@Req() request: Request) {
+    const id = orderOf(request.query as Record<string, unknown>);
+    if (id) await this.settle(id);
     return { ok: true };
   }
 
-  /** … puis prévient ici ; on lui redemande avant d'y croire. */
+  /** N'importe qui peut nous écrire ici : on redemande au service avant d'y croire. */
   @Post("paid")
   @HttpCode(200)
   async paid(@Req() request: Request) {
-    const { cpm_trans_id: id = "" } = readForm(request);
-    if (!/^[0-9a-f]{32}$/.test(id)) throw new Refusal(400, "Paiement inconnu.");
-    await this.payments.settle(id);
+    const given = (typeof request.body === "object" && request.body !== null ? request.body : {}) as Record<string, unknown>;
+    const id = orderOf(given);
+    // Stripe envoie aussi des nouvelles qui ne parlent d'aucun paiement à nous.
+    if (!id && typeof given.type !== "string") throw new Refusal(400, "Paiement inconnu.");
+    if (id) await this.settle(id);
     return { ok: true };
+  }
+
+  private async settle(id: string) {
+    await this.payments.settle(id, true).catch((error: unknown) => {
+      if (error instanceof Refusal && error.getStatus() === 404) return this.shop.settle(id, true);
+      throw error;
+    });
   }
 
   /** La personne revient, parfois par un formulaire : on la rend au tableau de bord. */
   @All("back")
   back(@Res() response: Response) {
-    response.redirect(303, `${this.config.dashboard}/abonnements`);
+    response.redirect(303, `${this.config.dashboard}/paiements`);
   }
 }

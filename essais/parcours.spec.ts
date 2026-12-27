@@ -9,7 +9,7 @@ test("le site : les offres, le formulaire de projet, le plan du site", async ({ 
   await page.goto(`${SITE}/fr/`);
   const plans = page.locator("#abonnements");
   await expect(plans.locator("article")).toHaveCount(3);
-  await expect(plans).toContainText("crédits par semaine");
+  await expect(plans).toContainText("3 fois plus d’usage chaque semaine");
   await expect(plans).not.toContainText(/Forge|Ujamora/);
 
   let sent = "";
@@ -20,9 +20,11 @@ test("le site : les offres, le formulaire de projet, le plan du site", async ({ 
   await page.getByLabel("Votre besoin").fill("Une boutique en ligne");
   await page.getByLabel("Votre nom").fill("Awa");
   await page.getByLabel("Téléphone ou e-mail").fill("600000000");
-  await page.getByRole("button", { name: "Envoyer" }).click();
+  await page.getByLabel("Dès que possible").check();
+  await page.getByRole("button", { name: "Envoyer ma demande" }).click();
   await expect(page.getByText("C’est envoyé.")).toBeVisible();
   // Ce que le navigateur a envoyé, l'API d'ici doit l'accepter.
+  expect(new URLSearchParams(sent).get("deadline")).toBe("Dès que possible");
   const answer = await request.post(`${API}/api/leads`, { headers: { "content-type": "application/x-www-form-urlencoded" }, data: sent });
   expect(answer.status()).toBe(200);
 
@@ -44,8 +46,9 @@ test("créer un compte, activer le code à six chiffres, demander de l'aide", as
   await signUp(page, "Nadia", "nadia@exemple.com");
 
   await page.goto(`${DASHBOARD}/abonnements`);
-  await expect(page.getByText("/ 500 crédits")).toBeVisible();
-  await expect(page.getByText("IA de Kora : 6 000 crédits par semaine, 12 fois plus que sans abonnement")).toBeVisible();
+  await expect(page.getByText("Vous avez utilisé 0 %")).toBeVisible();
+  await expect(page.getByText("IA de Kora : 12 fois plus d’usage chaque semaine que sans abonnement")).toBeVisible();
+  await expect(page.getByText("Votre e-mail n’a pas été vérifié.")).toBeVisible();
 
   await page.goto(`${DASHBOARD}/aide`);
   await page.waitForLoadState("networkidle");
@@ -91,12 +94,45 @@ test("la console : entrer avec le code, répondre, filtrer, exporter", async ({ 
   await page.getByLabel("État").selectOption("expires");
   await expect(page.getByText("Aucun compte ne correspond.")).toBeVisible();
 
+  // Les clés d'un service, puis le moyen de paiement qu'il encaisse.
+  await page.goto(`${ADMIN}/reglages`);
+  await page.waitForLoadState("networkidle");
+  const campay = page.locator("form", { has: page.getByRole("heading", { name: "CamPay" }) });
+  await campay.getByLabel(/Jeton/).fill("un-jeton-invente-pour-les-essais");
+  await campay.getByRole("button", { name: "Enregistrer" }).click();
+  await expect(campay.getByPlaceholder("Se termine par sais")).toBeVisible();
+  await page.getByLabel("Orange Money").selectOption("campay");
+  await page.getByRole("button", { name: "Enregistrer" }).first().click();
+  await expect(campay.getByText("Encaisse Orange Money")).toBeVisible();
+
+  await page.goto(`${ADMIN}/messages`);
+  await page.waitForLoadState("networkidle");
+  await page.getByLabel("Titre").fill("Bienvenue à tous");
+  await page.getByLabel("Message", { exact: false }).last().fill("Votre compte a une cloche.");
+  page.once("dialog", (question) => question.accept());
+  await page.getByRole("button", { name: "Envoyer à tous" }).click();
+  await expect(page.getByText("lu par 0")).toBeVisible();
+
   await page.setViewportSize(phone);
-  for (const path of ["/", "/utilisateurs", "/demandes", "/paiements", "/offres", "/applications", "/ia", "/boutique", "/journal"]) {
+  for (const path of ["/", "/utilisateurs", "/abonnements", "/demandes", "/paiements", "/offres", "/applications", "/ia", "/boutique", "/messages", "/reglages", "/journal"]) {
     await page.goto(ADMIN + path);
     await expect(page.locator("h1")).not.toHaveText("Cette page ne s’ouvre pas.");
     expect(await wide(page), path).toBeLessThanOrEqual(0);
   }
+});
+
+test("le compte : le message reçu, le moyen de paiement, le portrait pour le site", async ({ page, request }) => {
+  await signUp(page, "Lina", "lina@exemple.com");
+  await page.goto(`${DASHBOARD}/abonnements`);
+  await expect(page.getByText("Orange Money", { exact: true }).first()).toBeVisible();
+  await expect(page.getByText("MTN MoMo", { exact: true })).toHaveCount(0);
+  await page.goto(`${DASHBOARD}/paiements`);
+  await expect(page.getByText("Vous n’avez encore rien payé.")).toBeVisible();
+
+  const site = { origin: "https://zendaya.tech" };
+  expect(await (await page.request.get(`${DASHBOARD}/moi`, { headers: site })).json()).toEqual({ name: "Lina", avatar: null });
+  expect(await (await request.get(`${DASHBOARD}/moi`, { headers: site })).json()).toBeNull();
+  expect((await page.request.get(`${DASHBOARD}/moi`, { headers: { origin: "https://ailleurs.exemple" } })).status()).toBe(403);
 });
 
 test("une clé d'accès remplace le mot de passe, sur le dashboard et chez Kora", async ({ page, context }) => {
@@ -148,7 +184,7 @@ test("l'anglais, le thème sombre et le téléphone sur le dashboard", async ({ 
   await expect(page.getByRole("heading", { name: "Hello Karim" })).toBeVisible();
   await page.getByRole("button", { name: "Dark theme" }).click();
   await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
-  for (const path of ["/", "/profil", "/securite", "/applications", "/abonnements", "/aide"]) {
+  for (const path of ["/", "/profil", "/securite", "/applications", "/abonnements", "/paiements", "/notifications", "/aide"]) {
     await page.goto(DASHBOARD + path);
     await expect(page.locator("html")).toHaveAttribute("lang", "en");
     expect(await wide(page), path).toBeLessThanOrEqual(0);

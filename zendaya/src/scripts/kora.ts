@@ -307,10 +307,6 @@ media.add("(prefers-reduced-motion: no-preference)", () => {
     running.push(scene);
   }
 
-  gsap.fromTo("[data-hero-tilt]", { rotationX: 13, scale: 0.95 }, {
-    rotationX: 0, scale: 1, ease: "none",
-    scrollTrigger: { trigger: "[data-hero-tilt]", start: "top 72%", end: "top 16%", scrub: 0.6 },
-  });
   gsap.to("[data-hero] .k-galaxy", {
     yPercent: 12, ease: "none",
     scrollTrigger: { trigger: "[data-hero]", start: "top top", end: "bottom top", scrub: true },

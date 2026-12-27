@@ -44,7 +44,7 @@ async function call(method: string, path: string, body?: unknown, access?: strin
 }
 const PASSWORD = "un bon secret";
 const signUp = async (name: string) =>
-  (await call("POST", "/api/browser/auth/sign-up", { name, email: `${name}@exemple.com`, password: PASSWORD })).body.access as string;
+  (await call("POST", "/api/browser/auth/sign-up", { name, email: `${name}@exemple.com`, password: PASSWORD, terms: true })).body.access as string;
 const hello = { model: "le-plus-cher", messages: [{ role: "user", content: "Bonjour" }] };
 const chat = (body: object = hello, access = awa) => call("POST", "/ia/v1/chat/completions", body, access);
 const used = async () => (await call("GET", "/ia/v1/usage", undefined, awa)).body;

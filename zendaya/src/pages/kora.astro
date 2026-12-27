@@ -1,8 +1,8 @@
 ---
 import BaseLayout from "../layouts/BaseLayout.astro";
 import Header from "../components/Header.astro";
-import Footer from "../components/Footer.astro";
 import KoraCursor from "../components/kora/KoraCursor.astro";
+import KoraFooter from "../components/kora/KoraFooter.astro";
 import KoraFilm from "../components/kora/KoraFilm.astro";
 import KoraDownload from "../components/kora/KoraDownload.astro";
 import KoraIcon from "../components/kora/KoraIcon.astro";
@@ -43,11 +43,11 @@ const code = [
 
 <BaseLayout title={copy.meta.title} description={copy.meta.description} image="/assets/images/kora-partage.jpg">
   <div class="kora" data-kora>
-    <Header />
+    <Header kora />
 
     <main>
       <section class="k-hero" aria-labelledby="kora-title" data-hero>
-        <canvas class="k-galaxy" data-galaxy data-x="0.62" data-y="0.37" aria-hidden="true"></canvas>
+        <canvas class="k-galaxy" data-galaxy data-x="0.5" data-y="0.3" aria-hidden="true"></canvas>
         <div class="k-shell k-hero__copy">
           <h1 id="kora-title">
             <span class="k-visually-hidden">Kora Browser</span>
@@ -55,19 +55,16 @@ const code = [
               <svg viewBox="225 305 815 750"><defs><linearGradient id="k-tail" gradientUnits="userSpaceOnUse" x1="440" y1="960" x2="602" y2="726"><stop class="k-word__from" offset="0" /><stop class="k-word__to" offset="1" /></linearGradient></defs><path class="k-word__bars" d="M386 305H456V548C456 696.7 339 807.4 225 852V784C341.9 718.5 386 624.7 386 548ZM498.5 305H571V548C571 698 471.8 891 225 964V900C398.9 838 498.5 688.7 498.5 548Z"/><path fill="url(#k-tail)" d="M615 540V548C615 768.9 445.4 960.3 225 999V1055C488.7 1016.1 599.2 860.6 645 752L691 560Z"/><path class="k-word__k" d="M615 305H691V523.5L887 305H1009L686 654C801 780 921 907 1040 1028H899L645 752L614 600C615 580 615 565 615 548Z"/></svg><b>o</b><b>r</b><b>a</b>
             </span>
           </h1>
-          <div class="k-hero__say">
-            <p>{copy.hero.slogan}</p>
-            <KoraDownload />
-          </div>
+          <p class="k-hero__say">{copy.hero.slogan}</p>
         </div>
 
         <div class="k-shell k-hero__stage">
-          <div class="k-hero__tilt" data-hero-tilt role="img" aria-label={copy.hero.scene}>
-            <div class="k-rise k-shots" aria-hidden="true" data-scene="hero" data-stack="shot">
+          <div role="img" aria-label={copy.hero.scene}>
+            <div class="k-shots" aria-hidden="true" data-scene="hero" data-stack="shot">
               {heroShots.map((name, index) => <KoraShot name={name} eager={index === 0} class={index === 0 ? "is-on" : undefined} />)}
             </div>
           </div>
-          <KoraMotion />
+          <div class="k-hero__get"><KoraDownload /><KoraMotion /></div>
         </div>
       </section>
 
@@ -295,7 +292,7 @@ const code = [
       </section>
     </main>
 
-    <Footer />
+    <KoraFooter />
   </div>
 </BaseLayout>
 

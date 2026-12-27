@@ -16,7 +16,7 @@ export class ExportService {
 
   async of(userId: number) {
     const mine = { where: { userId } };
-    const [user, sessions, apps, subscription, payments, devices, backups, memberships, teams, listings, orders, reviews, ai, browsers, passkeys, tickets, seats] = await Promise.all([
+    const [user, sessions, apps, subscription, payments, devices, backups, memberships, teams, listings, orders, reviews, ai, browsers, passkeys, tickets, seats, notices, linked, downloads] = await Promise.all([
       this.accounts.user(userId),
       this.prisma.session.findMany({ ...mine, select: { device: true, clientId: true, createdAt: true, seenAt: true } }),
       this.clients.granted(userId),
@@ -34,10 +34,13 @@ export class ExportService {
       this.prisma.passkey.findMany({ ...mine, select: { name: true, createdAt: true, usedAt: true } }),
       this.prisma.ticket.findMany({ ...mine, select: { subject: true, createdAt: true, messages: { select: { team: true, text: true, at: true } } } }),
       this.prisma.seat.findMany({ where: { ownerId: userId }, select: { email: true, createdAt: true, joinedAt: true } }),
+      this.prisma.notice.findMany({ ...mine, select: { title: true, text: true, at: true } }),
+      this.prisma.koraAccount.findUnique({ ...mine, omit: { userId: true } }),
+      this.prisma.koraDownload.findMany({ ...mine, omit: { id: true, userId: true } }),
     ]);
     return {
-      exported_at: new Date(), account: { id: userId, ...profile(user) }, sessions, apps, subscription, payments, browsers, passkeys, tickets, seats,
-      kora: { devices, backups, memberships, teams, listings, orders, reviews },
+      exported_at: new Date(), account: { id: userId, ...profile(user), terms_at: user.termsAt }, sessions, apps, subscription, payments, browsers, passkeys, tickets, seats, notices,
+      kora: { linked, downloads, devices, backups, memberships, teams, listings, orders, reviews },
       ai: ai.map((one) => ({ ...one, tokens: Number(one.tokens) })),
     };
   }

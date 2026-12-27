@@ -69,7 +69,7 @@ export class ShopController {
   async paid(@Req() request: Request) {
     const { cpm_trans_id: order = "" } = readForm(request);
     if (!/^[0-9a-f]{32}$/.test(order)) throw new Refusal(400, "Achat inconnu.");
-    await this.shop.settle(order);
+    await this.shop.settle(order, true);
     return done;
   }
 

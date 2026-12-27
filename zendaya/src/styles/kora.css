@@ -53,6 +53,7 @@
   --w-edge: #2a165f24;
   --w-fav-l: 26%;
 }
+.kora [id] { scroll-margin-top: 96px; }
 .kora .site-header { --nav-violet: #3b1f8f; --nav-open: #2a1569; }
 
 .k-shell { position: relative; width: min(100% - clamp(36px, 9vw, 144px), 1320px); margin-inline: auto; }
@@ -94,8 +95,8 @@
   background: linear-gradient(#070511, #120b2b 55%, var(--k-bg));
 }
 [data-theme="light"] .k-hero::before { background: linear-gradient(#dcd3fb, #efeafd 52%, var(--k-bg)); }
-.k-hero__copy { isolation: isolate; display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: end; gap: clamp(28px, 6vw, 104px); }
-.k-word { position: relative; z-index: 1; display: flex; align-items: flex-end; font-size: clamp(8rem, 23vw, 21.5rem); line-height: .72; letter-spacing: -.055em; user-select: none; }
+.k-hero__copy { isolation: isolate; display: grid; justify-items: center; gap: clamp(22px, 2.4vw, 36px); text-align: center; }
+.k-word { position: relative; z-index: 1; display: flex; align-items: flex-end; font-size: clamp(7rem, 15vw, 14.5rem); line-height: .72; letter-spacing: -.055em; user-select: none; }
 .k-word svg { width: .612em; height: .711em; flex: none; margin-right: .012em; overflow: visible; fill: none; stroke: var(--k-ink); stroke-width: 15.5; stroke-linecap: round; }
 .k-word .k-word__bars { fill: currentColor; stroke: none; }
 .k-word .k-word__k { fill: var(--k-violet-mark); stroke: none; }
@@ -105,29 +106,15 @@
 .k-word { --k-violet-mark: #a47bff; }
 [data-theme="light"] .k-word { --k-violet-mark: #7016fb; }
 .k-word b { font-weight: 640; line-height: .72; }
-.k-hero__say { display: grid; justify-items: start; gap: clamp(20px, 2.2vw, 32px); padding-bottom: .4rem; }
-.k-hero__say p { max-width: 13ch; font-size: clamp(1.9rem, 3.7vw, 3.5rem); font-weight: 540; line-height: 1.04; letter-spacing: -.035em; text-wrap: balance; }
+.k-hero__say { font-size: clamp(1.7rem, 3vw, 2.9rem); font-weight: 540; line-height: 1.08; letter-spacing: -.035em; text-wrap: balance; }
 /* un voile de la couleur du ciel : les étoiles s'éclaircissent derrière le texte */
 .k-hero__say { position: relative; }
 .k-end .k-shell { isolation: isolate; }
 .k-hero__say::before, .k-end .k-shell::before { content: ""; position: absolute; z-index: -1; inset: -34px -60px; border-radius: 50%; background: radial-gradient(closest-side, #0c0820d9 45%, #0c082000); }
 .k-end .k-shell::before { inset: 24% 0 -8%; }
 [data-theme="light"] :is(.k-hero__say, .k-end .k-shell)::before { background: radial-gradient(closest-side, #e6dffce0 45%, #e6dffc00); }
-.k-hero__stage { margin-top: clamp(40px, 4.6vw, 72px); perspective: 1800px; }
-.k-hero__tilt { transform-origin: 50% 0; }
-
-@media (prefers-reduced-motion: no-preference) {
-  .k-word > * { animation: k-letter 1.1s cubic-bezier(.16, 1, .3, 1) backwards; }
-  .k-word > :nth-child(1) { animation-delay: .35s; }
-  .k-word > :nth-child(2) { animation-delay: .45s; }
-  .k-word > :nth-child(3) { animation-delay: .55s; }
-  .k-word > :nth-child(4) { animation-delay: .65s; }
-  .k-hero__say > * { animation: k-letter 1s .95s cubic-bezier(.16, 1, .3, 1) backwards; }
-  .k-hero__say > :last-child { animation-delay: 1.1s; }
-  .k-rise { animation: k-rise 1.6s .7s cubic-bezier(.16, 1, .3, 1) backwards; }
-}
-@keyframes k-letter { from { opacity: 0; transform: translateY(70px); } }
-@keyframes k-rise { from { opacity: 0; transform: translateY(260px) scale(.92); } }
+.k-hero__stage { margin-top: clamp(28px, 3.2vw, 48px); }
+.k-hero__get { display: grid; justify-items: center; gap: 18px; margin-top: clamp(28px, 3.4vw, 48px); text-align: center; }
 
 /* --- La fenêtre -------------------------------------------------------------- */
 
@@ -416,7 +403,7 @@
 .k-motion .ki { grid-area: 1 / 1; }
 .k-motion .ki:last-child, .k-motion.is-paused .ki:first-child { opacity: 0; }
 .k-motion.is-paused .ki:last-child { opacity: 1; }
-.k-hero__stage > .k-motion, .k-tools .k-motion { margin-top: 18px; }
+.k-tools .k-motion { margin-top: 18px; }
 .k-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 32px; }
 
 /* --- Fenêtre étroite ------------------------------------------------------------------------------------------ */
@@ -454,14 +441,10 @@
   .k-border__out { padding: 28px clamp(24px, 3.4vw, 54px) 0; }
 }
 @media (max-width: 1000px) {
-  .k-hero__copy { gap: 28px; }
-  .k-word { font-size: 19vw; }
 }
 @media (max-width: 760px) {
   .kora main > .k-hero { padding-top: 104px; }
-  .k-hero__copy { grid-template-columns: minmax(0, 1fr); gap: 26px; }
-  .k-word { font-size: clamp(8rem, 43vw, 17rem); }
-  .k-hero__say p { font-size: clamp(2.1rem, 9.4vw, 3.6rem); }
+  .k-word { font-size: clamp(7rem, 34vw, 13rem); }
   .kd { padding-inline: 22px; font-size: 1rem; }
   /* la capture entière serait illisible : on garde la barre latérale et le début de la page */
   .ks:not(.ks--part) { aspect-ratio: 4 / 5; }

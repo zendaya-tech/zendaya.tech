@@ -1,13 +1,15 @@
 import * as ui from "../ui";
 import { useState, type FormEvent } from "react";
-import { createFileRoute, getRouteApi } from "@tanstack/react-router";
+import { createFileRoute, getRouteApi, Link } from "@tanstack/react-router";
 import { useAction, Wrong } from "../components/action";
 import { Field, read } from "../components/form";
 import { UsageCard } from "../components/UsageCard";
 import { amount, useT } from "../i18n";
+import { METHODS } from "../methods";
+import { iconOf } from "../products";
 import {
-  buyPlan, getPayments, getReceipt, getReferral, getSubscription, getTeam, getUsage, inviteMember, leaveTeam, removeMember, startTrial,
-  type Offer, type Payment, type Referral, type Subscription, type Team,
+  buyPlan, getPayments, getReferral, getSubscription, getTeam, getUsage, inviteMember, leaveTeam, removeMember, startTrial,
+  type Offer, type OpenMethod, type Referral, type Subscription, type Team,
 } from "../server/account";
 
 export const Route = createFileRoute("/_app/abonnements")({
@@ -37,18 +39,33 @@ function Check() {
 /** Une année se paie dix mois. */
 const priceOf = (offer: Offer, months: number, seats: number) => offer.amount * seats * (months === 12 ? 10 : months);
 
-/** Choisir une durée et un nombre de personnes, puis payer sur la page de CinetPay ou nous écrire. */
-function Buy({ offer, open, seats: held }: { offer: Offer; open: boolean; seats: number }) {
+/** Choisir une durée et un nombre de personnes, un moyen de paiement, puis payer sur la page du service ; ou nous écrire. */
+function Buy({ offer, methods, seats: held }: { offer: Offer; methods: OpenMethod[]; seats: number }) {
   const t = useT();
   const { email } = getRouteApi("/_app").useLoaderData();
   const [months, setMonths] = useState(1);
   const [seats, setSeats] = useState(held);
+  const [method, setMethod] = useState(methods[0]?.id);
   const { busy, error, run } = useAction();
   const people = Math.min(50, Math.max(1, Math.trunc(seats) || 1));
   const total = priceOf(offer, months, people);
   const look = `${ui.input} min-h-11 w-full text-[14.5px]`;
   return (
     <div className="grid gap-4">
+      {methods.length > 0 ? (
+        <fieldset className="m-0 grid gap-2 border-0 p-0">
+          <legend className={`${ui.fieldLabel} mb-2 p-0`}>{t("Moyen de paiement")}</legend>
+          <div className="flex flex-wrap gap-2.5">
+            {methods.map((one) => (
+              <label key={one.id} className="flex min-h-11 cursor-pointer items-center gap-2.5 rounded-full border border-z-line-strong px-4 text-[14px] font-[520] text-z-ink transition-colors hover:bg-z-surface-2 has-checked:border-z-violet has-checked:bg-z-violet/10 has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-z-violet">
+                <input type="radio" className="sr-only" name={`moyen-${offer.slug}`} value={one.id} checked={method === one.id} onChange={() => setMethod(one.id)} />
+                <span className="size-3.5 rounded-full" style={{ background: METHODS[one.id].color }} aria-hidden="true" />
+                {t(METHODS[one.id].name)}{one.test ? ` (${t("Essai").toLowerCase()})` : ""}
+              </label>
+            ))}
+          </div>
+        </fieldset>
+      ) : null}
       <div className="grid gap-3 sm:grid-cols-[1fr_140px_auto] sm:items-end">
         <label className={ui.field}>
           <span className={ui.fieldLabel}>{t("Durée")}</span>
@@ -60,10 +77,10 @@ function Buy({ offer, open, seats: held }: { offer: Offer; open: boolean; seats:
           <span className={ui.fieldLabel}>{t("Personnes")}</span>
           <input className={look} type="number" min={1} max={50} value={seats} onChange={(event) => setSeats(event.target.valueAsNumber)} />
         </label>
-        {open ? (
+        {methods.length > 0 ? (
           <button type="button" className={`${ui.btn} min-h-11`} disabled={busy}
             onClick={async () => {
-              const url = await run(() => buyPlan({ data: { plan: offer.slug, months, seats: people } }));
+              const url = await run(() => buyPlan({ data: { plan: offer.slug, months, seats: people, method } }));
               if (url) window.location.assign(url);
             }}>
             {t(offer.active ? "Prolonger" : "Payer")} · {amount(total)}
@@ -170,52 +187,9 @@ function Sponsor({ referral }: { referral: Referral }) {
   );
 }
 
-const STATES: Record<Payment["status"], { label: string; look: string }> = {
-  payee: { label: "Payé", look: ui.pillOk },
-  attente: { label: "En attente", look: ui.pillWarn },
-  refusee: { label: "Refusé", look: `${ui.badge} bg-z-danger/15 text-z-danger` },
-};
-
-function Payments({ payments }: { payments: Payment[] }) {
-  const t = useT();
-  const { busy, error, run } = useAction();
-  async function download(id: string) {
-    const pdf = await run(() => getReceipt({ data: { id } }));
-    if (!pdf) return;
-    const url = URL.createObjectURL(new Blob([Uint8Array.from(atob(pdf), (one) => one.charCodeAt(0))], { type: "application/pdf" }));
-    const link = document.createElement("a");
-    link.href = url;
-    link.download = `recu-zendaya-${id.slice(0, 8)}.pdf`;
-    link.click();
-    URL.revokeObjectURL(url);
-  }
-  return (
-    <section className={ui.section} aria-labelledby="paiements">
-      <h2 className={ui.sectionTitle} id="paiements">{t("Vos paiements")}</h2>
-      <ul className={ui.list}>
-        {payments.map((payment) => (
-          <li className={ui.listItem} key={payment.id}>
-            <span className={ui.listBody}>
-              <span className={ui.listTitle}>{payment.name} · {amount(payment.amount)}</span>
-              <span className={ui.listText}>
-                {payment.date} · {t(payment.months === 1 ? "1 mois" : "{count} mois", { count: payment.months })}{payment.seats > 1 ? ` · ${t("{count} personnes", { count: payment.seats })}` : ""} · {t("réf.")} {payment.id.slice(0, 8)}
-              </span>
-            </span>
-            <span className={`${STATES[payment.status].look} ${ui.rowState}`}>{t(STATES[payment.status].label)}</span>
-            {payment.status === "payee" ? (
-              <button type="button" className={ui.btnGhost} disabled={busy} onClick={() => void download(payment.id)}>{t("Reçu")}</button>
-            ) : null}
-          </li>
-        ))}
-      </ul>
-      <Wrong>{error}</Wrong>
-    </section>
-  );
-}
-
 function Abonnements() {
   const t = useT();
-  const { open, payments, subscription, usage, team, referral } = Route.useLoaderData();
+  const { methods, payments, subscription, usage, team, referral } = Route.useLoaderData();
   const { offers, current, shared, trial } = subscription;
   const { busy, error, run } = useAction();
 
@@ -249,8 +223,11 @@ function Abonnements() {
 
       <p className={ui.notice}>
         <span aria-hidden="true">●</span>
-        {t(open ? "Le paiement se fait par MTN ou Orange Money, sur la page sécurisée de CinetPay. Rien n’est prélevé automatiquement."
-          : "Le paiement en ligne arrive. En attendant, on s’abonne avec nous sur WhatsApp.")}
+        <span>
+          {methods.length > 0 ? t("Vous payez par {methods}, sur une page sécurisée. Rien n’est prélevé automatiquement.", { methods: methods.map(({ id }) => t(METHODS[id].name)).join(", ") })
+            : t("Le paiement en ligne arrive. En attendant, on s’abonne avec nous sur WhatsApp.")}
+          {payments.length > 0 ? <>{" "}<Link className={ui.link} to="/paiements">{t("Voir mes paiements")}</Link></> : null}
+        </span>
       </p>
 
       <section className="grid gap-4">
@@ -269,7 +246,7 @@ function Abonnements() {
 
             <ul className="m-0 grid list-none gap-2.5 p-0 sm:grid-cols-2">
               {abo.benefits.map((avantage) => (
-                <li className="flex items-start gap-2.5 text-[14px] leading-relaxed text-z-muted" key={avantage}><Check />{t(avantage)}</li>
+                <li className="flex items-start gap-2.5 text-[14px] leading-relaxed text-z-muted" key={avantage}>{iconOf(avantage) ? <img className="mt-px size-5 flex-none rounded-[5px] object-contain" src={iconOf(avantage)} alt="" width={20} height={20} /> : <Check />}{t(avantage)}</li>
               ))}
             </ul>
 
@@ -278,7 +255,7 @@ function Abonnements() {
                 <strong className="text-[15px] font-[560] text-z-ink">{abo.amount === 0 ? t("Gratuit") : `${amount(abo.amount)} ${t("/ mois et par personne")}`}</strong>
                 {abo.active && current?.due ? ` · ${t(current.overdue ? "Échéance dépassée depuis le {date}" : "Échéance le {date}", { date: current.due })}` : null}
               </p>
-              {abo.amount > 0 ? <Buy offer={abo} open={open} seats={abo.active && current ? current.seats : 1} /> : null}
+              {abo.amount > 0 ? <Buy offer={abo} methods={methods} seats={abo.active && current ? current.seats : 1} /> : null}
             </footer>
           </article>
         ))}
@@ -286,7 +263,6 @@ function Abonnements() {
 
       {team.seats > 1 || team.members.length > 0 ? <Seats team={team} /> : null}
       <Sponsor referral={referral} />
-      {payments.length > 0 ? <Payments payments={payments} /> : null}
     </>
   );
 }

@@ -11,7 +11,8 @@ import { start } from "./start.js";
 class FakeTill implements Till {
   bills: Bill[] = [];
   says: Paid = "attente";
-  async start(bill: Bill) { this.bills.push(bill); return "https://payer.test/page"; }
+  async start(bill: Bill) { this.bills.push(bill); return { url: "https://payer.test/page" }; }
+  async probe() {}
   async check() { return this.says; }
 }
 const till = new FakeTill();
@@ -43,7 +44,7 @@ async function person(name: string): Promise<string> {
   const ip = `9.9.9.${++count}`;
   const response = await fetch(`${root}/api/browser/auth/sign-up`, {
     method: "POST", headers: { "content-type": "application/json", "x-real-ip": ip },
-    body: JSON.stringify({ name, email: `${name.toLowerCase()}@exemple.com`, password: "un bon secret", device: "Essai" }),
+    body: JSON.stringify({ name, email: `${name.toLowerCase()}@exemple.com`, password: "un bon secret", terms: true, device: "Essai" }),
   });
   assert.equal(response.status, 200);
   return (await response.json() as Any).access;

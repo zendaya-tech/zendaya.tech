@@ -1,11 +1,10 @@
 ---
 /** La boutique de Kora : ses applications en grandes tuiles, devant la galaxie. */
-import { apps, products } from "../../data/kora-boutique";
-import { language, localizedHref, translate } from "../../i18n";
+import { apps } from "../../data/kora-boutique";
+import { language, translate } from "../../i18n";
 import "../../styles/kora-boutique.css";
 
-const locale = language(Astro.url.pathname);
-const t = translate(locale);
+const t = translate(language(Astro.url.pathname));
 const filters = [
   { id: "all", label: t("Tout", "All") },
   { id: "app", label: t("Applications", "Apps") },
@@ -35,18 +34,6 @@ const filters = [
       ))}
     </ul>
     <p class="k-note">{t("Ces applications sont gratuites. Elles s’installent depuis la boutique, dans Kora.", "These apps are free. Install them from the shop, inside Kora.")}</p>
-
-    <h3 class="ks-more">{t("Les autres produits Zendaya", "Other Zendaya products")}</h3>
-    <ul class="ks-products">
-      {products.map((product) => (
-        <li style={`--tint:${product.color}`}>
-          <a href={localizedHref(locale, product.url)}>
-            <span class="ks-tile" aria-hidden="true">{product.name[0]}</span>
-            <span><strong>{product.name}</strong><span>{t(product.about, product.aboutEn)}</span></span>
-          </a>
-        </li>
-      ))}
-    </ul>
   </div>
 </section>
 

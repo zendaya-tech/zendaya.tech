@@ -23,20 +23,20 @@ enum Role {
 }
 
 model User {
-  id          Int       @id @default(autoincrement())
-  email       String    @unique
-  name        String
-  bio         String    @default("") @db.VarChar(1000)
+  id              Int       @id @default(autoincrement())
+  email           String    @unique
+  name            String
+  bio             String    @default("") @db.VarChar(1000)
   /// La personne a ouvert un lien reçu à cette adresse.
   emailVerifiedAt DateTime? @map("email_verified_at") @db.Timestamptz(3)
   /// « sel:empreinte », scrypt.
-  password    String
-  passwordAt  DateTime? @map("password_at") @db.Timestamptz(3)
+  password        String
+  passwordAt      DateTime? @map("password_at") @db.Timestamptz(3)
   /// Une image en data:, déjà réduite.
-  avatar      String?
-  role        Role      @default(member)
-  createdAt   DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
-  suspendedAt DateTime? @map("suspended_at") @db.Timestamptz(3)
+  avatar          String?
+  role            Role      @default(member)
+  createdAt       DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  suspendedAt     DateTime? @map("suspended_at") @db.Timestamptz(3)
 
   /// La clé de double authentification, chiffrée ; `totpNext` attend sa confirmation.
   totp     Bytes?
@@ -80,6 +80,13 @@ model User {
   offeredSeats  Seat[]         @relation("Offertes")
   seat          Seat?          @relation("Occupee")
   tickets       Ticket[]
+  notices       Notice[]
+  /// Les messages arrivés après ce moment sont nouveaux.
+  noticesSeenAt DateTime       @default(now()) @map("notices_seen_at") @db.Timestamptz(3)
+  /// Le jour où la personne a accepté les conditions d'utilisation, à l'inscription.
+  termsAt       DateTime?      @map("terms_at") @db.Timestamptz(3)
+  kora          KoraAccount?
+  koraDownloads KoraDownload[]
 
   @@index([referredById])
   @@map("users")
@@ -184,6 +191,8 @@ model Session {
   confirmed    Boolean  @default(false)
   /// Ouverte avec un code à six chiffres ou une clé d'accès : la console l'exige.
   strong       Boolean  @default(false)
+  /// Ouverte depuis Kora, pas depuis le tableau de bord ni la console.
+  kora         Boolean  @default(false)
   /// Vide pour Kora et le tableau de bord, qui ont la main sur le compte.
   clientId     String?  @map("client_id")
   scopes       String[]
@@ -366,13 +375,17 @@ enum OrderStatus {
 }
 
 model Order {
-  id     String      @id
-  app    String
-  userId Int         @map("user_id")
-  amount Int
-  status OrderStatus @default(attente)
-  at     DateTime    @default(now()) @db.Timestamptz(3)
-  user   User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  id        String      @id
+  app       String
+  userId    Int         @map("user_id")
+  amount    Int
+  status    OrderStatus @default(attente)
+  /// Comme pour un paiement d'abonnement.
+  method    String      @default("")
+  provider  String      @default("")
+  reference String      @default("")
+  at        DateTime    @default(now()) @db.Timestamptz(3)
+  user      User        @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([app, userId])
   @@map("orders")
@@ -468,17 +481,24 @@ model Seat {
 
 /// Un paiement d'abonnement. Il reste dans les comptes de Zendaya même si la personne supprime le sien.
 model Payment {
-  id       String      @id
-  userId   Int?        @map("user_id")
-  planSlug String      @map("plan")
-  months   Int
-  seats    Int         @default(1)
-  amount   Int
-  status   OrderStatus @default(attente)
-  at       DateTime    @default(now()) @db.Timestamptz(3)
-  paidAt   DateTime?   @map("paid_at") @db.Timestamptz(3)
-  user     User?       @relation(fields: [userId], references: [id], onDelete: SetNull)
-  plan     Plan        @relation(fields: [planSlug], references: [slug], onDelete: Restrict)
+  id        String      @id
+  userId    Int?        @map("user_id")
+  planSlug  String      @map("plan")
+  months    Int
+  seats     Int         @default(1)
+  amount    Int
+  status    OrderStatus @default(attente)
+  /// « orange », « mtn » ou « carte ».
+  method    String      @default("")
+  /// Celui qui encaisse, et le numéro qu'il donne à ce paiement.
+  provider  String      @default("")
+  reference String      @default("")
+  /// Payé sur un compte d'essai : aucun argent n'a bougé.
+  test      Boolean     @default(false)
+  at        DateTime    @default(now()) @db.Timestamptz(3)
+  paidAt    DateTime?   @map("paid_at") @db.Timestamptz(3)
+  user      User?       @relation(fields: [userId], references: [id], onDelete: SetNull)
+  plan      Plan        @relation(fields: [planSlug], references: [slug], onDelete: Restrict)
 
   @@index([userId, at])
   @@index([planSlug])
@@ -486,15 +506,63 @@ model Payment {
   @@map("payments")
 }
 
+/// Les clés d'un service de paiement, posées dans la console.
+model PayKey {
+  provider  String   @id
+  /// Un objet JSON, chiffré avec ZENDAYA_DATA_KEY.
+  keys      Bytes
+  /// Le compte d'essai du service : aucun argent ne bouge.
+  test      Boolean  @default(false)
+  updatedAt DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@map("pay_keys")
+}
+
+/// Qui encaisse chaque moyen de paiement. Pas de ligne : ce moyen est fermé.
+model PayRoute {
+  method   String @id
+  provider String
+
+  @@map("pay_routes")
+}
+
+// --- Messages ---
+
+/// Un message du tableau de bord : à une personne, ou à tout le monde.
+model Notice {
+  id     Int      @id @default(autoincrement())
+  /// Vide : tous les comptes qui existaient à ce moment-là.
+  userId Int?     @map("user_id")
+  title  String
+  text   String
+  /// La page du tableau de bord où il mène, ou vide.
+  path   String   @default("")
+  at     DateTime @default(now()) @db.Timestamptz(3)
+  user   User?    @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, at])
+  @@map("notices")
+}
+
+/// Une seule ligne, la numéro 1 : le service d'envoi d'e-mails posé dans la console.
+model MailSettings {
+  id     Int    @id @default(1)
+  /// Le serveur, le compte et son mot de passe : un objet JSON, chiffré avec ZENDAYA_DATA_KEY.
+  server Bytes
+  from   String
+
+  @@map("mail_settings")
+}
+
 // --- IA de Zendaya ---
 
 /// Une seule ligne, la numéro 1, posée par la migration.
 model AiSettings {
-  id        Int    @id @default(1)
+  id         Int    @id @default(1)
   /// Celui qui répond : un nom de `src/ai/providers.ts`.
-  provider  String @default("deepseek")
+  provider   String @default("deepseek")
   /// Des jetons par semaine, sans abonnement. Avec un abonnement, l'offre décide.
-  freeWeekly Int   @default(500000) @map("free_weekly")
+  freeWeekly Int    @default(500000) @map("free_weekly")
 
   @@map("ai_settings")
 }
@@ -578,6 +646,37 @@ model Visit {
 
   @@id([day, path, source])
   @@map("visits")
+}
+
+// --- Kora : qui le télécharge, qui y relie son compte ---
+
+/// Un compte relié à Kora au moins une fois. La ligne reste après une déconnexion.
+model KoraAccount {
+  userId  Int      @id @map("user_id")
+  /// Le dernier PC.
+  device  String
+  firstAt DateTime @default(now()) @map("first_at") @db.Timestamptz(3)
+  lastAt  DateTime @default(now()) @map("last_at") @db.Timestamptz(3)
+  user    User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([firstAt])
+  @@map("kora_accounts")
+}
+
+/// Un clic sur « Télécharger ». Ni adresse IP, ni empreinte ; le compte seulement s'il est connu.
+model KoraDownload {
+  id      Int      @id @default(autoincrement())
+  at      DateTime @default(now()) @db.Timestamptz(3)
+  version String
+  system  String
+  /// Le fuseau de l'appareil, une idée du pays.
+  zone    String
+  source  String
+  userId  Int?     @map("user_id")
+  user    User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  @@index([at])
+  @@map("kora_downloads")
 }
 
 // --- Journal de la console : aucune route ne l'efface ---

@@ -1,9 +1,17 @@
 ---
-import { contactHref, hasAccounts, hasWhatsapp, signInHref, signUpHref } from "../config";
+import { ACCOUNT_URL, contactHref, hasAccounts, hasWhatsapp, signInHref, signUpHref } from "../config";
 import NavigationLinks from "./NavigationLinks.astro";
+import KoraLinks from "./kora/KoraLinks.astro";
 import LanguageSwitcher from "./LanguageSwitcher.astro";
 import { language, localizedHref, translate } from "../i18n";
 
+interface Props {
+  /** Sur la page du navigateur : son nom et ses parties, sans le reste de Zendaya. */
+  kora?: boolean;
+}
+
+const { kora = false } = Astro.props;
+const Links = kora ? KoraLinks : NavigationLinks;
 const locale = language(Astro.url.pathname);
 const t = translate(locale);
 const contact = contactHref(t("Bonjour, je souhaite discuter d’un projet avec Zendaya Technology.", "Hello, I’d like to discuss a project with Zendaya Technology."), t("Discuter d’un projet", "Discuss a project"));
@@ -11,23 +19,31 @@ const contact = contactHref(t("Bonjour, je souhaite discuter d’un projet avec 
 
 <header class="site-header" data-site-header>
   <nav class="site-nav" aria-label={t("Navigation principale", "Main navigation")}>
-    <a class="site-nav-brand" href={localizedHref(locale, "/")} aria-label={t("Zendaya Technology, accueil", "Zendaya Technology, home")}>
-      <img src="/assets/images/logo.png" alt="" width="40" height="40" />
-      <span><strong>Zendaya</strong> Technology</span>
-    </a>
+    {kora ? (
+      <a class="site-nav-brand site-nav-brand--kora" href={localizedHref(locale, "/kora/")}>
+        <img src="/assets/kora-nuit.svg" alt="" width="40" height="40" />
+        <span><strong>Kora</strong> Browser</span>
+      </a>
+    ) : (
+      <a class="site-nav-brand" href={localizedHref(locale, "/")} aria-label={t("Zendaya Technology, accueil", "Zendaya Technology, home")}>
+        <img src="/assets/images/logo.png" alt="" width="40" height="40" />
+        <span><strong>Zendaya</strong> Technology</span>
+      </a>
+    )}
 
-    <div class="site-nav-desktop"><NavigationLinks /></div>
+    <div class="site-nav-desktop"><Links /></div>
 
     <details class="site-nav-mobile" data-nav-mobile>
       <summary>Menu <span class="site-nav-chevron" aria-hidden="true"></span></summary>
       <div class="site-nav-mobile__panel">
-        <NavigationLinks mobile />
+        <Links mobile />
         <div class="site-nav-mobile__actions">
-          {hasAccounts && <a class="site-nav-signin" href={signInHref}>{t("Se connecter", "Sign in")}</a>}
-          {hasAccounts && <a class="site-nav-signup" href={signUpHref}>{t("S’inscrire", "Sign up")}</a>}
-          <a class="site-nav-start" href={contact} {...hasWhatsapp ? { target: "_blank", rel: "noopener noreferrer" } : {}}>
+          {hasAccounts && <a class="site-nav-signin" href={signInHref} data-guest>{t("Se connecter", "Sign in")}</a>}
+          {hasAccounts && <a class="site-nav-signup" href={signUpHref} data-guest>{t("S’inscrire", "Sign up")}</a>}
+          {hasAccounts && <a class="site-nav-signup" href={ACCOUNT_URL} data-member hidden><span class="site-nav-portrait" data-portrait></span><span data-name></span></a>}
+          {!kora && <a class="site-nav-start" href={contact} {...hasWhatsapp ? { target: "_blank", rel: "noopener noreferrer" } : {}}>
             {t("Nous écrire", "Get in touch")}
-          </a>
+          </a>}
         </div>
       </div>
     </details>
@@ -45,10 +61,15 @@ const contact = contactHref(t("Bonjour, je souhaite discuter d’un projet avec 
       </button>
 
       {hasAccounts && (
-        <a class="site-nav-signin site-nav-end__wide" href={signInHref}>{t("Se connecter", "Sign in")}</a>
+        <a class="site-nav-signin site-nav-end__wide" href={signInHref} data-guest>{t("Se connecter", "Sign in")}</a>
       )}
       {hasAccounts && (
-        <a class="site-nav-signup site-nav-end__wide" href={signUpHref}>{t("S’inscrire", "Sign up")}</a>
+        <a class="site-nav-signup site-nav-end__wide" href={signUpHref} data-guest>{t("S’inscrire", "Sign up")}</a>
+      )}
+      {hasAccounts && (
+        <a class="site-nav-member" href={ACCOUNT_URL} aria-label={t("Ouvrir mon compte Zendaya", "Open my Zendaya account")} data-member hidden>
+          <span class="site-nav-portrait" data-portrait></span>
+        </a>
       )}
 
     </div>
@@ -78,6 +99,7 @@ const contact = contactHref(t("Bonjour, je souhaite discuter d’un projet avec 
   }
   .site-nav-brand { display: inline-flex; align-items: center; gap: 8px; white-space: nowrap; }
   .site-nav-brand img { width: 40px; height: 40px; flex: none; object-fit: contain; filter: brightness(0) invert(1); }
+  .site-nav-brand--kora img { filter: none; }
   .site-nav-brand strong { font-weight: 720; }
   .site-nav :is(a, summary):focus-visible { outline: 2px solid white; outline-offset: 2px; }
   .site-nav-links { display: flex; align-items: center; gap: 4px; list-style: none; padding: 0; margin: 0; }
@@ -135,6 +157,12 @@ const contact = contactHref(t("Bonjour, je souhaite discuter d’un projet avec 
   .site-nav-signin:hover { text-decoration: underline; text-underline-offset: .33em; }
   .site-nav-signup { display: inline-flex; align-items: center; white-space: nowrap; min-height: 44px; padding: 8px 22px; border-radius: 999px; color: #40208f; background: #fff; font-weight: 640; }
   .site-nav-signup:hover { background: #eee8fb; }
+  .site-nav [hidden] { display: none; }
+  .site-nav-member { display: inline-grid; place-items: center; width: 44px; height: 44px; border-radius: 999px; }
+  .site-nav-member:hover .site-nav-portrait { box-shadow: 0 0 0 2px #fff; }
+  .site-nav-portrait { display: grid; place-items: center; flex: none; width: 40px; height: 40px; overflow: hidden; border-radius: 999px; background: #eee8fb; color: #40208f; box-shadow: 0 0 0 2px #ffffff5c; font-size: .9rem; font-weight: 680; transition: box-shadow .2s; }
+  .site-nav-portrait img { width: 100%; height: 100%; object-fit: cover; }
+  .site-nav-signup .site-nav-portrait { width: 30px; height: 30px; margin-right: 10px; font-size: .75rem; box-shadow: none; }
   .site-nav-start { display: inline-flex; align-items: center; white-space: nowrap; min-height: 44px; padding: 8px 20px; border: 1px solid #ffffff80; border-radius: 999px; font-weight: 580; }
   .site-nav-start:hover { border-color: #fff; background: #ffffff1f; }
   .site-nav-end { display: inline-flex; align-items: center; gap: 6px; }
@@ -179,6 +207,7 @@ const contact = contactHref(t("Bonjour, je souhaite discuter d’un projet avec 
   }
 </style>
 
+<script src="../scripts/member.ts"></script>
 <script>
   // bascule de theme : la valeur est posee avant le rendu par BaseLayout,
   // on ne fait ici que l'inverser et la retenir

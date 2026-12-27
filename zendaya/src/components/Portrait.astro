@@ -1,0 +1,13 @@
+---
+import type { Leader } from "../data/team";
+
+interface Props { leader: Leader }
+const { leader } = Astro.props;
+---
+
+{/* Un grand carré, à angles droits. Sans photo, les initiales. */}
+{leader.photo ? (
+  <img class="studio-square" src={leader.photo} alt={`${leader.name}, ${leader.role}, Zendaya Technology`} width="800" height="800" loading="lazy" decoding="async" />
+) : (
+  <span class="studio-square studio-square--initials" aria-hidden="true">{leader.initials}</span>
+)}

@@ -1,29 +1,27 @@
 import { Link } from "@tanstack/react-router";
 import { useT } from "../i18n";
+import kora from "../icones/kora.svg";
 import type { Usage } from "../server/account";
 import * as ui from "../ui";
 
-/** Ce que la personne utilise vraiment : l'IA de Kora cette semaine, et sa synchronisation. */
+/** Ce que la personne utilise vraiment : l'IA de Kora cette semaine, en part de son offre, et sa synchronisation. */
 export function UsageCard({ usage, upgrade = true }: { usage: Usage; upgrade?: boolean }) {
   const t = useT();
-  const { used, limit, resets, devices, backups } = usage;
-  const share = limit === 0 ? 1 : Math.min(1, used / limit);
-  const number = (value: number) => value.toLocaleString("fr-FR");
+  const { percent, resets, devices, backups } = usage;
+  const full = percent >= 100;
   return (
     <section className={ui.section} aria-labelledby="usage">
       <h2 className={ui.sectionTitle} id="usage">{t("Votre usage de Kora")}</h2>
       <div className="grid gap-4 md:grid-cols-2">
-        <div className={`${ui.card} gap-3`}>
-          <span className={ui.listTitle}>{t("IA de Kora, cette semaine")}</span>
-          <p className="m-0 text-[15px] text-z-muted">
-            <strong className="text-[28px] font-[500] text-z-ink">{number(used)}</strong> / {number(limit)} {t("crédits")}
-          </p>
-          <div className="h-2 overflow-hidden rounded-full bg-z-violet/15" role="meter" aria-label={t("IA de Kora, cette semaine")}
-            aria-valuemin={0} aria-valuemax={limit} aria-valuenow={Math.min(used, limit)}>
-            <div className="h-full rounded-full bg-z-violet" style={{ width: `${share * 100}%` }} />
+        <div className={`${ui.card} gap-3.5`}>
+          <span className={`${ui.listTitle} flex items-center gap-2.5`}><img src={kora} alt="" width={24} height={24} />{t("IA de Kora, cette semaine")}</span>
+          <p className="m-0 text-[20px] font-[500] text-z-ink">{t("Vous avez utilisé {percent} %", { percent })}</p>
+          <div className={`h-3 overflow-hidden rounded-full ${full ? "bg-z-warn/20" : "bg-z-violet/15"}`} role="meter" aria-label={t("IA de Kora, cette semaine")}
+            aria-valuemin={0} aria-valuemax={100} aria-valuenow={percent}>
+            <div className={`h-full rounded-full transition-[width] duration-500 ${full ? "bg-z-warn" : "bg-z-violet"}`} style={{ width: `${percent}%` }} />
           </div>
           <p className={ui.listText}>
-            {t(share >= 1 ? "Tout est utilisé. Vos crédits reviennent le {date}." : "Vos crédits reviennent le {date}.", { date: resets })}
+            {t(full ? "Tout est utilisé. Votre IA revient le {date}." : "La barre repart à zéro le {date}.", { date: resets })}
             {upgrade ? <>{" "}<Link className={ui.link} to="/abonnements">{t("En avoir plus")}</Link></> : null}
           </p>
         </div>

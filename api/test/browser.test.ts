@@ -35,7 +35,7 @@ const form = (fields: Record<string, string>, ip = "1.1.1.1") =>
 
 async function enter(mode: "creer" | "entrer", email: string, password: string, ip?: string) {
   const [verifier, state] = [token(), token()];
-  const response = await form({ step: mode === "creer" ? "creer" : "motdepasse", name: "Awa", email, password, challenge: challengeOf(verifier), state, device: "PC d'Awa" }, ip);
+  const response = await form({ step: mode === "creer" ? "creer" : "motdepasse", name: "Awa", email, password, again: password, terms: "1", challenge: challengeOf(verifier), state, device: "PC d'Awa" }, ip);
   if (response.status !== 303) return { status: response.status, text: await response.text() };
   const done = new URL(response.headers.get("location")!, base);
   assert.equal(done.searchParams.get("state"), state);

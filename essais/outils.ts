@@ -11,9 +11,12 @@ export async function signUp(page: Page, name: string, email: string) {
   await page.goto(`${DASHBOARD}/inscription`);
   await page.waitForLoadState("networkidle");
   await page.getByLabel("Votre nom").fill(name);
+  await page.getByRole("button", { name: "Suivant" }).click();
   await page.getByLabel("Adresse e-mail").fill(email);
   await page.getByRole("button", { name: "Suivant" }).click();
   await page.getByLabel("Mot de passe", { exact: true }).fill(PASSWORD);
+  await page.getByLabel("Le même, encore une fois").fill(PASSWORD);
+  await page.getByLabel(/conditions d’utilisation/).check();
   await page.getByRole("button", { name: "Créer mon compte" }).click();
   await expect(page.getByRole("heading", { name: `Bonjour ${name}` })).toBeVisible();
 }

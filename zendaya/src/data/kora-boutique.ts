@@ -18,9 +18,3 @@ export const apps = catalogue.addons.map((app) => {
   const [nameEn, aboutEn] = english[app.id] ?? [app.name, app.about];
   return { ...app, nameEn, aboutEn };
 });
-
-export const products = [
-  { name: "Riizlou", url: "https://riizlou.com/", color: "#e0457b", about: "Crée des sites et des applications avec l’IA", aboutEn: "Builds websites and apps with AI" },
-  { name: "Forge", url: "https://forge.domilix.com", color: "#e2703a", about: "Ventes, stocks et comptes de l’entreprise", aboutEn: "Sales, stock and accounts for your business" },
-  { name: "Ujamora", url: "/projets/ujamora", color: "#0f9d74", about: "Des espaces pour faire vivre une communauté", aboutEn: "Spaces to keep a community alive" },
-];

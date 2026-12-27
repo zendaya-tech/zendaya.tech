@@ -1,5 +1,5 @@
 import { createHash, randomUUID } from "node:crypto";
-import { Inject, Injectable } from "@nestjs/common";
+import { Injectable } from "@nestjs/common";
 import { AccountsService } from "../accounts/accounts.service.js";
 import { Refusal } from "../common/refusal.js";
 import { AppConfig } from "../config/config.js";
@@ -8,7 +8,8 @@ import { Prisma } from "../generated/prisma/client.js";
 import { type Db, isDuplicate, PrismaService } from "../prisma/prisma.service.js";
 import { HouseService } from "./house.service.js";
 import type { ProposalDto, VerdictDto } from "./shop.dto.js";
-import { type Paid, TILL, type Till } from "../payments/till.js";
+import { CashService } from "../payments/cash.service.js";
+import type { Paid } from "../payments/till.js";
 
 const MAX_WAITING = 10;
 const DAY = 24 * 3_600_000;
@@ -32,7 +33,7 @@ export class ShopService {
     private readonly config: AppConfig,
     private readonly accounts: AccountsService,
     private readonly house: HouseService,
-    @Inject(TILL) private readonly till: Till | null,
+    private readonly cash: CashService,
   ) {}
 
   private async listing(id: string): Promise<Omit<Listing, "zip" | "nextZip">> {
@@ -64,7 +65,7 @@ export class ShopService {
         ...people.map(({ id, name, about, seller, version, sha256, price, types, color, icon }) => (
           { id, name, about, author: seller.name, version, sha256, price, types, color, icon, ...told(id) })),
       ],
-      paying: this.till !== null,
+      paying: (await this.cash.methods()).length > 0,
     };
   }
 
@@ -176,28 +177,28 @@ export class ShopService {
     const item = await this.listing(id);
     if (!item.sha256) throw absent();
     if (await this.owns(userId, item)) return { owned: true };
-    if (!this.till) throw new Refusal(503, "Le paiement n'est pas encore ouvert.");
     // Un achat déjà payé, dont la réponse s'est perdue, ne se paie pas deux fois.
     const before = await this.prisma.order.findMany({
       where: { app: id, userId, status: "attente", at: { gt: new Date(Date.now() - 2 * DAY) } }, select: { id: true },
     });
     for (const order of before) if (await this.settle(order.id) === "payee") return { owned: true };
     const order = randomUUID().replaceAll("-", "");
-    const url = await this.till.start({
+    const { url, test: _, ...trace } = await this.cash.start({
       order, amount: item.price, what: `Kora ${item.name}`,
       notify: `${this.config.host}/api/browser/shop/paid`, back: `${this.config.host}/api/browser/shop/thanks`,
     });
-    await this.prisma.order.create({ data: { id: order, app: id, userId, amount: item.price } });
+    await this.prisma.order.create({ data: { id: order, app: id, userId, amount: item.price, ...trace } });
     return { owned: false, order, url };
   }
 
   /** On redemande toujours au fournisseur : n'importe qui peut nous écrire. */
-  async settle(id: string): Promise<Paid> {
+  async settle(id: string, insist = false): Promise<Paid> {
     const order = await this.prisma.order.findUnique({ where: { id } });
-    if (!order || !this.till) throw new Refusal(404, "Cet achat n'existe pas.");
-    if (order.status !== "attente") return order.status;
-    const status = await this.till.check(order.id, order.amount);
-    if (status !== "attente") await this.prisma.order.updateMany({ where: { id, status: "attente" }, data: { status } });
+    if (!order) throw new Refusal(404, "Cet achat n'existe pas.");
+    // Refusé une fois, on peut avoir réessayé sur la même page : le service nous le redit.
+    if (order.status === "payee" || (order.status === "refusee" && !insist)) return order.status;
+    const status = await this.cash.check(order.id, order.amount, order);
+    if (status !== "attente") await this.prisma.order.updateMany({ where: { id, status: { not: "payee" } }, data: { status } });
     return status;
   }
 

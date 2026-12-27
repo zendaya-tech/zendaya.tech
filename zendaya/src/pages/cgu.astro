@@ -10,6 +10,8 @@ const t = translate(language(Astro.url.pathname));
 const sections = [
   { id: "prestataire", title: t("Prestataire et contact", "Service provider and contact") },
   { id: "champ", title: t("Services concernés", "Services covered") },
+  { id: "compte", title: t("Compte Zendaya", "Zendaya account") },
+  { id: "kora", title: "Kora Browser" },
   { id: "devis", title: t("Devis et commande", "Quotes and orders") },
   { id: "paiement", title: t("Prix et paiement", "Pricing and payment") },
   { id: "execution", title: t("Réalisation et livraison", "Project work and delivery") },
@@ -47,7 +49,19 @@ const sections = [
 
         <section id="champ">
           <h2>{t("Services concernés", "Services covered")}</h2>
-          <p>{t("Ces conditions couvrent l’utilisation de zendaya.tech et les prestations sur devis, notamment la création et la refonte de sites, le développement d’applications, les intégrations, l’automatisation et le marketing digital. Les produits accessibles depuis la vitrine peuvent avoir leurs propres conditions.", "These terms cover the use of zendaya.tech and services provided under a quote, including website development and redesign, application development, integrations, automation and digital marketing. Products accessible from the website may have their own terms.")}</p>
+          <p>{t("Ces conditions couvrent l’utilisation de zendaya.tech, du compte Zendaya et de Kora Browser, ainsi que les prestations sur devis, notamment la création et la refonte de sites, le développement d’applications, les intégrations, l’automatisation et le marketing digital. Les produits accessibles depuis la vitrine peuvent avoir leurs propres conditions.", "These terms cover the use of zendaya.tech, the Zendaya account and Kora Browser, as well as services provided under a quote, including website development and redesign, application development, integrations, automation and digital marketing. Products accessible from the website may have their own terms.")}</p>
+        </section>
+
+        <section id="compte">
+          <h2>{t("Compte Zendaya", "Zendaya account")}</h2>
+          <p>{t("Un compte s’ouvre avec un nom, une adresse e-mail et un mot de passe. Donnez des informations exactes, gardez votre mot de passe pour vous et prévenez-nous si quelqu’un d’autre l’utilise. Nous ne vous le demanderons jamais : nous n’en conservons qu’une empreinte.", "An account is opened with a name, an email address and a password. Provide accurate information, keep your password to yourself and tell us if someone else uses it. We will never ask you for it: we only keep a hash of it.")}</p>
+          <p>{t("Le compte garde aussi la date d’acceptation de ces conditions et la liste de vos appareils connectés, avec leur nom et leur dernière utilisation. Depuis votre tableau de bord, vous pouvez déconnecter un appareil, télécharger vos données ou supprimer votre compte. Un compte utilisé pour nuire à d’autres ou au service peut être suspendu.", "The account also keeps the date you accepted these terms and the list of your connected devices, with their name and last use. From your dashboard you can sign out a device, download your data or delete your account. An account used to harm others or the service may be suspended.")}</p>
+        </section>
+
+        <section id="kora">
+          <h2>Kora Browser</h2>
+          <p>{t("Kora s’utilise sans compte. Si vous y reliez votre compte Zendaya, notre équipe voit que ce compte utilise Kora : le nom du PC, la date de la première connexion et celle de la dernière. Elle ne voit ni les sites que vous visitez, ni votre historique, ni vos mots de passe. La synchronisation est au choix : si vous l’activez, vos favoris, vos Espaces avec leurs onglets et vos réglages sont conservés chiffrés sur nos serveurs, avec une sauvegarde par jour.", "Kora works without an account. If you link your Zendaya account, our team can see that the account uses Kora: the PC name, the date of the first sign-in and of the latest one. It does not see the sites you visit, your history or your passwords. Sync is optional: if you turn it on, your bookmarks, your Spaces with their tabs and your settings are stored encrypted on our servers, with one backup per day.")}</p>
+          <p>{t("Quand vous cliquez sur « Télécharger », nous notons la date, la version, le système, le fuseau horaire et le site d’où vous venez. Si ce navigateur est resté connecté à votre compte Zendaya, le téléchargement y est associé. Votre adresse IP n’est pas enregistrée, et rien n’est noté si votre navigateur demande à ne pas être suivi. Le fichier est hébergé par GitHub, qui applique ses propres conditions.", "When you click “Download”, we record the date, version, system, time zone and the site you came from. If this browser has stayed signed in to your Zendaya account, the download is linked to it. Your IP address is not stored, and nothing is recorded if your browser asks not to be tracked. The file is hosted by GitHub, which applies its own terms.")}</p>
         </section>
 
         <section id="devis">

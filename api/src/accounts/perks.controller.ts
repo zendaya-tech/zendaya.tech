@@ -1,6 +1,6 @@
 import { Body, Controller, Delete, Get, HttpCode, Param, Post, UseGuards } from "@nestjs/common";
 import { Id } from "../common/params.js";
-import { AppConfig } from "../config/config.js";
+import { MailService } from "../mail/mail.service.js";
 import { PerksService } from "../plans/perks.service.js";
 import { PlansService } from "../plans/plans.service.js";
 import { EmailDto, LinkDto } from "./accounts.dto.js";
@@ -13,13 +13,13 @@ const done = { ok: true };
 @Controller("api/browser/account")
 @UseGuards(SessionGuard)
 export class PerksController {
-  constructor(private readonly perks: PerksService, private readonly plans: PlansService, private readonly config: AppConfig) {}
+  constructor(private readonly perks: PerksService, private readonly plans: PlansService, private readonly mail: MailService) {}
 
   @Post("trial")
   @HttpCode(200)
   async trial(@Me() me: SignedIn) {
     // Sans service d'e-mail, personne ne pourrait vérifier son adresse.
-    await this.plans.startTrial(me.userId, this.config.mail !== null);
+    await this.plans.startTrial(me.userId, this.mail.open);
     return done;
   }
 

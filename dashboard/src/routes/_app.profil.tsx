@@ -94,7 +94,7 @@ function Email({ account, mail }: { account: Account; mail: boolean }) {
             <span className={ui.listText}>{t("Votre identifiant de connexion")}</span>
           </span>
           {account.emailVerified ? <span className={`${ui.pillOk} ${ui.rowState}`}>{t("Vérifiée")}</span>
-            : mail ? <span className={`${ui.pillWarn} ${ui.rowState}`}>{t("Non vérifiée")}</span> : null}
+            : <span className={`${ui.pillWarn} ${ui.rowState}`}>{t("Non vérifiée")}</span>}
           {mail ? (
             <button type="button" className={ui.btnGhost} aria-expanded={open} onClick={() => setOpen(!open)}>
               {t(open ? "Annuler" : "Changer")}
@@ -138,13 +138,13 @@ function Phone({ initial }: { initial: string }) {
   const [saved, setSaved] = useState(false);
   return (
     <section className={ui.section} aria-labelledby="telephone">
-      <h2 id="telephone" className={ui.sectionTitle}>{t("Numéro WhatsApp")}</h2>
+      <h2 id="telephone" className={ui.sectionTitle}>{t("Numéro de téléphone")}</h2>
       <form className={`${ui.card} gap-5`} onSubmit={async (event) => {
         event.preventDefault();
         const phone = read(event, "phone");
         setSaved(await run(async () => (await savePhone({ data: { phone } }), true)) ?? false);
       }}>
-        <Field label={t("Facultatif : pour vous prévenir avant une échéance")} name="phone" type="tel" autoComplete="tel" required={false} maxLength={24}
+        <Field label={t(initial ? "Votre numéro WhatsApp" : "Ajoutez votre numéro WhatsApp, pour être prévenu avant une échéance")} name="phone" type="tel" autoComplete="tel" required={false} maxLength={24}
           defaultValue={initial ? `+${initial}` : ""} placeholder="6 72 00 59 34" />
         <button className={`${ui.btn} sm:justify-self-start`} disabled={busy}>{t("Enregistrer")}</button>
         {saved ? <p className={ui.note} role="status">{t("Numéro enregistré.")}</p> : null}

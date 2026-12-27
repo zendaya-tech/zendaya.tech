@@ -4,7 +4,7 @@ import * as ui from "../ui";
 import { createFileRoute } from "@tanstack/react-router";
 import { useState, type FormEvent, type ReactNode } from "react";
 import { useAction, Wrong } from "../components/action";
-import { Field, read, Secret } from "../components/form";
+import { Field, NewPassword, read } from "../components/form";
 import {
   addPasskey, changePassword, closeDevice, closeOtherDevices, confirmTwoFactor, deleteAccount, exportAccount, forgetBrowsers, getAccount,
   getBrowsers, getDevices, getPasskeys, removePasskey, startPasskey, startTwoFactor, stopTwoFactor, type Browser, type Device, type Passkey,
@@ -61,7 +61,7 @@ function Password({ changed }: { changed: string | null }) {
       {open ? (
         <form className={ui.form} onSubmit={submit}>
           <Field label={t("Mot de passe actuel")} name="old" type="password" autoComplete="current-password" />
-          <Secret label={t("Nouveau mot de passe")} note={t("Au moins 10 caractères.")} name="new" autoComplete="new-password" minLength={10} />
+          <NewPassword label={t("Nouveau mot de passe")} name="new" />
           <Wrong>{error}</Wrong>
           <button className={`${ui.btn} sm:justify-self-start`} disabled={busy}>{t("Changer le mot de passe")}</button>
         </form>

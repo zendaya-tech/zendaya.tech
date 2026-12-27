@@ -1,5 +1,5 @@
 import { Transform } from "class-transformer";
-import { IsBoolean, IsObject, IsOptional, IsString, Matches, MaxLength, ValidateIf } from "class-validator";
+import { Equals, IsBoolean, IsObject, IsOptional, IsString, Matches, MaxLength, ValidateIf } from "class-validator";
 import { Free, Password, plain, Word } from "../common/validation.js";
 
 /** Le nom que la personne verra dans la liste de ses appareils. */
@@ -20,6 +20,7 @@ export class SignUpDto {
   @Word("le nom", 80) name: string;
   @Word("l'adresse e-mail", 200) email: string;
   @Password() password: string;
+  @Equals(true, { message: "Il faut accepter les conditions d'utilisation." }) terms: boolean;
   @Free(20) referral: string = "";
   @Transform(({ value }) => deviceOf(value)) @IsString() device: string = deviceOf("");
 }

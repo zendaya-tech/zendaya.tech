@@ -21,9 +21,9 @@ async function call(method: string, path: string, body?: unknown, access?: strin
 }
 const PASSWORD = "un bon secret";
 const signUp = async (name: string): Promise<Any> =>
-  (await call("POST", "/browser/auth/sign-up", { name, email: `${name}@exemple.com`, password: PASSWORD })).body;
+  (await call("POST", "/browser/auth/sign-up", { name, email: `${name}@exemple.com`, password: PASSWORD, terms: true })).body;
 const signIn = (name: string, more: object = {}, group = "browser") =>
-  call("POST", `/${group}/auth/sign-in`, { email: `${name}@exemple.com`, password: PASSWORD, ...more });
+  call("POST", `/${group}/auth/sign-in`, { email: `${name}@exemple.com`, password: PASSWORD, terms: true, ...more });
 
 let boss = "";
 let awa = "";

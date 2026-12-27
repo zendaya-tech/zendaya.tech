@@ -4,7 +4,7 @@ import { useT } from "../i18n";
 import * as ui from "../ui";
 import { useAction, Wrong } from "../components/action";
 import { AuthFrame } from "../components/AuthFrame";
-import { read, Secret } from "../components/form";
+import { NewPassword, read } from "../components/form";
 import { useLink } from "../components/useLink";
 import { resetPassword } from "../server/auth";
 
@@ -39,7 +39,7 @@ function Nouveau() {
             if (await run(async () => (await resetPassword({ data: { token: token ?? "", password } }), true))) setDone(true);
           }}
         >
-          <Secret label={t("Nouveau mot de passe")} note={t("Au moins 10 caractères.")} name="password" autoComplete="new-password" minLength={10} autoFocus />
+          <NewPassword label={t("Nouveau mot de passe")} autoFocus />
           <Wrong>{error}</Wrong>
           <div className={ui.authActions}><button className={ui.btn} disabled={busy || !token}>{t(busy ? "Un instant…" : "Changer le mot de passe")}</button></div>
         </form>

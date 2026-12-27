@@ -20,7 +20,7 @@ export const signIn = createServerFn({ method: "POST" })
   .handler(({ data }) => enter("/browser/auth/sign-in", { ...data, device: deviceName() }));
 
 export const signUp = createServerFn({ method: "POST" })
-  .validator((input: { email: string; password: string; name: string; referral: string }) => input)
+  .validator((input: { email: string; password: string; name: string; referral: string; terms: boolean }) => input)
   .handler(({ data }) => enter("/browser/auth/sign-up", { ...data, device: deviceName() }));
 
 /** La question que l'appareil signe avec sa clé d'accès, puis sa réponse. */

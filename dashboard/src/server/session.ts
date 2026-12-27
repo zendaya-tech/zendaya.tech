@@ -27,6 +27,8 @@ function readSession(): Tokens | null {
   }
 }
 
+export const hasSession = () => readSession() !== null;
+
 function writeSession({ access, refresh }: Tokens) {
   setCookie(NAME, JSON.stringify({ access, refresh }), {
     httpOnly: true,
@@ -100,7 +102,7 @@ export async function api<T>(path: string, method = "GET", body?: unknown): Prom
   return (await response.json()) as T;
 }
 
-export type AuthResult = { ok: true } | { ok: false; otp: boolean; strong: boolean; message: string };
+export type AuthResult = { ok: true } | { ok: false; otp: boolean; strong: boolean; taken: boolean; message: string };
 
 /** L'appareil où le code à six chiffres n'est plus demandé, pendant trente jours. */
 const TRUST = `${NAME}_confiance`;
@@ -121,7 +123,7 @@ export async function enter(path: string, body: object): Promise<AuthResult> {
   const response = await knock(path, { ...body, trust: getCookie(TRUST) ?? "" });
   if (!response.ok) {
     const { code, message } = (await response.json().catch(() => ({}))) as { code?: string; message?: string };
-    return { ok: false, otp: code === "otp", strong: code === "strong", message: message ?? "Le service des comptes ne répond pas. Réessayez." };
+    return { ok: false, otp: code === "otp", strong: code === "strong", taken: response.status === 409, message: message ?? "Le service des comptes ne répond pas. Réessayez." };
   }
   const { trust, ...tokens } = (await response.json()) as Tokens & { trust?: string };
   writeSession(tokens);

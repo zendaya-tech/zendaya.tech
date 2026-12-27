@@ -3,6 +3,7 @@ import type { Request, Response } from "express";
 import { fieldsOf, readIp } from "../common/params.js";
 import { Refusal } from "../common/refusal.js";
 import { AppConfig } from "../config/config.js";
+import { MailService } from "../mail/mail.service.js";
 import { deviceOf, EmailDto, KeyDto, LinkDto, RefreshDto, ResetDto, SignInDto, SignUpDto, TokenDto } from "./accounts.dto.js";
 import { AccountsService } from "./accounts.service.js";
 import { BrowsersService } from "./browsers.service.js";
@@ -32,6 +33,7 @@ export class AuthController {
     private readonly browsers: BrowsersService,
     private readonly passkeys: PasskeysService,
     private readonly config: AppConfig,
+    private readonly mail: MailService,
   ) {}
 
   // --- Kora : une page, puis un code, puis des jetons ---
@@ -103,7 +105,7 @@ export class AuthController {
   /** Ce qui est ouvert sur ce serveur : la page n'affiche pas un lien qui ne mènerait à rien. */
   @Get("options")
   options() {
-    return { mail: this.config.mail !== null };
+    return { mail: this.mail.open };
   }
 
   /** Répond la même chose que l'adresse existe ou non. */

@@ -34,7 +34,7 @@ export function offres(locale: Locale): Offre[] {
         "Light and fast: your website online to get you started.",
       ),
       benefits: [
-        t("IA de Kora : 1 500 crédits par semaine, 3 fois plus que sans abonnement", "Kora AI: 1,500 credits a week, 3 times more than without a plan"),
+        t("IA de Kora : 3 fois plus d’usage chaque semaine que sans abonnement", "Kora AI: 3 times more weekly usage than without a plan"),
         t("Synchronisation de Kora : favoris, réglages et sauvegardes sur tous vos PC", "Kora sync: bookmarks, settings and backups on all your PCs"),
         t("Riizlou Starter : 100 crédits IA par mois", "Riizlou Starter: 100 AI credits a month"),
         t("Jusqu’à 5 sites en ligne sur une adresse Riizlou", "Up to 5 live sites on a Riizlou address"),
@@ -50,7 +50,7 @@ export function offres(locale: Locale): Offre[] {
       ),
       benefits: [
         t("Tout ce que contient Serval", "Everything in Serval"),
-        t("IA de Kora : 3 000 crédits par semaine, 6 fois plus que sans abonnement", "Kora AI: 3,000 credits a week, 6 times more than without a plan"),
+        t("IA de Kora : 6 fois plus d’usage chaque semaine que sans abonnement", "Kora AI: 6 times more weekly usage than without a plan"),
         t("Une retouche de votre site faite par notre équipe chaque mois", "One edit to your site made by our team every month"),
       ],
       price: t("5 000 FCFA / mois", "5,000 FCFA / month"),
@@ -65,7 +65,7 @@ export function offres(locale: Locale): Offre[] {
       ),
       benefits: [
         t("Tout ce que contient Caracal", "Everything in Caracal"),
-        t("IA de Kora : 6 000 crédits par semaine, 12 fois plus que sans abonnement", "Kora AI: 6,000 credits a week, 12 times more than without a plan"),
+        t("IA de Kora : 12 fois plus d’usage chaque semaine que sans abonnement", "Kora AI: 12 times more weekly usage than without a plan"),
         t("Riizlou Pro : 500 crédits IA reportables à la place de 100", "Riizlou Pro: 500 AI credits that roll over, instead of 100"),
         t("Sites illimités et votre propre nom de domaine", "Unlimited sites and your own domain name"),
         t("Réponse prioritaire sous 24 h ouvrées", "Priority reply within 24 working hours"),

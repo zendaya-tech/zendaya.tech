@@ -54,8 +54,8 @@ export class AiService {
     const { subscribed, used, limit } = await this.usage(userId);
     if (used < limit) return;
     throw new Refusal(402, subscribed
-      ? "Tu as utilisé tous tes crédits d'IA de la semaine. Ils reviennent lundi."
-      : "Tu as utilisé tes crédits d'IA gratuits de la semaine. Ils reviennent lundi, ou tout de suite avec un abonnement Zendaya.", "quota");
+      ? "Tu as utilisé 100 % de ton IA de la semaine. Elle revient lundi."
+      : "Tu as utilisé 100 % de ton IA gratuite de la semaine. Elle revient lundi, ou tout de suite avec un abonnement Zendaya.", "quota");
   }
 
   private async spend(userId: number, tokens: number) {

@@ -36,14 +36,26 @@ button:hover,.link:hover{background:var(--tint)}.go{padding:0 26px;background:va
 .who{display:flex;align-items:center;border-bottom:1px solid var(--thin)}.who form{flex:1;min-width:0}.who form+form{flex:none}
 .pick{width:100%;min-height:68px;padding:8px;border-radius:12px;justify-content:flex-start;gap:14px;color:var(--ink);font-weight:450;text-align:left}.pick small{display:block;color:var(--soft);font-weight:400;overflow-wrap:anywhere}
 ul{list-style:none;margin:0;padding:0;display:grid;gap:12px}li{display:flex;gap:12px;color:var(--ink)}li::before{content:"✓";color:var(--violet);font-weight:700}
-.wrong{color:var(--wrong);font-size:.93rem}.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}[hidden]{display:none!important}
+.rules{gap:4px;font-size:.88rem}.rules li{color:var(--soft);gap:9px}.rules li::before{content:"○";color:inherit;font-weight:400;width:1em;text-align:center}.rules li.ok{color:var(--ink)}.rules li.ok::before{content:"✓";color:var(--violet);font-weight:700}
+.at{margin-top:14px;font-size:.88rem}.tick a{color:var(--violet)}button.chip{font-weight:450;width:auto;justify-self:start;align-self:flex-start;justify-content:flex-start;background:transparent}
+.wrong{color:var(--wrong);font-size:.93rem}.sr{position:absolute;width:1px!important;height:1px!important;min-height:0!important;padding:0!important;overflow:hidden;clip-path:inset(50%)}[hidden]{display:none!important}
 footer{width:min(960px,100%);display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 24px;padding:0 20px;font-size:.8rem;color:var(--soft)}footer a{color:inherit;text-decoration:none;margin-left:20px}footer a:hover{text-decoration:underline}
 @media(max-width:700px){body{display:flex;flex-direction:column;padding:0;background:var(--card)}main{width:100%;flex:1;align-content:start;grid-template-columns:1fr;padding:28px 22px;border-radius:0}.right{padding-top:12px}footer{padding:14px 22px calc(14px + env(safe-area-inset-bottom))}footer a:first-child{margin-left:0}}`;
 
-/** Montrer le mot de passe, et la clé d'accès. La page marche aussi sans. */
+/** Les règles d'un nouveau mot de passe, cochées pendant la frappe. L'API les revérifie (readNewPassword). */
+const RULES = [
+  ["long", `${MIN_PASSWORD} caractères ou plus`], ["letter", "Au moins une lettre"],
+  ["mark", "Au moins un chiffre, un signe ou un espace"], ["same", "Les deux sont identiques"],
+] as const;
+
+/** Montrer le mot de passe, cocher les règles, et la clé d'accès. La page marche aussi sans. */
 const SCRIPT = `
 const $=(s)=>document.querySelector(s),see=$("#see"),key=$("#key");
 if(see){see.closest("label").hidden=false;see.onchange=()=>{for(const i of document.querySelectorAll("[data-secret]"))i.type=see.checked?"text":"password"}}
+const rules=$("#rules");
+if(rules){const f=rules.closest("form"),one=f.password,two=f.again,check=()=>{const v=one.value,ok={long:v.length>=${MIN_PASSWORD},letter:/\\p{L}/u.test(v),mark:/[^\\p{L}]/u.test(v),same:v!==""&&v===two.value};
+for(const li of rules.children)li.classList.toggle("ok",ok[li.dataset.rule]);
+one.setCustomValidity(v===""||(ok.long&&ok.letter&&ok.mark)?"":"Ce mot de passe ne suit pas encore toutes les règles.");two.setCustomValidity(two.value===""||ok.same?"":"Les deux mots de passe ne sont pas les mêmes.")};f.addEventListener("input",check);check()}
 const bytes=(t)=>Uint8Array.from(atob(t.replace(/-/g,"+").replace(/_/g,"/")),(c)=>c.charCodeAt(0));
 const text=(b)=>b?btoa(String.fromCharCode(...new Uint8Array(b))).replace(/\\+/g,"-").replace(/\\//g,"_").replace(/=+$/,""):undefined;
 if(key&&window.PublicKeyCredential){key.hidden=false;key.onclick=async()=>{try{
@@ -144,15 +156,34 @@ ${wrong(given.error)}<label class="tick"><input type="checkbox" name="trust" val
     });
   }
 
-  create(given: { name?: string; email?: string; error?: string; status?: number } = {}) {
-    return this.make({
-      title: "Créer un compte", status: given.status, left: `${zendaya}<h1>Créez votre compte Zendaya</h1>${this.forWhom}`,
-      right: this.form("creer", `<label>Votre nom<input name="name" autocomplete="name" required autofocus maxlength="80" value="${clean(given.name ?? "")}"></label>
-<label>Adresse e-mail<input name="email" type="email" autocomplete="username" required maxlength="200" value="${clean(given.email ?? "")}"></label>
-<label>Mot de passe<input name="password" type="password" data-secret autocomplete="new-password" required minlength="${MIN_PASSWORD}" maxlength="200"><small>Au moins ${MIN_PASSWORD} caractères.</small></label>
-${wrong(given.error)}<label class="tick" hidden><input type="checkbox" id="see">Afficher le mot de passe</label>
-<div class="act"><a class="link first" href="${this.to("autre")}">J’ai déjà un compte</a><button class="go">Créer</button></div>`),
-    });
+  /** Créer un compte, en trois écrans : ce qui est déjà donné voyage dans le formulaire, sauf le mot de passe. */
+  private creating(at: number, title: string, below: string, right: string, status?: number) {
+    return this.make({ title, status, left: `${zendaya}<h1>${title}</h1>${below}<p class="at">Étape ${at} sur 3</p>`, right });
+  }
+
+  newName(given: { name?: string; error?: string; status?: number } = {}) {
+    return this.creating(1, "Créez votre compte Zendaya", this.forWhom,
+      this.form("nom", `<label>Votre nom<input name="name" autocomplete="name" required autofocus maxlength="80" value="${clean(given.name ?? "")}"></label>
+${wrong(given.error)}<div class="act"><a class="link first" href="${this.to("autre")}">J’ai déjà un compte</a><button class="go">Suivant</button></div>`), given.status);
+  }
+
+  newEmail(given: { name: string; email?: string; error?: string; status?: number }) {
+    return this.creating(2, "Votre adresse e-mail", "<p>Elle vous servira à vous connecter.</p>",
+      this.form("nouvelle-adresse", `<label>Adresse e-mail<input name="email" type="email" autocomplete="username" required autofocus maxlength="200" value="${clean(given.email ?? "")}"></label>
+${wrong(given.error)}<div class="act"><a class="link first" href="${this.to("creer")}">Retour</a><button class="go">Suivant</button></div>`, { name: given.name }), given.status);
+  }
+
+  newPassword(given: { name: string; email: string; error?: string; status?: number }) {
+    return this.creating(3, "Choisissez un mot de passe",
+      this.form("nom", `<button class="chip" title="Changer d’adresse">${face({ name: given.name, avatar: null })}<span>${clean(given.email)}</span><span aria-hidden="true">▾</span></button>`,
+        { name: given.name, email: given.email }),
+      this.form("creer", `<input class="sr" name="email" type="email" autocomplete="username" readonly tabindex="-1" aria-hidden="true" value="${clean(given.email)}">
+<label>Mot de passe<input name="password" type="password" data-secret autocomplete="new-password" required autofocus minlength="${MIN_PASSWORD}" maxlength="200" aria-describedby="rules"></label>
+<label>Le même, encore une fois<input name="again" type="password" data-secret autocomplete="new-password" required maxlength="200"></label>
+<ul id="rules" class="rules">${RULES.map(([id, text]) => `<li data-rule="${id}">${text}</li>`).join("")}</ul>
+<label class="tick" hidden><input type="checkbox" id="see">Afficher le mot de passe</label>
+<label class="tick"><input type="checkbox" name="terms" value="1" required><span>J’accepte les <a href="https://zendaya.tech/cgu" target="_blank" rel="noopener">conditions d’utilisation</a> de Zendaya</span></label>
+${wrong(given.error)}<div class="act"><button class="go">Créer mon compte</button></div>`, { name: given.name }), given.status);
   }
 
   /** Une application externe : la personne accepte ou refuse, en sachant à qui elle parle. */

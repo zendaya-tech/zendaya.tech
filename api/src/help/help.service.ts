@@ -2,6 +2,7 @@ import { Injectable } from "@nestjs/common";
 import { Refusal } from "../common/refusal.js";
 import type { Lead, Prisma, Ticket, TicketMessage } from "../generated/prisma/client.js";
 import { MailService } from "../mail/mail.service.js";
+import { NoticesService } from "../notices/notices.service.js";
 import { type Db, PrismaService } from "../prisma/prisma.service.js";
 import type { LeadDto } from "./help.dto.js";
 
@@ -21,7 +22,7 @@ const leadCard = ({ at, doneAt, ...lead }: Lead) => ({ ...lead, at: at.getTime()
 /** Les demandes d'aide des comptes, et les projets décrits sur le site. */
 @Injectable()
 export class HelpService {
-  constructor(private readonly prisma: PrismaService, private readonly mail: MailService) {}
+  constructor(private readonly prisma: PrismaService, private readonly mail: MailService, private readonly notices: NoticesService) {}
 
   // --- Vu du compte ---
 
@@ -82,7 +83,8 @@ export class HelpService {
     return this.write(id, { team: true, text }, db);
   }
   /** Le texte reste dans le tableau de bord : un e-mail se lit n'importe où. */
-  tellReply({ user, subject }: { user: { email: string; name: string }; subject: string }) {
+  tellReply({ user, subject }: { user: { id: number; email: string; name: string }; subject: string }) {
+    this.notices.tell(user.id, "Réponse à votre demande", `Notre équipe a répondu à « ${subject} ».`, "/aide");
     this.mail.later(user.email, "Réponse à votre demande", [`Bonjour ${user.name},`, `Notre équipe a répondu à « ${subject} ».`],
       { label: "Lire la réponse", path: "/aide" });
   }

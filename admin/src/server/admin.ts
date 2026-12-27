@@ -220,19 +220,19 @@ export const tryAiKey = createServerFn({ method: "POST" })
 
 export type Payment = {
   id: string; name: string; user: { id: number; name: string; email: string } | null;
-  amount: string; detail: string; status: "attente" | "payee" | "refusee";
+  amount: string; detail: string; status: "attente" | "payee" | "refusee"; method: string; provider: string; test: boolean;
 };
 
 export const getPayments = createServerFn({ method: "GET" })
-  .validator((input: { status?: Payment["status"]; page?: number }) => input)
+  .validator((input: { status?: Payment["status"]; method?: string; provider?: string; page?: number }) => input)
   .handler(async ({ data }) => {
     const { payments, total, size } = await api<{
       payments: (Omit<Payment, "amount" | "detail"> & { amount: number; months: number; seats: number; at: number })[]; total: number; size: number;
     }>(`/admin/payments?${queryOf(data)}`);
     return {
       total, pages: Math.max(1, Math.ceil(total / size)),
-      payments: payments.map(({ id, name, user, status, amount, months, seats, at }): Payment => ({
-        id, name, user, status, amount: `${amount.toLocaleString("fr-FR")} FCFA`, detail: `${moment(at)} · ${months} mois${seats > 1 ? ` · ${seats} personnes` : ""} · réf. ${id}`,
+      payments: payments.map(({ id, name, user, status, amount, months, seats, at, method, provider, test }): Payment => ({
+        id, name, user, status, method, provider, test, amount: `${amount.toLocaleString("fr-FR")} FCFA`, detail: `${moment(at)} · ${months} mois${seats > 1 ? ` · ${seats} personnes` : ""} · réf. ${id}`,
       })),
     };
   });

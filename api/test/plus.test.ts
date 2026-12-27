@@ -18,7 +18,7 @@ const PASSWORD = "un bon secret";
 const DAY = 86_400_000;
 const letters: Letter[] = [];
 const bills: Bill[] = [];
-const till = { start: async (bill: Bill) => { bills.push(bill); return "https://payer.test/page"; }, check: async () => "payee" as const };
+const till = { start: async (bill: Bill) => { bills.push(bill); return { url: "https://payer.test/page" }; }, probe: async () => {}, check: async () => "payee" as const };
 const data = mkdtempSync(join(tmpdir(), "zendaya-plus-"));
 let server: Awaited<ReturnType<typeof start>>;
 let db: PrismaService;
@@ -45,9 +45,9 @@ async function call(method: string, path: string, body?: unknown, access?: strin
   return { status: response.status, body: await response.json().catch(() => null) };
 }
 const signUp = async (name: string, more: object = {}): Promise<string> =>
-  (await call("POST", "/browser/auth/sign-up", { name, email: `${name}@exemple.com`, password: PASSWORD, ...more })).body.access;
+  (await call("POST", "/browser/auth/sign-up", { name, email: `${name}@exemple.com`, password: PASSWORD, terms: true, ...more })).body.access;
 const signIn = (name: string, more: object = {}, group = "browser") =>
-  call("POST", `/${group}/auth/sign-in`, { email: `${name}@exemple.com`, password: PASSWORD, ...more });
+  call("POST", `/${group}/auth/sign-in`, { email: `${name}@exemple.com`, password: PASSWORD, terms: true, ...more });
 const idOf = async (name: string) => (await db.user.findUniqueOrThrow({ where: { email: `${name}@exemple.com` } })).id;
 async function protect(access: string): Promise<{ secret: string; step: number }> {
   const { secret } = (await call("POST", "/browser/account/two-factor", {}, access)).body;

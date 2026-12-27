@@ -37,7 +37,7 @@ export function contactHref(message: string, subject = "Parler d'un problème"):
 // compte et le tableau de bord.
 // Si cette chaîne est vidée, les boutons « Se connecter » et « S'inscrire »
 // disparaissent de la navigation, pour ne jamais exposer de lien mort.
-export const ACCOUNT_URL = "https://dashboard.zendaya.tech";
+export const ACCOUNT_URL: string = import.meta.env.PUBLIC_ACCOUNT_URL ?? "https://dashboard.zendaya.tech";
 
 /** true quand l'espace client est en ligne : sert à afficher ou non ses boutons. */
 export const hasAccounts = ACCOUNT_URL.trim().length > 0;

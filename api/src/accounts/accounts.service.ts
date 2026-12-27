@@ -29,9 +29,18 @@ export function readEmail(value: string): string {
   return email;
 }
 
-export function readNewPassword(value: string): string {
+/** Ce que tout le monde essaie d'abord, une fois les chiffres et les signes de la fin retirés. */
+const COMMON = /^(mot\s?de\s?passe|password|passw0rd|azerty(uiop)?|qwerty(uiop)?|zendaya|kora|bonjour|cameroun|admin|iloveyou|jetaime)[\d\W_]*$/i;
+
+/** `email` : le mot de passe ne doit pas s'en déduire. Les mêmes règles s'affichent sur les pages (RULES dans pages.ts, form.tsx). */
+export function readNewPassword(value: string, email = ""): string {
   if (value.length < MIN_PASSWORD) throw new Refusal(400, `Le mot de passe : au moins ${MIN_PASSWORD} caractères.`);
   if (value.length > 200) throw new Refusal(400, "Ce mot de passe est trop long.");
+  if (!/\p{L}/u.test(value)) throw new Refusal(400, "Le mot de passe : au moins une lettre.");
+  if (!/[^\p{L}]/u.test(value)) throw new Refusal(400, "Le mot de passe : au moins un chiffre, un signe ou un espace.");
+  const name = email.split("@")[0]!.toLowerCase();
+  if (COMMON.test(value) || new Set(value.toLowerCase()).size < 4 || (name.length >= 4 && value.toLowerCase().includes(name)))
+    throw new Refusal(400, "Ce mot de passe est trop facile à deviner.");
   return value;
 }
 
@@ -67,15 +76,16 @@ export class AccountsService {
     return this.isOwner(user.id) ? "admin" : user.role;
   }
 
+  /** Les conditions d'utilisation sont déjà acceptées : le formulaire ou SignUpDto l'exigent. */
   async signUp(ip: string, name: string, address: string, password: string, referral = ""): Promise<number> {
     this.byAddress.use(ip);
     const email = readEmail(address);
-    const hash = await hashPassword(readNewPassword(password));
+    const hash = await hashPassword(readNewPassword(password, email));
     // Un code de parrainage inconnu n'empêche personne de s'inscrire.
     const sponsor = referral ? await this.prisma.user.findUnique({ where: { referralCode: referral }, select: { id: true } }) : null;
     try {
       const { id } = await this.prisma.user.create({
-        data: { email, name, password: hash, passwordAt: new Date(), referredById: sponsor?.id ?? null },
+        data: { email, name, password: hash, passwordAt: new Date(), termsAt: new Date(), referredById: sponsor?.id ?? null },
       });
       return id;
     } catch (error) {

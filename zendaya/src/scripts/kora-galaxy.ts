@@ -12,7 +12,7 @@ const FRAME = 1000 / 30;
 const TONES = 8;
 
 /** Toujours le même ciel, d'une visite à l'autre. */
-function randomizer(seed: number): () => number {
+export function randomizer(seed: number): () => number {
   let state = seed;
   return () => {
     state = (state + 0x6d2b79f5) | 0;

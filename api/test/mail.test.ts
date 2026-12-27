@@ -28,7 +28,8 @@ class Box implements Postman {
 class FakeTill implements Till {
   bills: Bill[] = [];
   says: Paid = "attente";
-  async start(bill: Bill) { this.bills.push(bill); return "https://payer.test/page"; }
+  async start(bill: Bill) { this.bills.push(bill); return { url: "https://payer.test/page" }; }
+  async probe() {}
   async check() { return this.says; }
 }
 
@@ -61,7 +62,7 @@ async function call(method: string, path: string, body?: unknown, access?: strin
   return { status: response.status, body: await response.json().catch(() => null) };
 }
 const signUp = async (name: string): Promise<string> =>
-  (await call("POST", "/browser/auth/sign-up", { name, email: `${name}@exemple.com`, password: PASSWORD })).body.access;
+  (await call("POST", "/browser/auth/sign-up", { name, email: `${name}@exemple.com`, password: PASSWORD, terms: true })).body.access;
 const signIn = (email: string, password = PASSWORD) => call("POST", "/browser/auth/sign-in", { email, password });
 
 test("une adresse se vérifie par un lien qui ne sert qu'une fois", async () => {

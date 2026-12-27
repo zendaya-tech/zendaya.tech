@@ -11,6 +11,10 @@ export const ROLES: Record<Role, { name: string; about: string }> = {
   admin: { name: "Administrateur", about: "Peut tout faire dans cette console" },
 };
 
+/** Les moyens de paiement, comme on les appelle au Cameroun. */
+export const METHODS: Record<string, string> = { orange: "Orange Money", mtn: "MTN MoMo", carte: "Carte bancaire" };
+export const PROVIDERS: Record<string, string> = { campay: "CamPay", stripe: "Stripe", cinetpay: "CinetPay" };
+
 /** Une conversation WhatsApp, le message déjà écrit. L'opérateur le relit et l'envoie lui-même. */
 export const whatsapp = (phone: string, text: string) => `https://wa.me/${phone.replace(/\D/g, "")}?text=${encodeURIComponent(text)}`;
 

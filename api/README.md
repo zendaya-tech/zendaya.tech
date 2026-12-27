@@ -39,7 +39,7 @@ avec le code.
 | --- | --- |
 | `auth/authorize`, `auth/token`, `auth/refresh`, `auth/logout` | Se connecter : la page de Zendaya rend un code, échangé une seule fois contre des jetons (PKCE) |
 | `account`, `account/avatar`, `account/password`, `account/sessions`, `account/delete` | Profil et sécurité |
-| `auth/options`, `auth/forgot`, `auth/reset`, `auth/confirm-email` | Mot de passe oublié et adresse vérifiée, par un lien reçu par e-mail. Sans `SMTP_URL`, `options` rend `{mail: false}` et les envois répondent 503 |
+| `auth/options`, `auth/forgot`, `auth/reset`, `auth/confirm-email` | Mot de passe oublié et adresse vérifiée, par un lien reçu par e-mail. Sans service d'e-mails, `options` rend `{mail: false}` et les envois répondent 503 |
 | `account/email`, `account/email/verify`, `account/export` | Changer d'adresse, la vérifier, emporter ses données |
 | `auth/passkey/options`, `auth/passkey` | Se connecter avec une clé d'accès (WebAuthn) |
 | `account/passkeys`, `…/options`, `…/remove` ; `account/browsers` | Ses clés d'accès ; les navigateurs qui se souviennent de la personne |
@@ -47,7 +47,8 @@ avec le code.
 | `account/two-factor`, `…/confirm`, `…/stop` | Double authentification. À la connexion, l'erreur porte `code: "otp"` quand il faut le champ `otp` |
 | `account/apps`, `account/apps/:id` | Les applications externes autorisées, et les révoquer |
 | `account/subscription`, `account/trial` | L'abonnement en cours et les offres ; quatorze jours de Caracal, une fois par compte |
-| `account/payments`, `…/:id/receipt` | Payer de 1 à 12 mois (12 au prix de 10), pour une ou plusieurs personnes, et l'historique ; le reçu en PDF. CinetPay répond à `/api/payments/paid` |
+| `account/payments`, `…/:id/receipt` | Payer de 1 à 12 mois (12 au prix de 10), pour une ou plusieurs personnes, et l'historique ; le reçu en PDF. Le corps porte `method` : `orange`, `mtn` ou `carte` |
+| `account/notices`, `…/fresh`, `…/seen` | Les notifications : celles du compte et les messages envoyés à tous |
 | `account/team`, `…/join`, `…/leave`, `…/:id` | Les places d'un abonnement à plusieurs |
 | `account/referral` | Le lien de parrainage : un mois offert à chacun au premier paiement |
 | `account/usage` | L'IA de Kora cette semaine, les PC synchronisés |
@@ -138,15 +139,23 @@ ne garde ni adresse ni identifiant : voir `src/help/audience.service.ts`.
 `kora.js` est une copie de `src/addons/kora.js`, dans le dépôt de Kora : recopie-le
 quand il change.
 
+**Les paiements.** La console, sous Réglages, garde les clés de CamPay, Stripe et
+CinetPay (chiffrées avec `ZENDAYA_DATA_KEY`) et dit qui encaisse chaque moyen :
+`src/payments/till.ts` parle à chaque service, `cash.service.ts` choisit. Les trois
+préviennent à la même adresse, `/api/payments/paid`. Cet appel ne prouve rien : l'API
+redemande toujours au service si le paiement est passé, et revérifie seule ceux qui
+restent en attente. Un compte d'essai n'est proposé qu'à l'équipe, et ses paiements ne
+comptent pas dans les revenus.
+
 | Variable | Rôle |
 | --- | --- |
 | `DATABASE_URL` | L'adresse de PostgreSQL |
 | `ZENDAYA_DATA_KEY` | La clé de chiffrement, 64 chiffres hexadécimaux. Obligatoire en production |
 | `ZENDAYA_ADMINS` | Les numéros des comptes propriétaires, `1,7` : console et boutique |
-| `CINETPAY_APIKEY`, `CINETPAY_SITE_ID` | Le compte marchand. Sans elles, rien ne se vend |
-| `SMTP_URL`, `MAIL_FROM` | Le service d'e-mails : `smtps://utilisateur:motdepasse@serveur:465`, et `Zendaya <contact@zendaya.tech>`. Sans lui, rien ne part |
+| `CINETPAY_APIKEY`, `CINETPAY_SITE_ID` | Un compte CinetPay de secours, tant qu'aucune clé n'est enregistrée dans la console |
+| `SMTP_URL`, `MAIL_FROM` | Le service d'e-mails : `smtps://utilisateur:motdepasse@serveur:465`, et `Zendaya <contact@zendaya.tech>`. Celui de la console passe avant |
 | `DASHBOARD_URL` | Où mènent les liens des e-mails, `https://dashboard.zendaya.tech` par défaut |
-| `PUBLIC_HOST` | Où CinetPay répond, `https://api.zendaya.tech` par défaut |
+| `PUBLIC_HOST` | Où les services de paiement répondent, `https://api.zendaya.tech` par défaut |
 | `ADMIN_URL`, `AUTH_URL`, `PASSKEY_DOMAIN` | Les pages où une clé d'accès est acceptée, et leur domaine, `zendaya.tech` par défaut |
 | `ADMIN_SANS_CODE` | `1` : la console sans second facteur. Ignorée en production |
 
@@ -174,7 +183,7 @@ premier démarrage, d'un seul bloc : si quelque chose échoue, rien n'est écrit
 l'API ne démarre pas. Le fichier n'est pas modifié. Revenir à l'ancienne version
 reste donc possible, mais sans ce qui a été fait depuis.
 
-Sans `SMTP_URL`, rien ne part : ni vérification d'adresse, ni mot de passe oublié, ni
+Sans service d'e-mails, dans la console ou par `SMTP_URL`, rien ne part : ni vérification d'adresse, ni mot de passe oublié, ni
 alerte de connexion, ni rappel d'échéance, ni réponse aux demandes d'aide.
 
 ## Essayer dans un navigateur

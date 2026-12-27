@@ -136,9 +136,19 @@ function Overview() {
                 {account.email} · {t("identifiant de connexion unique")}
               </span>
             </span>
-            {account.emailVerified ? <span className={`${ui.pillOk} ${ui.rowState}`}>{t("Vérifiée")}</span> : null}
+            <span className={`${account.emailVerified ? ui.pillOk : ui.pillWarn} ${ui.rowState}`}>{t(account.emailVerified ? "Vérifiée" : "Non vérifiée")}</span>
             <Link className={ui.btnGhost} to="/profil">
               {t("Gérer")}
+            </Link>
+          </li>
+
+          <li className={ui.listItem}>
+            <span className={ui.listBody}>
+              <span className={ui.listTitle}>{t("Numéro de téléphone")}</span>
+              <span className={ui.listText}>{account.phone ? `+${account.phone}` : t("Pour être prévenu sur WhatsApp avant une échéance")}</span>
+            </span>
+            <Link className={ui.btnGhost} to="/profil" hash="telephone">
+              {t(account.phone ? "Gérer" : "Ajouter")}
             </Link>
           </li>
 
@@ -177,12 +187,10 @@ function Overview() {
         <h2 className={ui.sectionTitle} id="produits">
           {t("Nos produits")}
         </h2>
-        <div className={ui.grid}>
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           {products.map((product) => (
             <article className={ui.productCard} key={product.slug}>
-              <span className={ui.productMark} style={product.mark}>
-                {product.name.charAt(0)}
-              </span>
+              <img className="size-12 flex-none rounded-[12px] object-contain" src={product.icon} alt="" width={48} height={48} />
               <div className="grid min-w-0 gap-1">
                 <h3 className={ui.productName}>{product.name}</h3>
                 <p className={ui.productText}>{t(product.tagline)}</p>

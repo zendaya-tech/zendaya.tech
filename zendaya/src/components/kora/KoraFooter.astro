@@ -1,0 +1,34 @@
+---
+/** Le pied de la page Kora : le navigateur, un contact et les mentions utiles. */
+import { EMAIL, KORA_DOWNLOAD_URL } from "../../config";
+import { language, localizedHref, translate } from "../../i18n";
+
+const year = new Date().getFullYear();
+const locale = language(Astro.url.pathname);
+const t = translate(locale);
+---
+
+<footer class="kora-footer">
+  <div class="k-shell">
+    <a class="kora-footer__name" href="#kora-title">
+      <img class="k-day" src="/assets/kora.svg" alt="" width="36" height="36" loading="lazy" /><img class="k-night" src="/assets/kora-nuit.svg" alt="" width="36" height="36" loading="lazy" />
+      <strong>Kora Browser</strong>
+    </a>
+    <nav aria-label={t("Liens utiles", "Useful links")}>
+      <a href={KORA_DOWNLOAD_URL} download>{t("Télécharger pour Windows", "Download for Windows")}</a>
+      <a href={`mailto:${EMAIL}`}>{EMAIL}</a>
+      <a href={localizedHref(locale, "/cgu/")}>{t("Conditions d’utilisation", "Terms of use")}</a>
+    </nav>
+    <p>© {year} <a href={localizedHref(locale, "/")}>Zendaya Technology</a></p>
+  </div>
+</footer>
+
+<style>
+  .kora-footer { padding-block: 32px; border-top: 1px solid var(--k-line); color: var(--k-sub); }
+  .kora-footer > div { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 32px; }
+  .kora-footer nav { display: flex; flex-wrap: wrap; gap: 0 24px; }
+  .kora-footer a { display: inline-flex; align-items: center; gap: 10px; min-height: 44px; }
+  .kora-footer__name { color: var(--k-ink); }
+  .kora-footer a:hover { color: var(--k-ink); text-decoration: underline; text-underline-offset: .25em; }
+  .kora-footer a:focus-visible { outline: 3px solid var(--k-violet); outline-offset: 2px; border-radius: 6px; }
+</style>

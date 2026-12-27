@@ -1,6 +1,7 @@
 import { useT } from "../i18n";
 import * as ui from "../ui";
 import { revokeApp, type ConnectedApp } from "../server/account";
+import { iconOf } from "../products";
 import { useAction, Wrong } from "./action";
 
 export function Apps({ apps }: { apps: ConnectedApp[] }) {
@@ -13,7 +14,7 @@ export function Apps({ apps }: { apps: ConnectedApp[] }) {
       <ul className={ui.list}>
         {apps.map((app) => (
           <li className={ui.listItem} key={app.id}>
-            {app.logo ? <img data-tile className={`${ui.tile} object-contain`} src={app.logo} alt="" width={40} height={40} />
+            {app.logo || iconOf(app.id) ? <img data-tile className="size-10 flex-none rounded-[10px] object-contain" src={app.logo || iconOf(app.id)} alt="" width={40} height={40} />
               : <span data-tile className={ui.tile} style={app.mark}>{app.name.charAt(0)}</span>}
             <span className={ui.listBody}>
               <span className={ui.listTitle}>{app.name}</span>

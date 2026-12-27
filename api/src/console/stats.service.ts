@@ -32,7 +32,7 @@ export class StatsService {
     type Row = { month: string; total: bigint };
     const [joined, paid, lost] = await Promise.all([
       this.prisma.$queryRaw<Row[]>`SELECT ${month(Prisma.sql`created_at`)} AS month, count(*) AS total FROM users GROUP BY 1`,
-      this.prisma.$queryRaw<Row[]>`SELECT ${month(Prisma.sql`paid_at`)} AS month, sum(amount)::bigint AS total FROM payments WHERE status = 'payee' AND paid_at IS NOT NULL GROUP BY 1`,
+      this.prisma.$queryRaw<Row[]>`SELECT ${month(Prisma.sql`paid_at`)} AS month, sum(amount)::bigint AS total FROM payments WHERE status = 'payee' AND NOT test AND paid_at IS NOT NULL GROUP BY 1`,
       this.prisma.$queryRaw<Row[]>`SELECT ${month(Prisma.sql`renews_at`)} AS month, count(*) AS total FROM subscriptions WHERE renews_at < now() AND NOT trial GROUP BY 1`,
     ]);
     const now = new Date(Date.now() + 3_600_000);
@@ -66,10 +66,11 @@ export class StatsService {
     ]));
   }
 
-  async payments({ status }: PaymentsQuery) {
-    const rows = await this.prisma.payment.findMany({ where: status ? { status } : {}, include: { user: true }, orderBy: { at: "desc" }, take: ROWS });
-    return csv(["Référence", "Demandé le", "Payé le", "État", "Offre", "Mois", "Personnes", "Montant (FCFA)", "Compte", "E-mail"], rows.map((row) => [
-      row.id, row.at, row.paidAt, row.status, row.planSlug, row.months, row.seats, row.amount, row.userId, row.user?.email,
+  async payments({ status, method, provider }: PaymentsQuery) {
+    const where = { ...(status ? { status } : {}), ...(method ? { method } : {}), ...(provider ? { provider } : {}) };
+    const rows = await this.prisma.payment.findMany({ where, include: { user: true }, orderBy: { at: "desc" }, take: ROWS });
+    return csv(["Référence", "Demandé le", "Payé le", "État", "Offre", "Mois", "Personnes", "Montant (FCFA)", "Moyen", "Service", "Essai", "Compte", "E-mail"], rows.map((row) => [
+      row.id, row.at, row.paidAt, row.status, row.planSlug, row.months, row.seats, row.amount, row.method, row.provider, row.test ? "oui" : "non", row.userId, row.user?.email,
     ]));
   }
 

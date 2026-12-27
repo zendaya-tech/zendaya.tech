@@ -4,6 +4,7 @@ import Header from "../components/Header.astro";
 import ContactCta from "../components/ContactCta.astro";
 import Footer from "../components/Footer.astro";
 import LeadershipQuotes from "../components/LeadershipQuotes.astro";
+import Portrait from "../components/Portrait.astro";
 import { LEADERS } from "../data/team";
 import "../styles/studio.css";
 import { language, localizedHref, translate } from "../i18n";
@@ -46,13 +47,7 @@ const t = translate(locale);
         <div class="studio-team__list">
           {LEADERS.map((leader) => (
             <article class="studio-leader">
-              <figure class="studio-leader__photo">
-                {leader.photo ? (
-                  <img src={leader.photo} alt={`${leader.name}, ${leader.role}, Zendaya Technology`} width="800" height="800" loading="lazy" decoding="async" />
-                ) : (
-                  <span class="studio-portrait__initials" aria-hidden="true">{leader.initials}</span>
-                )}
-              </figure>
+              <Portrait leader={leader} />
               <div class="studio-leader__info">
                 <p class="studio-label">{leader.role}</p>
                 <h3>{leader.name}</h3>

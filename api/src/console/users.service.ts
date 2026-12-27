@@ -93,7 +93,7 @@ export class UsersService {
       subscription.count(),
       subscription.count({ where: { renewsAt: { lt: new Date() } } }),
       listing.count({ where: { nextSha256: { not: null } } }),
-      payment.aggregate({ where: { status: "payee", paidAt: ago(30) }, _sum: { amount: true } }),
+      payment.aggregate({ where: { status: "payee", test: false, paidAt: ago(30) }, _sum: { amount: true } }),
     ]);
     return { accounts, new_accounts, suspended, active, clients, subscriptions, overdue, waiting, revenue: paid._sum.amount ?? 0 };
   }

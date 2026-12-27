@@ -13,6 +13,7 @@ import { Route as AppRouteImport } from './routes/_app'
 import { Route as ConfirmerAdresseRouteImport } from './routes/confirmer-adresse'
 import { Route as ConnexionRouteImport } from './routes/connexion'
 import { Route as InscriptionRouteImport } from './routes/inscription'
+import { Route as MoiRouteImport } from './routes/moi'
 import { Route as MotDePasseOublieRouteImport } from './routes/mot-de-passe-oublie'
 import { Route as NouveauMotDePasseRouteImport } from './routes/nouveau-mot-de-passe'
 import { Route as RejoindreRouteImport } from './routes/rejoindre'
@@ -20,6 +21,8 @@ import { Route as AppIndexRouteImport } from './routes/_app.index'
 import { Route as AppAbonnementsRouteImport } from './routes/_app.abonnements'
 import { Route as AppAideRouteImport } from './routes/_app.aide'
 import { Route as AppApplicationsRouteImport } from './routes/_app.applications'
+import { Route as AppNotificationsRouteImport } from './routes/_app.notifications'
+import { Route as AppPaiementsRouteImport } from './routes/_app.paiements'
 import { Route as AppProfilRouteImport } from './routes/_app.profil'
 import { Route as AppSecuriteRouteImport } from './routes/_app.securite'
 
@@ -40,6 +43,11 @@ const ConnexionRoute = ConnexionRouteImport.update({
 const InscriptionRoute = InscriptionRouteImport.update({
   id: '/inscription',
   path: '/inscription',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const MoiRoute = MoiRouteImport.update({
+  id: '/moi',
+  path: '/moi',
   getParentRoute: () => rootRouteImport,
 } as any)
 const MotDePasseOublieRoute = MotDePasseOublieRouteImport.update({
@@ -77,6 +85,16 @@ const AppApplicationsRoute = AppApplicationsRouteImport.update({
   path: '/applications',
   getParentRoute: () => AppRoute,
 } as any)
+const AppNotificationsRoute = AppNotificationsRouteImport.update({
+  id: '/notifications',
+  path: '/notifications',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppPaiementsRoute = AppPaiementsRouteImport.update({
+  id: '/paiements',
+  path: '/paiements',
+  getParentRoute: () => AppRoute,
+} as any)
 const AppProfilRoute = AppProfilRouteImport.update({
   id: '/profil',
   path: '/profil',
@@ -93,12 +111,15 @@ export interface FileRoutesByFullPath {
   '/confirmer-adresse': typeof ConfirmerAdresseRoute
   '/connexion': typeof ConnexionRoute
   '/inscription': typeof InscriptionRoute
+  '/moi': typeof MoiRoute
   '/mot-de-passe-oublie': typeof MotDePasseOublieRoute
   '/nouveau-mot-de-passe': typeof NouveauMotDePasseRoute
   '/rejoindre': typeof RejoindreRoute
   '/abonnements': typeof AppAbonnementsRoute
   '/aide': typeof AppAideRoute
   '/applications': typeof AppApplicationsRoute
+  '/notifications': typeof AppNotificationsRoute
+  '/paiements': typeof AppPaiementsRoute
   '/profil': typeof AppProfilRoute
   '/securite': typeof AppSecuriteRoute
 }
@@ -106,12 +127,15 @@ export interface FileRoutesByTo {
   '/confirmer-adresse': typeof ConfirmerAdresseRoute
   '/connexion': typeof ConnexionRoute
   '/inscription': typeof InscriptionRoute
+  '/moi': typeof MoiRoute
   '/mot-de-passe-oublie': typeof MotDePasseOublieRoute
   '/nouveau-mot-de-passe': typeof NouveauMotDePasseRoute
   '/rejoindre': typeof RejoindreRoute
   '/abonnements': typeof AppAbonnementsRoute
   '/aide': typeof AppAideRoute
   '/applications': typeof AppApplicationsRoute
+  '/notifications': typeof AppNotificationsRoute
+  '/paiements': typeof AppPaiementsRoute
   '/profil': typeof AppProfilRoute
   '/securite': typeof AppSecuriteRoute
   '/': typeof AppIndexRoute
@@ -122,12 +146,15 @@ export interface FileRoutesById {
   '/confirmer-adresse': typeof ConfirmerAdresseRoute
   '/connexion': typeof ConnexionRoute
   '/inscription': typeof InscriptionRoute
+  '/moi': typeof MoiRoute
   '/mot-de-passe-oublie': typeof MotDePasseOublieRoute
   '/nouveau-mot-de-passe': typeof NouveauMotDePasseRoute
   '/rejoindre': typeof RejoindreRoute
   '/_app/abonnements': typeof AppAbonnementsRoute
   '/_app/aide': typeof AppAideRoute
   '/_app/applications': typeof AppApplicationsRoute
+  '/_app/notifications': typeof AppNotificationsRoute
+  '/_app/paiements': typeof AppPaiementsRoute
   '/_app/profil': typeof AppProfilRoute
   '/_app/securite': typeof AppSecuriteRoute
   '/_app/': typeof AppIndexRoute
@@ -139,12 +166,15 @@ export interface FileRouteTypes {
     | '/confirmer-adresse'
     | '/connexion'
     | '/inscription'
+    | '/moi'
     | '/mot-de-passe-oublie'
     | '/nouveau-mot-de-passe'
     | '/rejoindre'
     | '/abonnements'
     | '/aide'
     | '/applications'
+    | '/notifications'
+    | '/paiements'
     | '/profil'
     | '/securite'
   fileRoutesByTo: FileRoutesByTo
@@ -152,12 +182,15 @@ export interface FileRouteTypes {
     | '/confirmer-adresse'
     | '/connexion'
     | '/inscription'
+    | '/moi'
     | '/mot-de-passe-oublie'
     | '/nouveau-mot-de-passe'
     | '/rejoindre'
     | '/abonnements'
     | '/aide'
     | '/applications'
+    | '/notifications'
+    | '/paiements'
     | '/profil'
     | '/securite'
     | '/'
@@ -167,12 +200,15 @@ export interface FileRouteTypes {
     | '/confirmer-adresse'
     | '/connexion'
     | '/inscription'
+    | '/moi'
     | '/mot-de-passe-oublie'
     | '/nouveau-mot-de-passe'
     | '/rejoindre'
     | '/_app/abonnements'
     | '/_app/aide'
     | '/_app/applications'
+    | '/_app/notifications'
+    | '/_app/paiements'
     | '/_app/profil'
     | '/_app/securite'
     | '/_app/'
@@ -183,6 +219,7 @@ export interface RootRouteChildren {
   ConfirmerAdresseRoute: typeof ConfirmerAdresseRoute
   ConnexionRoute: typeof ConnexionRoute
   InscriptionRoute: typeof InscriptionRoute
+  MoiRoute: typeof MoiRoute
   MotDePasseOublieRoute: typeof MotDePasseOublieRoute
   NouveauMotDePasseRoute: typeof NouveauMotDePasseRoute
   RejoindreRoute: typeof RejoindreRoute
@@ -216,6 +253,13 @@ declare module '@tanstack/react-router' {
       path: '/inscription'
       fullPath: '/inscription'
       preLoaderRoute: typeof InscriptionRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/moi': {
+      id: '/moi'
+      path: '/moi'
+      fullPath: '/moi'
+      preLoaderRoute: typeof MoiRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/mot-de-passe-oublie': {
@@ -267,6 +311,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppApplicationsRouteImport
       parentRoute: typeof AppRoute
     }
+    '/_app/notifications': {
+      id: '/_app/notifications'
+      path: '/notifications'
+      fullPath: '/notifications'
+      preLoaderRoute: typeof AppNotificationsRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/paiements': {
+      id: '/_app/paiements'
+      path: '/paiements'
+      fullPath: '/paiements'
+      preLoaderRoute: typeof AppPaiementsRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/_app/profil': {
       id: '/_app/profil'
       path: '/profil'
@@ -288,6 +346,8 @@ interface AppRouteChildren {
   AppAbonnementsRoute: typeof AppAbonnementsRoute
   AppAideRoute: typeof AppAideRoute
   AppApplicationsRoute: typeof AppApplicationsRoute
+  AppNotificationsRoute: typeof AppNotificationsRoute
+  AppPaiementsRoute: typeof AppPaiementsRoute
   AppProfilRoute: typeof AppProfilRoute
   AppSecuriteRoute: typeof AppSecuriteRoute
   AppIndexRoute: typeof AppIndexRoute
@@ -297,6 +357,8 @@ const AppRouteChildren: AppRouteChildren = {
   AppAbonnementsRoute: AppAbonnementsRoute,
   AppAideRoute: AppAideRoute,
   AppApplicationsRoute: AppApplicationsRoute,
+  AppNotificationsRoute: AppNotificationsRoute,
+  AppPaiementsRoute: AppPaiementsRoute,
   AppProfilRoute: AppProfilRoute,
   AppSecuriteRoute: AppSecuriteRoute,
   AppIndexRoute: AppIndexRoute,
@@ -309,6 +371,7 @@ const rootRouteChildren: RootRouteChildren = {
   ConfirmerAdresseRoute: ConfirmerAdresseRoute,
   ConnexionRoute: ConnexionRoute,
   InscriptionRoute: InscriptionRoute,
+  MoiRoute: MoiRoute,
   MotDePasseOublieRoute: MotDePasseOublieRoute,
   NouveauMotDePasseRoute: NouveauMotDePasseRoute,
   RejoindreRoute: RejoindreRoute,

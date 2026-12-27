@@ -41,6 +41,18 @@ const nav = [
     ),
   },
   {
+    to: "/abonnements",
+    area: "abonnements",
+    label: "Abonnements",
+    tint: "#b0560c",
+    icon: (
+      <>
+        <path d="M16.6 8.6A6.8 6.8 0 0 0 4.4 6.2M3.4 11.4a6.8 6.8 0 0 0 12.2 2.4" />
+        <path d="M4.2 2.8v3.6h3.6M15.8 17.2v-3.6h-3.6" />
+      </>
+    ),
+  },
+  {
     to: "/demandes",
     area: "aide",
     label: "Demandes",
@@ -84,6 +96,18 @@ const nav = [
     ),
   },
   {
+    to: "/kora",
+    area: null,
+    label: "Kora",
+    tint: "#4a4fd6",
+    icon: (
+      <>
+        <circle cx="10" cy="10" r="7" />
+        <path d="M3 10h14M10 3c2.2 2 3.2 4.3 3.2 7s-1 5-3.2 7c-2.2-2-3.2-4.3-3.2-7S7.8 5 10 3Z" />
+      </>
+    ),
+  },
+  {
     to: "/applications",
     area: null,
     label: "Applications",
@@ -96,6 +120,18 @@ const nav = [
     ),
   },
   {
+    to: "/messages",
+    area: null,
+    label: "Messages",
+    tint: "#0f8f9e",
+    icon: (
+      <>
+        <path d="M3 8.2v3.6h2.8L13 16V4L5.8 8.2Z" />
+        <path d="M15.4 7.4a3.6 3.6 0 0 1 0 5.2" />
+      </>
+    ),
+  },
+  {
     to: "/ia",
     area: null,
     label: "IA",
@@ -104,6 +140,19 @@ const nav = [
       <>
         <path d="M9 3.4 10.7 8l4.6 1.7-4.6 1.7L9 16l-1.7-4.6-4.6-1.7L7.3 8Z" />
         <path d="M15.6 3.2v3.2M14 4.8h3.2" />
+      </>
+    ),
+  },
+  {
+    to: "/reglages",
+    area: null,
+    label: "Réglages",
+    tint: "#545b66",
+    icon: (
+      <>
+        <path d="M3 6h8M15 6h2M3 14h2M9 14h8" />
+        <circle cx="13" cy="6" r="2" />
+        <circle cx="7" cy="14" r="2" />
       </>
     ),
   },
@@ -126,7 +175,7 @@ type Item = (typeof nav)[number];
 const TABS = 4;
 
 const waiting = (item: Item, inbox: Inbox) =>
-  ({ "/utilisateurs": inbox.overdue, "/demandes": inbox.tickets + inbox.leads, "/boutique": inbox.shop } as Partial<Record<Item["to"], number>>)[item.to] ?? 0;
+  ({ "/abonnements": inbox.overdue, "/demandes": inbox.tickets + inbox.leads, "/boutique": inbox.shop } as Partial<Record<Item["to"], number>>)[item.to] ?? 0;
 
 const Count = ({ of, className = "" }: { of: number; className?: string }) => (of === 0 ? null : (
   <span className={`grid h-5 min-w-5 place-items-center rounded-full bg-z-danger px-1.5 text-[11.5px] font-[640] text-white ${className}`}>

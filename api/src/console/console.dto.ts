@@ -1,11 +1,13 @@
 import { applyDecorators } from "@nestjs/common";
 import { Transform } from "class-transformer";
 import {
-  ArrayMaxSize, ArrayMinSize, IsArray, IsBoolean, IsIn, IsInt, IsOptional, IsString, Matches, Max, MaxLength, Min,
+  ArrayMaxSize, ArrayMinSize, IsArray, IsBoolean, IsIn, IsInt, IsObject, IsOptional, IsString, Matches, Max, MaxLength, Min,
 } from "class-validator";
 import { SCOPES } from "../clients/clients.service.js";
 import { Refusal } from "../common/refusal.js";
 import { OrderStatus as PaymentState, Role } from "../generated/prisma/client.js";
+import { PAY_PROVIDERS } from "../payments/providers.js";
+import { type Method, METHODS } from "../payments/till.js";
 import { Free, plain, Word } from "../common/validation.js";
 
 /** Les listes de la console vont de cinquante en cinquante. */
@@ -102,6 +104,36 @@ export class AiProviderDto {
   @Word("le modèle", 80) model: string;
 }
 
+export class PayKeysDto {
+  /** Les champs dépendent du service : `payments/providers.ts` les vérifie. */
+  @IsObject({ message: "Il manque : les clés." }) keys: Record<string, unknown>;
+  @Truth("test") test: boolean;
+}
+export class PayRoutesDto {
+  @IsOptional() @IsString() @MaxLength(40) orange?: string | null;
+  @IsOptional() @IsString() @MaxLength(40) mtn?: string | null;
+  @IsOptional() @IsString() @MaxLength(40) carte?: string | null;
+}
+
+const portMessage = { message: "Le port : 465 ou 587, le plus souvent." };
+export class MailServerDto {
+  @Word("le serveur", 200) @Matches(/^[a-z0-9.-]+$/i, { message: "Le serveur : une adresse comme smtp.exemple.com." }) host: string;
+  @IsInt(portMessage) @Min(1, portMessage) @Max(65_535, portMessage) port: number;
+  @Free(200) user: string = "";
+  /** Vide : garder celui qui est là. */
+  @IsOptional() @IsString() @MaxLength(400, { message: "Le mot de passe : trop long." }) password: string = "";
+  @Word("l'adresse d'envoi", 200)
+  @Matches(/^([^<>"\r\n]{1,80} <[^\s<>@]+@[^\s<>@]+\.[^\s<>@]+>|[^\s<>@]+@[^\s<>@]+\.[^\s<>@]+)$/, { message: "L'adresse d'envoi : contact@zendaya.tech, ou Zendaya <contact@zendaya.tech>." })
+  from: string;
+}
+
+export class NoticeDto {
+  @Word("le titre", 100) title: string;
+  @Word("le message", 2000) text: string;
+  /** Une page du tableau de bord, jamais une adresse ailleurs. */
+  @Free(60) @Matches(/^(\/[a-z-]*)?$/, { message: "Le lien : une page du tableau de bord." }) path: string = "";
+}
+
 export class EditUserDto {
   @IsOptional() @IsIn(Object.values(Role), { message: "Ce rôle n'existe pas." }) role?: Role;
   @IsOptional() @Truth("suspended") suspended?: boolean;
@@ -122,6 +154,8 @@ export class UsersQuery {
 }
 export class PaymentsQuery {
   @IsOptional() @IsIn(Object.values(PaymentState), { message: "Ce filtre n'existe pas." }) status?: PaymentState;
+  @IsOptional() @IsIn(METHODS, { message: "Ce filtre n'existe pas." }) method?: Method;
+  @IsOptional() @IsIn(Object.keys(PAY_PROVIDERS), { message: "Ce filtre n'existe pas." }) provider?: string;
   @Page() page: number = 0;
 }
 export class TicketsQuery {

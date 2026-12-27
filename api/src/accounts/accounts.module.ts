@@ -2,6 +2,8 @@ import { Module } from "@nestjs/common";
 import { ClientsModule } from "../clients/clients.module.js";
 import { PlansModule } from "../plans/plans.module.js";
 import { MailModule } from "../mail/mail.module.js";
+import { NoticesModule } from "../notices/notices.module.js";
+import { NoticesController } from "./notices.controller.js";
 import { AccountController } from "./account.controller.js";
 import { AccountsService } from "./accounts.service.js";
 import { AuthController } from "./auth.controller.js";
@@ -15,9 +17,9 @@ import { SignInForm } from "./sign-in-form.js";
 import { TwoFactorService } from "./two-factor.service.js";
 
 @Module({
-  imports: [ClientsModule, MailModule, PlansModule],
-  controllers: [AuthController, AccountController, PerksController],
+  imports: [ClientsModule, MailModule, NoticesModule, PlansModule],
+  controllers: [AuthController, AccountController, PerksController, NoticesController],
   providers: [AccountsService, SessionsService, TwoFactorService, SignInForm, MailLinksService, ExportService, BrowsersService, PasskeysService],
-  exports: [AccountsService, SessionsService, SignInForm, PasskeysService],
+  exports: [AccountsService, BrowsersService, SessionsService, SignInForm, PasskeysService],
 })
 export class AccountsModule {}

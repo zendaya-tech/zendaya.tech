@@ -133,8 +133,8 @@ export class ConsoleController {
 
   @Get("payments")
   @Needs("paiements")
-  listPayments(@Query() { page, status }: PaymentsQuery) {
-    return this.payments.all(page, status);
+  listPayments(@Query() { page, status, method, provider }: PaymentsQuery) {
+    return this.payments.all(page, { ...(status ? { status } : {}), ...(method ? { method } : {}), ...(provider ? { provider } : {}) });
   }
 
   // --- Boutique de Kora : lire une application, puis l'accepter ou la refuser ---

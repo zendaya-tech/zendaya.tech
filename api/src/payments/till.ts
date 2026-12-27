@@ -1,61 +1,171 @@
 /**
- * Le paiement par MTN ou Orange Money, avec CinetPay. Sans les clés du
- * compte marchand, il est fermé : les applications payantes se montrent mais
- * ne s'achètent pas.
+ * Les caisses : CamPay, Stripe et CinetPay. Chacune ouvre une page de
+ * paiement chez elle, puis dit si l'argent est arrivé. Aucun numéro de carte
+ * ni code Mobile Money ne passe par nous.
  */
-
+import { Logger } from "@nestjs/common";
 import { Refusal } from "../common/refusal.js";
 
-export type Bill = { order: string; amount: number; what: string; notify: string; back: string };
+/** Ce avec quoi la personne paie. */
+export const METHODS = ["orange", "mtn", "carte"] as const;
+export type Method = (typeof METHODS)[number];
+
+/** `method` : vide quand Kora ne l'a pas demandé ; c'est alors du Mobile Money. */
+export type Bill = { order: string; amount: number; what: string; method?: Method; notify: string; back: string };
+/** La page où payer, et le numéro que le service donne à ce paiement. */
+export type Started = { url: string; reference?: string };
 export type Paid = "payee" | "refusee" | "attente";
 
-/** La caisse. Les essais en mettent une fausse à la place ; sans compte marchand, il n'y en a pas. */
+/** La caisse posée par le serveur (`CINETPAY_…`). Les essais en mettent une fausse à la place. */
 export const TILL = Symbol("Till");
 export interface Till {
-  /** La page où payer. */
-  start(bill: Bill): Promise<string>;
-  /** Demandé au fournisseur : ce que dit un message reçu ne suffit jamais. */
-  check(order: string, amount: number): Promise<Paid>;
+  start(bill: Bill): Promise<Started>;
+  /** Demandé au service : ce que dit un message reçu ne suffit jamais. */
+  check(order: string, amount: number, reference: string): Promise<Paid>;
+  /** Lève une erreur si les clés sont refusées. */
+  probe(): Promise<void>;
 }
 
-type Answer = { code?: string; data?: { payment_url?: string; status?: string; amount?: string | number; currency?: string } | null };
+const log = new Logger("Caisse");
+const silent = () => new Refusal(502, "Le service de paiement ne répond pas. Réessayez dans un instant.");
+const refused = () => new Refusal(409, "Ce service refuse les clés.");
 
+type Reply = { status: number; body: Record<string, unknown> };
+async function ask(url: string, init: RequestInit): Promise<Reply> {
+  try {
+    const response = await fetch(url, { ...init, redirect: "error", signal: AbortSignal.timeout(15_000) });
+    return { status: response.status, body: await response.json().catch(() => ({})) as Reply["body"] };
+  } catch {
+    throw silent();
+  }
+}
+
+/** Seulement une vraie page en https ; sinon, le journal garde la réponse du service, jamais les clés. */
+function page(name: string, url: unknown, status: number, why: unknown): string {
+  if (typeof url === "string" && url.startsWith("https://")) return url;
+  log.error(`${name} n'ouvre pas de paiement (${status}) : ${String(why ?? "sans raison").slice(0, 200)}`);
+  throw new Refusal(502, "Le paiement n'a pas pu commencer.");
+}
+
+/** https://docs.cinetpay.com */
 export class CinetPay implements Till {
-  #key: string;
-  #site: string;
-  #host: string;
-  constructor(key: string, site: string, host = "https://api-checkout.cinetpay.com") {
-    [this.#key, this.#site, this.#host] = [key, site, host];
+  #keys: { key: string; site: string };
+  #host = "https://api-checkout.cinetpay.com";
+  constructor(keys: { key: string; site: string }) {
+    this.#keys = keys;
   }
 
-  async #ask(path: string, body: Record<string, unknown>): Promise<Answer> {
-    try {
-      const response = await fetch(this.#host + path, {
-        method: "POST",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify({ apikey: this.#key, site_id: this.#site, ...body }),
-        signal: AbortSignal.timeout(15_000),
-      });
-      return await response.json() as Answer;
-    } catch {
-      throw new Refusal(502, "Le service de paiement ne répond pas. Réessayez dans un instant.");
-    }
+  #ask(path: string, body: Record<string, unknown>) {
+    return ask(this.#host + path, {
+      method: "POST", headers: { "content-type": "application/json" },
+      body: JSON.stringify({ apikey: this.#keys.key, site_id: this.#keys.site, ...body }),
+    });
   }
 
-  async start({ order, amount, what, notify, back }: Bill): Promise<string> {
-    const { data } = await this.#ask("/v2/payment", {
+  async start({ order, amount, what, notify, back }: Bill): Promise<Started> {
+    const { status, body } = await this.#ask("/v2/payment", {
       transaction_id: order, amount, currency: "XAF", description: what.replace(/[^\p{L}\d ]/gu, " ").slice(0, 100),
       notify_url: notify, return_url: back, channels: "MOBILE_MONEY", lang: "fr",
     });
-    const url = data?.payment_url;
-    if (typeof url !== "string" || !url.startsWith("https://")) throw new Refusal(502, "Le paiement n'a pas pu commencer.");
-    return url;
+    return { url: page("CinetPay", (body.data as { payment_url?: string } | null)?.payment_url, status, body.description ?? body.message) };
   }
 
   async check(order: string, amount: number): Promise<Paid> {
-    const { code, data } = await this.#ask("/v2/payment/check", { transaction_id: order });
-    if (code === "00" && data?.status === "ACCEPTED")
+    const { body } = await this.#ask("/v2/payment/check", { transaction_id: order });
+    const data = body.data as { status?: string; amount?: string | number; currency?: string } | null | undefined;
+    if (body.code === "00" && data?.status === "ACCEPTED")
       return Number(data.amount) >= amount && (data.currency ?? "XAF") === "XAF" ? "payee" : "refusee";
     return data?.status === "REFUSED" ? "refusee" : "attente";
+  }
+
+  /** Un paiement qui n'existe pas : seule la réponse sur les clés compte. */
+  async probe() {
+    const { body } = await this.#ask("/v2/payment/check", { transaction_id: "essai-des-cles" });
+    // 609 : clé inconnue ; 613 : site inconnu.
+    if (["609", "613"].includes(String(body.code))) throw refused();
+  }
+}
+
+/** Nos numéros sont des UUID sans tirets ; CamPay les veut avec. */
+const dashed = (order: string) => order.replace(/^(.{8})(.{4})(.{4})(.{4})(.{12})$/, "$1-$2-$3-$4-$5");
+
+/** https://documenter.getpostman.com/view/2391374/T1LV8PVA */
+export class CamPay implements Till {
+  #token: string;
+  #host: string;
+  constructor(token: string, test: boolean) {
+    [this.#token, this.#host] = [token, test ? "https://demo.campay.net" : "https://www.campay.net"];
+  }
+
+  #ask(path: string, body?: Record<string, unknown>) {
+    return ask(`${this.#host}/api${path}`, {
+      method: body ? "POST" : "GET",
+      headers: { authorization: `Token ${this.#token}`, "content-type": "application/json" },
+      ...(body ? { body: JSON.stringify(body) } : {}),
+    });
+  }
+
+  async start({ order, amount, what, method, back }: Bill): Promise<Started> {
+    const { status, body } = await this.#ask("/get_payment_link/", {
+      amount: String(amount), currency: "XAF", description: what.slice(0, 100), external_reference: dashed(order),
+      redirect_url: back, failure_redirect_url: back, payment_options: method === "carte" ? "CARD" : "MOMO", payer_can_pay_more: "no",
+    });
+    const url = page("CamPay", body.link, status, body.message ?? body.detail);
+    if (typeof body.reference !== "string" || !body.reference) throw new Refusal(502, "Le paiement n'a pas pu commencer.");
+    return { url, reference: body.reference };
+  }
+
+  async check(order: string, amount: number, reference: string): Promise<Paid> {
+    if (!reference) return "attente";
+    const { status, body } = await this.#ask(`/transaction/${encodeURIComponent(reference)}/`);
+    // Tant que la personne n'a rien tenté sur la page, CamPay ne connaît pas ce numéro.
+    if (status !== 200) return "attente";
+    if (body.status === "FAILED") return "refusee";
+    if (body.status !== "SUCCESSFUL") return "attente";
+    return Number(body.amount) >= amount && body.currency === "XAF" && body.external_reference === dashed(order) ? "payee" : "refusee";
+  }
+
+  async probe() {
+    if ((await this.#ask("/balance/")).status !== 200) throw refused();
+  }
+}
+
+/** https://docs.stripe.com/api/checkout/sessions */
+export class Stripe implements Till {
+  #secret: string;
+  constructor(secret: string) {
+    this.#secret = secret;
+  }
+
+  #ask(path: string, form?: Record<string, string>) {
+    return ask(`https://api.stripe.com/v1${path}`, {
+      method: form ? "POST" : "GET",
+      headers: { authorization: `Bearer ${this.#secret}` },
+      ...(form ? { body: new URLSearchParams(form) } : {}),
+    });
+  }
+
+  async start({ order, amount, what, back }: Bill): Promise<Started> {
+    // Le franc CFA n'a pas de centimes chez Stripe : 2 500 veut dire 2 500 FCFA.
+    const { status, body } = await this.#ask("/checkout/sessions", {
+      mode: "payment", client_reference_id: order, success_url: back, cancel_url: back, "payment_method_types[0]": "card",
+      "line_items[0][quantity]": "1", "line_items[0][price_data][currency]": "xaf",
+      "line_items[0][price_data][unit_amount]": String(amount), "line_items[0][price_data][product_data][name]": what.slice(0, 100),
+    });
+    const url = page("Stripe", body.url, status, (body.error as { message?: string } | undefined)?.message);
+    return { url, reference: String(body.id) };
+  }
+
+  async check(order: string, amount: number, reference: string): Promise<Paid> {
+    if (!reference) return "attente";
+    const { status, body } = await this.#ask(`/checkout/sessions/${encodeURIComponent(reference)}`);
+    if (status !== 200) return "attente";
+    if (body.payment_status === "paid")
+      return Number(body.amount_total) >= amount && body.currency === "xaf" && body.client_reference_id === order ? "payee" : "refusee";
+    return body.status === "expired" ? "refusee" : "attente";
+  }
+
+  async probe() {
+    if ((await this.#ask("/balance")).status !== 200) throw refused();
   }
 }

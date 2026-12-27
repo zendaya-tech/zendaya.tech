@@ -4,12 +4,16 @@ import { language, translate } from "../i18n";
 
 const t = translate(language(Astro.url.pathname));
 const message = t("Bonjour, je souhaite discuter d’un projet avec Zendaya Technology.", "Hello, I’d like to discuss a project with Zendaya Technology.");
-const budgets = [
-  t("Moins de 300 000 FCFA", "Under 300,000 FCFA"),
-  t("300 000 à 1 000 000 FCFA", "300,000 to 1,000,000 FCFA"),
-  t("Plus de 1 000 000 FCFA", "Over 1,000,000 FCFA"),
+/** Le premier choix ne dit rien à l'équipe : sa valeur reste vide. */
+const choices = [
+  { name: "budget", title: t("Votre budget", "Your budget"), options: [
+    t("Je ne sais pas encore", "I don’t know yet"), t("Moins de 300 000 FCFA", "Under 300,000 FCFA"),
+    t("300 000 à 1 000 000 FCFA", "300,000 to 1,000,000 FCFA"), t("Plus de 1 000 000 FCFA", "Over 1,000,000 FCFA"),
+  ] },
+  { name: "deadline", title: t("Pour quand ?", "When?"), options: [
+    t("Pas de date précise", "No set date"), t("Dès que possible", "As soon as possible"), t("Dans les trois mois", "Within three months"), t("Plus tard", "Later"),
+  ] },
 ];
-const deadlines = [t("Dès que possible", "As soon as possible"), t("Dans les trois mois", "Within three months"), t("Plus tard", "Later")];
 ---
 
 <section id="contact" class="studio-contact" aria-labelledby="contact-title">
@@ -18,10 +22,18 @@ const deadlines = [t("Dès que possible", "As soon as possible"), t("Dans les tr
       <p class="studio-label">Contact</p>
       <h2 id="contact-title">{t("Parlons de votre projet.", "Let’s talk about your project.")}</h2>
       <p class="studio-contact__lead">{t("Décrivez votre besoin en quelques mots. On vous répond avec une première piste, sans engagement.", "Tell us what you need in a few words. We’ll suggest an initial direction, with no obligation.")}</p>
-      <a class="studio-link" href={contactHref(message, t("Discuter d’un projet", "Discuss a project"))} {...hasWhatsapp ? { target: "_blank", rel: "noopener noreferrer" } : {}}>
-        {hasWhatsapp ? t("Écrire sur WhatsApp", "Message us on WhatsApp") : t("Écrire à l’équipe", "Email the team")} <span aria-hidden="true">↗</span>
-      </a>
-      {hasWhatsapp && <a class="studio-link" href={`mailto:${EMAIL}`}>{EMAIL}</a>}
+      <ul class="studio-contact__ways">
+        {hasWhatsapp && (
+          <li><a href={contactHref(message)} target="_blank" rel="noopener noreferrer">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l1.2-4A8.2 8.2 0 1 1 8.3 19Z" /><path d="M9 8.6c0 3.2 3 6 6.2 6.2l.9-1.6-2-1.1-.9.9a5 5 0 0 1-2.4-2.4l.9-.9-1.1-2Z" /></svg>
+            <span><strong>WhatsApp</strong>{t("Écrire à l’équipe", "Message the team")}</span>
+          </a></li>
+        )}
+        <li><a href={`mailto:${EMAIL}`}>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5.5" width="17" height="13" rx="2.5" /><path d="m4.5 7.5 7.5 6 7.5-6" /></svg>
+          <span><strong>{t("E-mail", "Email")}</strong>{EMAIL}</span>
+        </a></li>
+      </ul>
     </header>
 
     <form class="studio-form" method="post" action={`${API_URL}/api/leads`} data-project
@@ -30,18 +42,20 @@ const deadlines = [t("Dès que possible", "As soon as possible"), t("Dans les tr
       <label class="studio-form__wide">{t("Votre besoin", "What you need")}
         <textarea name="need" rows="4" required maxlength="2000" placeholder={t("Un site pour mon restaurant, avec la carte et les réservations.", "A website for my restaurant, with the menu and bookings.")}></textarea>
       </label>
-      <label>{t("Votre budget", "Your budget")}
-        <select name="budget"><option value="">{t("Je ne sais pas encore", "I don’t know yet")}</option>{budgets.map((one) => <option>{one}</option>)}</select>
-      </label>
-      <label>{t("Pour quand ?", "When?")}
-        <select name="deadline"><option value="">{t("Pas de date précise", "No set date")}</option>{deadlines.map((one) => <option>{one}</option>)}</select>
-      </label>
+      {choices.map(({ name, title, options }) => (
+        <fieldset class="studio-form__wide">
+          <legend>{title}</legend>
+          <div class="studio-form__chips">
+            {options.map((one, index) => <label><input type="radio" name={name} value={index === 0 ? "" : one} checked={index === 0} /><span>{one}</span></label>)}
+          </div>
+        </fieldset>
+      ))}
       <label>{t("Votre nom", "Your name")}<input name="name" autocomplete="name" required maxlength="80" /></label>
       <label>{t("Téléphone ou e-mail", "Phone or email")}<input name="contact" required maxlength="120" /></label>
       {/* Personne ne le voit : seul un robot le remplit. */}
       <input class="studio-form__trap" name="site" tabindex="-1" autocomplete="off" aria-hidden="true" />
       <div class="studio-form__wide studio-form__send">
-        <button class="studio-button">{t("Envoyer", "Send")} <span aria-hidden="true">→</span></button>
+        <button class="studio-button">{t("Envoyer ma demande", "Send my request")} <span aria-hidden="true">→</span></button>
         <p role="status"></p>
       </div>
     </form>

@@ -4,6 +4,7 @@ import { Refusal } from "../common/refusal.js";
 import type { User } from "../generated/prisma/client.js";
 import { type Db, isMissing, PrismaService } from "../prisma/prisma.service.js";
 import { MailService } from "../mail/mail.service.js";
+import { NoticesService } from "../notices/notices.service.js";
 import { AccountsService, profile } from "./accounts.service.js";
 import type { SignedIn } from "./session.guard.js";
 
@@ -23,7 +24,8 @@ const later = (ms: number) => new Date(Date.now() + ms);
 /** Les appareils et les applications reliés à un compte, et leurs jetons. */
 @Injectable()
 export class SessionsService {
-  constructor(private readonly prisma: PrismaService, private readonly accounts: AccountsService, private readonly mail: MailService) {}
+  constructor(private readonly prisma: PrismaService, private readonly accounts: AccountsService, private readonly mail: MailService,
+    private readonly notices: NoticesService) {}
 
   /** Le code que la page rend à Kora, inutile à qui n'a pas le secret de départ. */
   async code(userId: number, challenge: string, device: string, strong: boolean, outside?: Outside, db: Db = this.prisma): Promise<string> {
@@ -37,16 +39,17 @@ export class SessionsService {
    * Ouvre une session et rend ses jetons. Kora y arrive par un code (PKCE),
    * le tableau de bord directement : une seule façon de créer une session.
    */
-  async open(userId: number, device: string, strong = false, clientId: string | null = null, scopes: string[] = []) {
+  async open(userId: number, device: string, strong = false, clientId: string | null = null, scopes: string[] = [], kora = false) {
     const user = await this.accounts.user(userId);
     this.accounts.refuseSuspended(user);
     const [access, refresh] = [token(), token()];
     await this.prisma.session.create({
       data: {
-        userId, device, strong, clientId, scopes,
+        userId, device, strong, clientId, scopes, kora,
         access: print(access), accessUntil: later(ACCESS), refresh: print(refresh), refreshUntil: later(REFRESH),
       },
     });
+    if (kora) await this.prisma.koraAccount.upsert({ where: { userId }, create: { userId, device }, update: { device, lastAt: new Date() } });
     if (clientId === null) await this.greet(user, device);
     return { access, refresh, expires_in: ACCESS / 1000, account: profile(user) };
   }
@@ -58,6 +61,8 @@ export class SessionsService {
     // Le tout premier appareil est celui de l'inscription.
     if (knownDevices.length === 0) return;
     const at = new Intl.DateTimeFormat("fr-FR", { dateStyle: "long", timeStyle: "short", timeZone: "Africa/Douala" }).format(new Date());
+    this.notices.tell(id, "Nouvelle connexion à votre compte",
+      `Depuis un nouvel appareil : ${device}, le ${at} (heure de Douala). Si ce n'est pas vous, déconnectez-le et changez votre mot de passe.`, "/securite");
     this.mail.later(email, "Nouvelle connexion à votre compte", [
       `Bonjour ${name},`,
       `Votre compte Zendaya vient d'être ouvert depuis un nouvel appareil : ${device}, le ${at} (heure de Douala).`,
@@ -75,7 +80,8 @@ export class SessionsService {
     if (!row || row.until < new Date() || row.challenge !== challengeOf(verifier)
       || row.clientId !== clientId || row.redirect !== redirect)
       throw new Refusal(400, "Cette connexion a expiré. Recommencez.");
-    return this.open(row.userId, row.device, row.strong, row.clientId, row.scopes);
+    // Le tableau de bord et la console n'ont pas de code : sans application externe, c'est Kora.
+    return this.open(row.userId, row.device, row.strong, row.clientId, row.scopes, row.clientId === null);
   }
 
   async refresh(given: string, clientId: string | null = null) {
@@ -101,6 +107,7 @@ export class SessionsService {
           oldRefresh: hash, confirmed: false, seenAt: new Date(),
         },
       });
+      if (row.kora) await db.koraAccount.updateMany({ where: { userId: row.userId }, data: { device: row.device, lastAt: new Date() } });
       return row.userId;
     });
     if (userId === null) throw gone();

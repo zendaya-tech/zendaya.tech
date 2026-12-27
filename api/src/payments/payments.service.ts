@@ -1,22 +1,26 @@
 import { randomUUID } from "node:crypto";
 import { setTimeout } from "node:timers/promises";
-import { Inject, Injectable } from "@nestjs/common";
+import { Injectable } from "@nestjs/common";
+import { AccountsService } from "../accounts/accounts.service.js";
 import { Refusal } from "../common/refusal.js";
 import { AppConfig } from "../config/config.js";
 import type { Payment, Plan, Subscription } from "../generated/prisma/client.js";
 import { MailService } from "../mail/mail.service.js";
+import { NoticesService } from "../notices/notices.service.js";
 import { PlansService } from "../plans/plans.service.js";
 import { type Db, PrismaService } from "../prisma/prisma.service.js";
+import { CashService } from "./cash.service.js";
 import { receipt } from "./receipt.js";
-import { type Paid, TILL, type Till } from "./till.js";
+import type { Method, Paid } from "./till.js";
 
 const DAY = 86_400_000;
 const PAGE = 50;
-/** Au-delà, CinetPay ne confirmera plus rien. */
+/** Au-delà, aucun service ne confirmera plus rien. */
 const PENDING = 2 * DAY;
 
-const told = ({ id, planSlug, months, seats, amount, status, at, paidAt }: Payment) => ({
-  id, plan: planSlug, months, seats, amount, status, at: at.getTime(), paid_at: paidAt?.getTime() ?? null,
+const longDay = (at: Date) => new Intl.DateTimeFormat("fr-FR", { dateStyle: "long", timeZone: "Africa/Douala" }).format(at);
+const told = ({ id, planSlug, months, seats, amount, status, method, provider, test, at, paidAt }: Payment) => ({
+  id, plan: planSlug, months, seats, amount, status, method, provider, test, at: at.getTime(), paid_at: paidAt?.getTime() ?? null,
 });
 
 function addMonths(from: Date, months: number): Date {
@@ -54,16 +58,22 @@ export class PaymentsService {
     private readonly config: AppConfig,
     private readonly plans: PlansService,
     private readonly mail: MailService,
-    @Inject(TILL) private readonly till: Till | null,
+    private readonly notices: NoticesService,
+    private readonly accounts: AccountsService,
+    private readonly cash: CashService,
   ) {}
 
   private mine(userId: number, db: Db = this.prisma) {
     return db.subscription.findUnique({ where: { userId }, include: { plan: true } });
   }
 
-  async buy(userId: number, slug: string, months: number, seats: number) {
-    if (!this.till) throw new Refusal(503, "Le paiement en ligne n'est pas encore ouvert.");
-    const [plan, mine] = await Promise.all([this.plans.get(slug), this.mine(userId)]);
+  /** L'équipe peut payer sur un compte d'essai ; les autres ne le voient pas. */
+  private async inTeam(userId: number) {
+    return this.accounts.roleOf(await this.accounts.user(userId)) !== "member";
+  }
+
+  async buy(userId: number, slug: string, months: number, seats: number, method?: Method) {
+    const [plan, mine, team] = await Promise.all([this.plans.get(slug), this.mine(userId), this.inTeam(userId)]);
     const same = mine?.planSlug === slug;
     if (plan.price === 0) throw new Refusal(409, "Cette offre est gratuite : écrivez-nous pour l'activer.");
     if (plan.retiredAt && !same) throw new Refusal(409, "Cette offre n'est plus au catalogue.");
@@ -77,29 +87,31 @@ export class PaymentsService {
     const amount = priceOf(plan, months, seats);
     // Écrit avant d'ouvrir la page : un paiement ne peut pas arriver sans que l'on sache pour qui.
     await this.prisma.payment.create({ data: { id, userId, planSlug: slug, months, seats, amount } });
-    const url = await this.till.start({
-      order: id, amount, what: `${plan.name} ${months} mois${seats > 1 ? ` ${seats} personnes` : ""}`,
+    const { url, ...trace } = await this.cash.start({
+      order: id, amount, ...(method ? { method } : {}), what: `${plan.name} ${months} mois${seats > 1 ? ` ${seats} personnes` : ""}`,
       notify: `${this.config.host}/api/payments/paid`, back: `${this.config.host}/api/payments/back`,
-    }).catch(async (error: unknown) => {
+    }, team).catch(async (error: unknown) => {
       await this.prisma.payment.deleteMany({ where: { id } });
       throw error;
     });
+    await this.prisma.payment.update({ where: { id }, data: trace });
     return { payment: id, url };
   }
 
   /** On redemande toujours au fournisseur : n'importe qui peut nous écrire. */
-  async settle(id: string): Promise<Paid> {
+  async settle(id: string, insist = false): Promise<Paid> {
     const payment = await this.prisma.payment.findUnique({ where: { id }, include: { plan: true, user: true } });
-    if (!payment || !this.till) throw new Refusal(404, "Ce paiement n'existe pas.");
-    if (payment.status !== "attente") return payment.status;
-    const status = await this.till.check(id, payment.amount);
-    if (status === "attente") return status;
+    if (!payment) throw new Refusal(404, "Ce paiement n'existe pas.");
+    // Refusé une fois, on peut avoir réessayé sur la même page : le service nous le redit.
+    if (payment.status === "payee" || (payment.status === "refusee" && !insist)) return payment.status;
+    const status = await this.cash.check(id, payment.amount, payment);
+    if (status === "attente" || status === payment.status) return status;
 
     const now = new Date();
     const until = await this.prisma.$transaction(async (db) => {
       // Deux confirmations en même temps ne prolongent qu'une fois.
       const { count } = await db.payment.updateMany({
-        where: { id, status: "attente" }, data: { status, paidAt: status === "payee" ? now : null },
+        where: { id, status: payment.status }, data: { status, paidAt: status === "payee" ? now : null },
       });
       if (count === 0 || status !== "payee" || payment.userId === null) return null;
       // Deux paiements différents du même compte s'ajoutent, l'un après l'autre.
@@ -114,12 +126,15 @@ export class PaymentsService {
       await db.subscription.upsert({ where: { userId: payment.userId }, create: { userId: payment.userId, ...data }, update: data });
       return renewsAt;
     });
-    if (until && payment.user)
+    if (until && payment.user) {
+      this.notices.tell(payment.user.id, `Paiement reçu : ${payment.plan.name}`,
+        `${payment.amount.toLocaleString("fr-FR")} FCFA. Votre abonnement va jusqu'au ${longDay(until)}.`, "/paiements");
       this.mail.later(payment.user.email, `Paiement reçu : ${payment.plan.name}`, [
         `Bonjour ${payment.user.name},`,
         `Nous avons reçu ${payment.amount} FCFA pour ${payment.plan.name}, ${payment.months} mois. Référence : ${id}.`,
-        `Votre abonnement va jusqu'au ${new Intl.DateTimeFormat("fr-FR", { dateStyle: "long", timeZone: "Africa/Douala" }).format(until)}.`,
+        `Votre abonnement va jusqu'au ${longDay(until)}.`,
       ], { label: "Voir mon abonnement", path: "/abonnements" });
+    }
     return status;
   }
 
@@ -138,6 +153,7 @@ export class PaymentsService {
       : { planSlug: smallest!.slug, startedAt: now, renewsAt: addMonths(now, 1), seats: 1, trial: false, reminded: 0 };
     if (running) await db.subscription.update({ where: { userId: sponsor.id }, data });
     else await db.subscription.upsert({ where: { userId: sponsor.id }, create: { userId: sponsor.id, ...data } as Subscription, update: data });
+    this.notices.tell(sponsor.id, "Un mois offert, merci !", "Une personne que vous avez parrainée vient de s'abonner. Un mois est ajouté à votre abonnement.", "/abonnements");
     this.mail.later(sponsor.email, "Un mois offert, merci !", [
       `Bonjour ${sponsor.name},`,
       "Une personne que vous avez parrainée vient de s'abonner à Zendaya. Un mois est ajouté à votre abonnement.",
@@ -154,26 +170,32 @@ export class PaymentsService {
 
   /** Les paiements encore en attente sont redemandés : la notification a pu se perdre. */
   async of(userId: number) {
-    if (this.till) {
-      const pending = await this.prisma.payment.findMany({
-        where: { userId, status: "attente", at: { gt: new Date(Date.now() - PENDING) } }, orderBy: { at: "desc" }, take: 3, select: { id: true },
-      });
-      // Quatre secondes au plus : la page ne reste pas bloquée si CinetPay traîne.
-      const asked = Promise.allSettled(pending.map(({ id }) => this.settle(id)));
-      await Promise.race([asked, setTimeout(4_000, null, { ref: false })]);
-    }
+    const pending = await this.prisma.payment.findMany({
+      where: { userId, status: "attente", at: { gt: new Date(Date.now() - PENDING) } }, orderBy: { at: "desc" }, take: 3, select: { id: true },
+    });
+    // Quatre secondes au plus : la page ne reste pas bloquée si le service traîne.
+    const asked = Promise.allSettled(pending.map(({ id }) => this.settle(id)));
+    await Promise.race([asked, setTimeout(4_000, null, { ref: false })]);
     const rows = await this.prisma.payment.findMany({
       // Une page de paiement ouverte puis laissée n'est pas un paiement.
       where: { userId, OR: [{ status: { not: "attente" } }, { at: { gt: new Date(Date.now() - PENDING) } }] },
       orderBy: { at: "desc" }, take: 100, include: { plan: true },
     });
-    return { open: this.till !== null, payments: rows.map((row) => ({ ...told(row), name: row.plan.name })) };
+    const methods = await this.cash.methods(await this.inTeam(userId));
+    return { open: methods.length > 0, methods, payments: rows.map((row) => ({ ...told(row), name: row.plan.name })) };
+  }
+
+  /** CamPay ne prévient qu'une fois, et la personne peut fermer la page : on redemande donc nous-mêmes. */
+  async sweep(since: number) {
+    const rows = await this.prisma.payment.findMany({
+      where: { status: "attente", at: { gt: new Date(Date.now() - Math.min(since, PENDING)) } }, orderBy: { at: "desc" }, take: 100, select: { id: true },
+    });
+    for (const { id } of rows) await this.settle(id).catch(() => null);
   }
 
   // --- Pour la console ---
 
-  async all(page: number, status?: Payment["status"]) {
-    const where = status ? { status } : {};
+  async all(page: number, where: Partial<Pick<Payment, "status" | "method" | "provider">>) {
     const [rows, total] = await Promise.all([
       this.prisma.payment.findMany({
         where, orderBy: { at: "desc" }, take: PAGE, skip: page * PAGE, include: { plan: true, user: { select: { id: true, name: true, email: true } } },

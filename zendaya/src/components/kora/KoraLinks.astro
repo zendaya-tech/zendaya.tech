@@ -1,0 +1,19 @@
+---
+/** Le menu de la page Kora : ses propres parties, et rien d'autre. */
+import { language, translate } from "../../i18n";
+
+const { mobile = false } = Astro.props as { mobile?: boolean };
+const t = translate(language(Astro.url.pathname));
+const links = [
+  { label: t("Assistant", "Assistant"), href: "#kora-assistant" },
+  { label: t("Espaces", "Spaces"), href: "#kora-spaces" },
+  { label: t("Outils", "Tools"), href: "#kora-tools" },
+  { label: t("Addons", "Addons"), href: "#kora-addons" },
+  { label: t("Boutique", "Shop"), href: "#kora-shop" },
+  { label: t("Vie privée", "Privacy"), href: "#kora-privacy" },
+];
+---
+
+<ul class:list={["site-nav-links", { "site-nav-links--mobile": mobile }]}>
+  {links.map((link) => <li><a href={link.href}>{link.label}</a></li>)}
+</ul>

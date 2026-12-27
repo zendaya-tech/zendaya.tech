@@ -12,13 +12,17 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as AppRouteImport } from './routes/_app'
 import { Route as ConnexionRouteImport } from './routes/connexion'
 import { Route as AppIndexRouteImport } from './routes/_app.index'
+import { Route as AppAbonnementsRouteImport } from './routes/_app.abonnements'
 import { Route as AppApplicationsRouteImport } from './routes/_app.applications'
 import { Route as AppBoutiqueRouteImport } from './routes/_app.boutique'
 import { Route as AppDemandesRouteImport } from './routes/_app.demandes'
 import { Route as AppIaRouteImport } from './routes/_app.ia'
 import { Route as AppJournalRouteImport } from './routes/_app.journal'
+import { Route as AppKoraRouteImport } from './routes/_app.kora'
+import { Route as AppMessagesRouteImport } from './routes/_app.messages'
 import { Route as AppOffresRouteImport } from './routes/_app.offres'
 import { Route as AppPaiementsRouteImport } from './routes/_app.paiements'
+import { Route as AppReglagesRouteImport } from './routes/_app.reglages'
 import { Route as AppUtilisateursRouteImport } from './routes/_app.utilisateurs'
 import { Route as AppUtilisateursIdRouteImport } from './routes/_app.utilisateurs_.$id'
 
@@ -34,6 +38,11 @@ const ConnexionRoute = ConnexionRouteImport.update({
 const AppIndexRoute = AppIndexRouteImport.update({
   id: '/',
   path: '/',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppAbonnementsRoute = AppAbonnementsRouteImport.update({
+  id: '/abonnements',
+  path: '/abonnements',
   getParentRoute: () => AppRoute,
 } as any)
 const AppApplicationsRoute = AppApplicationsRouteImport.update({
@@ -61,6 +70,16 @@ const AppJournalRoute = AppJournalRouteImport.update({
   path: '/journal',
   getParentRoute: () => AppRoute,
 } as any)
+const AppKoraRoute = AppKoraRouteImport.update({
+  id: '/kora',
+  path: '/kora',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppMessagesRoute = AppMessagesRouteImport.update({
+  id: '/messages',
+  path: '/messages',
+  getParentRoute: () => AppRoute,
+} as any)
 const AppOffresRoute = AppOffresRouteImport.update({
   id: '/offres',
   path: '/offres',
@@ -69,6 +88,11 @@ const AppOffresRoute = AppOffresRouteImport.update({
 const AppPaiementsRoute = AppPaiementsRouteImport.update({
   id: '/paiements',
   path: '/paiements',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppReglagesRoute = AppReglagesRouteImport.update({
+  id: '/reglages',
+  path: '/reglages',
   getParentRoute: () => AppRoute,
 } as any)
 const AppUtilisateursRoute = AppUtilisateursRouteImport.update({
@@ -85,25 +109,33 @@ const AppUtilisateursIdRoute = AppUtilisateursIdRouteImport.update({
 export interface FileRoutesByFullPath {
   '/': typeof AppIndexRoute
   '/connexion': typeof ConnexionRoute
+  '/abonnements': typeof AppAbonnementsRoute
   '/applications': typeof AppApplicationsRoute
   '/boutique': typeof AppBoutiqueRoute
   '/demandes': typeof AppDemandesRoute
   '/ia': typeof AppIaRoute
   '/journal': typeof AppJournalRoute
+  '/kora': typeof AppKoraRoute
+  '/messages': typeof AppMessagesRoute
   '/offres': typeof AppOffresRoute
   '/paiements': typeof AppPaiementsRoute
+  '/reglages': typeof AppReglagesRoute
   '/utilisateurs': typeof AppUtilisateursRoute
   '/utilisateurs/$id': typeof AppUtilisateursIdRoute
 }
 export interface FileRoutesByTo {
   '/connexion': typeof ConnexionRoute
+  '/abonnements': typeof AppAbonnementsRoute
   '/applications': typeof AppApplicationsRoute
   '/boutique': typeof AppBoutiqueRoute
   '/demandes': typeof AppDemandesRoute
   '/ia': typeof AppIaRoute
   '/journal': typeof AppJournalRoute
+  '/kora': typeof AppKoraRoute
+  '/messages': typeof AppMessagesRoute
   '/offres': typeof AppOffresRoute
   '/paiements': typeof AppPaiementsRoute
+  '/reglages': typeof AppReglagesRoute
   '/utilisateurs': typeof AppUtilisateursRoute
   '/': typeof AppIndexRoute
   '/utilisateurs/$id': typeof AppUtilisateursIdRoute
@@ -112,13 +144,17 @@ export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/_app': typeof AppRouteWithChildren
   '/connexion': typeof ConnexionRoute
+  '/_app/abonnements': typeof AppAbonnementsRoute
   '/_app/applications': typeof AppApplicationsRoute
   '/_app/boutique': typeof AppBoutiqueRoute
   '/_app/demandes': typeof AppDemandesRoute
   '/_app/ia': typeof AppIaRoute
   '/_app/journal': typeof AppJournalRoute
+  '/_app/kora': typeof AppKoraRoute
+  '/_app/messages': typeof AppMessagesRoute
   '/_app/offres': typeof AppOffresRoute
   '/_app/paiements': typeof AppPaiementsRoute
+  '/_app/reglages': typeof AppReglagesRoute
   '/_app/utilisateurs': typeof AppUtilisateursRoute
   '/_app/': typeof AppIndexRoute
   '/_app/utilisateurs_/$id': typeof AppUtilisateursIdRoute
@@ -128,25 +164,33 @@ export interface FileRouteTypes {
   fullPaths:
     | '/'
     | '/connexion'
+    | '/abonnements'
     | '/applications'
     | '/boutique'
     | '/demandes'
     | '/ia'
     | '/journal'
+    | '/kora'
+    | '/messages'
     | '/offres'
     | '/paiements'
+    | '/reglages'
     | '/utilisateurs'
     | '/utilisateurs/$id'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/connexion'
+    | '/abonnements'
     | '/applications'
     | '/boutique'
     | '/demandes'
     | '/ia'
     | '/journal'
+    | '/kora'
+    | '/messages'
     | '/offres'
     | '/paiements'
+    | '/reglages'
     | '/utilisateurs'
     | '/'
     | '/utilisateurs/$id'
@@ -154,13 +198,17 @@ export interface FileRouteTypes {
     | '__root__'
     | '/_app'
     | '/connexion'
+    | '/_app/abonnements'
     | '/_app/applications'
     | '/_app/boutique'
     | '/_app/demandes'
     | '/_app/ia'
     | '/_app/journal'
+    | '/_app/kora'
+    | '/_app/messages'
     | '/_app/offres'
     | '/_app/paiements'
+    | '/_app/reglages'
     | '/_app/utilisateurs'
     | '/_app/'
     | '/_app/utilisateurs_/$id'
@@ -192,6 +240,13 @@ declare module '@tanstack/react-router' {
       path: '/'
       fullPath: '/'
       preLoaderRoute: typeof AppIndexRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/abonnements': {
+      id: '/_app/abonnements'
+      path: '/abonnements'
+      fullPath: '/abonnements'
+      preLoaderRoute: typeof AppAbonnementsRouteImport
       parentRoute: typeof AppRoute
     }
     '/_app/applications': {
@@ -229,6 +284,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppJournalRouteImport
       parentRoute: typeof AppRoute
     }
+    '/_app/kora': {
+      id: '/_app/kora'
+      path: '/kora'
+      fullPath: '/kora'
+      preLoaderRoute: typeof AppKoraRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/messages': {
+      id: '/_app/messages'
+      path: '/messages'
+      fullPath: '/messages'
+      preLoaderRoute: typeof AppMessagesRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/_app/offres': {
       id: '/_app/offres'
       path: '/offres'
@@ -241,6 +310,13 @@ declare module '@tanstack/react-router' {
       path: '/paiements'
       fullPath: '/paiements'
       preLoaderRoute: typeof AppPaiementsRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/reglages': {
+      id: '/_app/reglages'
+      path: '/reglages'
+      fullPath: '/reglages'
+      preLoaderRoute: typeof AppReglagesRouteImport
       parentRoute: typeof AppRoute
     }
     '/_app/utilisateurs': {
@@ -261,26 +337,34 @@ declare module '@tanstack/react-router' {
 }
 
 interface AppRouteChildren {
+  AppAbonnementsRoute: typeof AppAbonnementsRoute
   AppApplicationsRoute: typeof AppApplicationsRoute
   AppBoutiqueRoute: typeof AppBoutiqueRoute
   AppDemandesRoute: typeof AppDemandesRoute
   AppIaRoute: typeof AppIaRoute
   AppJournalRoute: typeof AppJournalRoute
+  AppKoraRoute: typeof AppKoraRoute
+  AppMessagesRoute: typeof AppMessagesRoute
   AppOffresRoute: typeof AppOffresRoute
   AppPaiementsRoute: typeof AppPaiementsRoute
+  AppReglagesRoute: typeof AppReglagesRoute
   AppUtilisateursRoute: typeof AppUtilisateursRoute
   AppIndexRoute: typeof AppIndexRoute
   AppUtilisateursIdRoute: typeof AppUtilisateursIdRoute
 }
 
 const AppRouteChildren: AppRouteChildren = {
+  AppAbonnementsRoute: AppAbonnementsRoute,
   AppApplicationsRoute: AppApplicationsRoute,
   AppBoutiqueRoute: AppBoutiqueRoute,
   AppDemandesRoute: AppDemandesRoute,
   AppIaRoute: AppIaRoute,
   AppJournalRoute: AppJournalRoute,
+  AppKoraRoute: AppKoraRoute,
+  AppMessagesRoute: AppMessagesRoute,
   AppOffresRoute: AppOffresRoute,
   AppPaiementsRoute: AppPaiementsRoute,
+  AppReglagesRoute: AppReglagesRoute,
   AppUtilisateursRoute: AppUtilisateursRoute,
   AppIndexRoute: AppIndexRoute,
   AppUtilisateursIdRoute: AppUtilisateursIdRoute,

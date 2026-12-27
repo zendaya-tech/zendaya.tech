@@ -9,6 +9,7 @@ import { AppModule } from "../src/app.module.js";
 import { AppConfig } from "../src/config/config.js";
 import { OPTIONS, setup } from "../src/setup.js";
 import { UPSTREAM, type Upstream } from "../src/ai/ai.service.js";
+import { RELEASES } from "../src/kora/kora.service.js";
 import { TILL, type Till } from "../src/payments/till.js";
 import { POSTMAN, type Postman } from "../src/mail/mail.service.js";
 
@@ -51,6 +52,7 @@ export async function start(options: { shopDir: string; owners?: number[]; till?
     .overrideProvider(POSTMAN).useValue(options.postman ?? null)
     // Aucun essai ne sort de cette machine.
     .overrideProvider(UPSTREAM).useValue(options.ia ?? (() => Promise.reject(new Error("pas de réseau"))))
+    .overrideProvider(RELEASES).useValue(async () => [{ version: "1.0.0", count: 7 }])
     .compile();
   const app = setup(module.createNestApplication<NestExpressApplication>(OPTIONS));
   await app.listen(0, "127.0.0.1");

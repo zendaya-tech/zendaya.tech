@@ -31,6 +31,3 @@ export const LEADERS: Leader[] = [
     bio: "",
   },
 ];
-
-/** Le dirigeant mis en avant sur l'accueil. */
-export const FEATURED = LEADERS[0]!;
