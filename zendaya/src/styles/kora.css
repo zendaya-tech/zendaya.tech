@@ -54,7 +54,6 @@
   --w-fav-l: 26%;
 }
 .kora [id] { scroll-margin-top: 96px; }
-.kora .site-header { --nav-violet: #3b1f8f; --nav-open: #2a1569; }
 
 .k-shell { position: relative; width: min(100% - clamp(36px, 9vw, 144px), 1320px); margin-inline: auto; }
 .k-visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }

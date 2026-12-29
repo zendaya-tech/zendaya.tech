@@ -1,0 +1,176 @@
+---
+import BaseLayout from "../layouts/BaseLayout.astro";
+import Header from "../components/Header.astro";
+import Footer from "../components/Footer.astro";
+import Currency from "../components/Currency.astro";
+import { language, localizedHref, translate } from "../i18n";
+import "../styles/studio.css";
+import "../styles/cards.css";
+import "../styles/store.css";
+
+const locale = language(Astro.url.pathname);
+const t = translate(locale);
+---
+
+<BaseLayout title={t("Panier | Zendaya Technology", "Cart | Zendaya Technology")} description={t("Votre panier sur la boutique Zendaya.", "Your cart on the Zendaya shop.")}>
+  <Header />
+  <main class="studio">
+    <section class="store" aria-labelledby="cart-title">
+      <div class="studio-shell">
+        <h1 id="cart-title">{t("Votre panier", "Your cart")}</h1>
+        <div class="cards" data-cart>
+          <div class="store__empty" data-state role="status">
+            <p>{t("Chargement du panier…", "Loading your cart…")}</p>
+            <a class="studio-button" href={localizedHref(locale, "/boutique/")} hidden>{t("Voir la boutique", "Visit the shop")}</a>
+          </div>
+          <div class="cart" data-full hidden>
+            <div class="cart__left">
+              <Currency />
+              <ul class="cart__lines" data-lines></ul>
+              <p class="cart__total"><span>{t("Total", "Total")}<span data-delivery>{t(", sans la livraison", ", before delivery")}</span></span> <strong data-total><span data-price="xaf"></span><span data-price="eur"></span></strong></p>
+            </div>
+            <div class="cart__form" data-digital hidden>
+              <h2>{t("Commander", "Place your order")}</h2>
+              <p>{t("Votre panier contient un fichier à télécharger. Avec votre compte Zendaya, vous le retrouvez à tout moment dans Mes achats.", "Your cart contains a file to download. With your Zendaya account, you can find it any time in My purchases.")}</p>
+              <a class="card__button" data-account>{t("Continuer avec mon compte", "Continue with my account")}</a>
+            </div>
+            <form class="cart__form" data-order>
+              <h2>{t("Commander", "Place your order")}</h2>
+              <p>{t("Vous ne payez rien maintenant. L’équipe vous contacte pour la livraison et le paiement.", "You pay nothing now. The team contacts you about delivery and payment.")}</p>
+              <label><span>{t("Votre nom", "Your name")}</span><input name="name" required maxlength="80" autocomplete="name" /></label>
+              <label><span>{t("Téléphone ou e-mail", "Phone or email")}</span><input name="contact" required maxlength="120" autocomplete="tel" /></label>
+              <label><span>{t("Pays, ville et quartier", "Country, city and area")}</span><input name="place" required maxlength="200" autocomplete="street-address" /></label>
+              <label><span>{t("Une précision ? (facultatif)", "Anything to add? (optional)")}</span><textarea name="note" rows="3" maxlength="500"></textarea></label>
+              <label class="cart__trap" aria-hidden="true">Site<input name="site" tabindex="-1" autocomplete="off" /></label>
+              <p class="cart__error" data-error role="alert"></p>
+              <button class="card__button">{t("Envoyer la commande", "Send the order")}</button>
+              <a class="studio-link" data-account>{t("Ou commander avec mon compte, pour suivre l’achat", "Or order with my account to track it")}</a>
+            </form>
+          </div>
+        </div>
+        <template data-line>
+          <li>
+            <img alt="" width="96" height="72" />
+            <div><strong></strong><span data-option></span><span data-gone hidden>{t("N’est plus en vente", "No longer available")}</span></div>
+            <input type="number" min="1" inputmode="numeric" />
+            <p><span data-price="xaf"></span><span data-price="eur"></span></p>
+            <button type="button" class="studio-link">{t("Retirer", "Remove")}</button>
+          </li>
+        </template>
+      </div>
+    </section>
+  </main>
+  <Footer />
+  <script>
+    import { API_URL } from "../config";
+    import { accountHref, fillPrice, MOST, nameOf, photoOf, products, readCart, sizeOf, t, writeCart, type Product } from "../scripts/store";
+    const state = document.querySelector<HTMLElement>("[data-state]")!;
+    const full = document.querySelector<HTMLElement>("[data-full]")!;
+    const member = document.querySelector<HTMLElement>("[data-digital]")!;
+    const list = document.querySelector<HTMLElement>("[data-lines]")!;
+    const model = document.querySelector<HTMLTemplateElement>("[data-line]")!;
+    const form = document.querySelector<HTMLFormElement>("[data-order]")!;
+    const error = form.querySelector<HTMLElement>("[data-error]")!;
+    const send = form.querySelector("button")!;
+    let known = new Map<number, Product>();
+    // Le même envoi, répété après une coupure, ne fait qu'une commande ; un panier changé en fait une autre.
+    let key = crypto.randomUUID();
+
+    function say(text: string, shop = true) {
+      full.hidden = true;
+      state.hidden = false;
+      state.querySelector("p")!.textContent = text;
+      state.querySelector("a")!.hidden = !shop;
+    }
+    // Le compte rend le panier par ici, pour le changer. Il part avec la personne : il ne reste pas en double.
+    const back = new URLSearchParams(location.hash.slice(1)).get("panier");
+    if (back) {
+      try { localStorage.setItem("panier", back); } catch { /* navigation privée */ }
+      writeCart(readCart());
+      history.replaceState(null, "", location.pathname);
+    }
+    for (const link of document.querySelectorAll<HTMLAnchorElement>("[data-account]")) link.addEventListener("click", (event) => {
+      event.preventDefault();
+      const href = accountHref(readCart());
+      writeCart([]);
+      location.assign(href);
+    });
+    const total = () => fillPrice(document.querySelector("[data-total]")!, readCart().flatMap(({ id, count }) => { const one = known.get(id); return one ? [{ price: one.price, count }] : []; }));
+
+    function draw() {
+      const cart = readCart();
+      if (cart.length === 0) return say(t("Votre panier est vide.", "Your cart is empty."));
+      state.hidden = true;
+      full.hidden = false;
+      const digital = cart.some(({ id }) => known.get(id)?.file);
+      member.hidden = !digital;
+      form.hidden = digital;
+      document.querySelector<HTMLElement>("[data-delivery]")!.hidden = cart.every(({ id }) => known.get(id)?.file);
+      for (const link of document.querySelectorAll<HTMLAnchorElement>("[data-account]")) link.href = accountHref(cart);
+      list.replaceChildren(...cart.map(({ id, option, count }) => {
+        const row = (model.content.cloneNode(true) as DocumentFragment).firstElementChild as HTMLElement;
+        const one = known.get(id);
+        const same = (line: { id: number; option: string }) => line.id === id && line.option === option;
+        const name = one ? nameOf(one) : t("Article", "Item");
+        row.querySelector("strong")!.textContent = name;
+        row.querySelector("[data-option]")!.textContent = one?.file ? `${one.file.type} · ${sizeOf(one.file.size)}` : option;
+        const field = row.querySelector("input")!;
+        const remove = row.querySelector("button")!;
+        remove.setAttribute("aria-label", t(`Retirer ${name} ${option}`, `Remove ${name} ${option}`));
+        remove.addEventListener("click", () => { key = crypto.randomUUID(); writeCart(readCart().filter((line) => !same(line))); draw(); });
+        if (!one) {
+          row.querySelector<HTMLElement>("[data-gone]")!.hidden = false;
+          row.querySelector("img")!.style.visibility = "hidden";
+          field.hidden = true;
+          return row;
+        }
+        row.querySelector("img")!.src = photoOf(one);
+        fillPrice(row, [{ price: one.price, count }]);
+        field.hidden = one.file !== null;
+        field.value = String(count);
+        field.max = String(Math.max(1, Math.min(MOST, one.stock ?? MOST)));
+        field.setAttribute("aria-label", t(`Quantité de ${name} ${option}`, `Quantity of ${name} ${option}`));
+        field.addEventListener("change", () => {
+          const wanted = Math.min(Number(field.max), Math.max(1, Math.trunc(Number(field.value)) || 1));
+          field.value = String(wanted);
+          key = crypto.randomUUID();
+          writeCart(readCart().map((line) => (same(line) ? { ...line, count: wanted } : line)));
+          fillPrice(row, [{ price: one.price, count: wanted }]);
+          total();
+        });
+        return row;
+      }));
+      total();
+    }
+
+    form.addEventListener("submit", async (event) => {
+      event.preventDefault();
+      if (send.disabled) return;
+      send.disabled = true;
+      error.textContent = "";
+      const body = new URLSearchParams(new FormData(form) as unknown as Record<string, string>);
+      body.set("key", key);
+      body.set("cart", JSON.stringify(readCart()));
+      body.set("currency", document.documentElement.dataset.currency ?? "xaf");
+      try {
+        const response = await fetch(`${API_URL}/api/store/orders`, { method: "POST", body, signal: AbortSignal.timeout(20_000) });
+        const answer = await response.json() as { number?: number; message?: string };
+        if (!response.ok) {
+          error.textContent = answer.message ?? t("La commande n’est pas partie. Réessayez.", "The order was not sent. Try again.");
+          return;
+        }
+        writeCart([]);
+        say(t(`Merci. Votre commande n° ${answer.number} est bien reçue, l’équipe vous contacte bientôt.`, `Thank you. We received your order no. ${answer.number}, and the team will contact you soon.`));
+        state.scrollIntoView({ block: "center" });
+      } catch {
+        error.textContent = t("La commande n’est pas partie. Vérifiez votre connexion et réessayez.", "The order was not sent. Check your connection and try again.");
+      } finally {
+        send.disabled = false;
+      }
+    });
+
+    if (readCart().length === 0) draw();
+    else products().then((all) => { known = new Map(all.map((one) => [one.id, one])); draw(); })
+      .catch(() => say(t("La boutique ne répond pas. Votre panier est gardé : rechargez la page dans un instant.", "The shop is not responding. Your cart is saved: reload the page in a moment."), false));
+  </script>
+</BaseLayout>

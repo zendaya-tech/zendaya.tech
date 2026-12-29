@@ -1,9 +1,17 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useAction, Wrong } from "../components/action";
 import { amount, useT } from "../i18n";
+import { euros } from "../zone";
 import { METHODS } from "../methods";
 import { getPayments, getReceipt, type Payment } from "../server/account";
 import * as ui from "../ui";
+
+/** Les FCFA et les euros ne s'additionnent pas. */
+function totals(paid: { amount: number; euros: number | null }[]): string {
+  const francs = paid.reduce((sum, one) => sum + (one.euros === null ? one.amount : 0), 0);
+  const cents = paid.reduce((sum, one) => sum + (one.euros ?? 0), 0);
+  return [francs > 0 ? amount(francs) : "", cents > 0 ? euros(cents) : ""].filter(Boolean).join(" + ");
+}
 
 export const Route = createFileRoute("/_app/paiements")({
   component: Paiements,
@@ -40,7 +48,7 @@ function Paiements() {
           <p className={ui.eyebrow}>{t("Paiements")}</p>
           <h1 className={ui.pageTitle}>{t("Vos paiements.")}</h1>
         </div>
-        {paid.length > 0 ? <p className={ui.meta}>{t("{total} payés en tout", { total: amount(paid.reduce((sum, one) => sum + one.amount, 0)) })}</p> : null}
+        {paid.length > 0 ? <p className={ui.meta}>{t("{total} payés en tout", { total: totals(paid) })}</p> : null}
       </header>
 
       {payments.some((one) => one.status === "attente") ? (
@@ -57,7 +65,7 @@ function Paiements() {
           {payments.map((payment) => (
             <li className={ui.listItem} key={payment.id}>
               <span className={ui.listBody}>
-                <span className={ui.listTitle}>{payment.name} · {amount(payment.amount)}</span>
+                <span className={ui.listTitle}>{payment.name} · {payment.euros === null ? amount(payment.amount) : euros(payment.euros)}</span>
                 <span className={ui.listText}>
                   {payment.date} · {t(payment.months === 1 ? "1 mois" : "{count} mois", { count: payment.months })}{payment.seats > 1 ? ` · ${t("{count} personnes", { count: payment.seats })}` : ""}
                 </span>

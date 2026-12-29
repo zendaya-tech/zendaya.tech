@@ -55,6 +55,7 @@ model User {
   trialAt      DateTime? @map("trial_at") @db.Timestamptz(3)
   referredBy   User?     @relation("Parrainage", fields: [referredById], references: [id], onDelete: SetNull)
   referred     User[]    @relation("Parrainage")
+  purchases    Purchase[]
 
   recoveryCodes RecoveryCode[]
   loginCodes    LoginCode[]
@@ -432,8 +433,14 @@ model Plan {
   name          String
   summary       String
   benefits      String[]
-  /// Des francs CFA entiers, par mois.
+  summaryEn     String         @default("") @map("summary_en")
+  benefitsEn    String[]       @default([]) @map("benefits_en")
+  /// Celle que l'on conseille : une seule.
+  featured      Boolean        @default(false)
+  /// Le prix d'Afrique : des francs CFA entiers, par mois.
   price         Int
+  /// Le prix international, en centimes d'euro. Zéro : le même qu'en Afrique.
+  world         Int            @default(0)
   /// Les jetons d'IA de Kora, par semaine et par personne.
   aiWeekly      Int            @default(0) @map("ai_weekly")
   rank          Int
@@ -486,7 +493,12 @@ model Payment {
   planSlug  String      @map("plan")
   months    Int
   seats     Int         @default(1)
+  /// En FCFA, même quand le service a encaissé des euros.
   amount    Int
+  /// Ce que le service a encaissé, en centimes, si ce sont des euros.
+  euros     Int?
+  /// Le tarif : « cfa », « afrique » ou « monde ».
+  zone      String      @default("cfa")
   status    OrderStatus @default(attente)
   /// « orange », « mtn » ou « carte ».
   method    String      @default("")
@@ -563,6 +575,8 @@ model AiSettings {
   provider   String @default("deepseek")
   /// Des jetons par semaine, sans abonnement. Avec un abonnement, l'offre décide.
   freeWeekly Int    @default(500000) @map("free_weekly")
+  /// Les questions par jour depuis zendaya.tech, tout le monde compris ; 0 ferme.
+  siteDaily  Int    @default(300) @map("site_daily")
 
   @@map("ai_settings")
 }
@@ -587,6 +601,28 @@ model AiUsage {
   @@id([userId, day])
   @@index([day])
   @@map("ai_usage")
+}
+
+/// Les questions posées depuis zendaya.tech, par jour : leur nombre, jamais leur texte.
+model SiteQuestions {
+  day    DateTime @id @db.Date
+  asked  Int
+  tokens BigInt   @default(0)
+
+  @@map("site_questions")
+}
+
+/// La bande d'actualités, en haut de zendaya.tech.
+model News {
+  id     Int       @id @default(autoincrement())
+  text   String
+  textEn String    @default("") @map("text_en")
+  /// Une page du site, une adresse https, ou vide.
+  url    String    @default("")
+  /// Le dernier jour où elle se voit.
+  until  DateTime? @db.Date
+
+  @@map("news")
 }
 
 // --- Relation client ---
@@ -692,4 +728,93 @@ model AuditEntry {
   actor      User?    @relation(fields: [actorId], references: [id], onDelete: SetNull)
 
   @@map("audit")
+}
+
+// --- La boutique de Zendaya ---
+
+model Product {
+  id       Int      @id @default(autoincrement())
+  name     String
+  nameEn   String   @default("") @map("name_en")
+  about    String   @default("")
+  aboutEn  String   @default("") @map("about_en")
+  category String   @default("")
+  /// Des francs CFA entiers.
+  price    Int
+  /// Les tailles ou les couleurs à choisir.
+  options  String[] @default([])
+  /// Vide : il n'est pas compté.
+  stock    Int?
+  hidden   Boolean  @default(false)
+  photo    Bytes?
+  /// Le début de son empreinte : l'adresse de la photo change avec elle.
+  photoTag String   @default("") @map("photo_tag")
+  /// Un produit numérique : ce que l'on télécharge après l'achat.
+  fileId   String?  @unique @map("file_id")
+  at       DateTime @default(now()) @db.Timestamptz(3)
+  file     StoreFile? @relation(fields: [fileId], references: [id], onDelete: Restrict)
+
+  @@map("products")
+}
+
+/// Un fichier en vente. Son contenu est sur le disque (FICHIERS_DIR), sous ce numéro.
+model StoreFile {
+  id      String   @id
+  name    String
+  size    Int
+  at      DateTime @default(now()) @db.Timestamptz(3)
+  product Product?
+
+  @@map("store_files")
+}
+
+enum PurchasePay {
+  /// Rien à payer en ligne : l'équipe rappelle.
+  sans
+  attente
+  payee
+  refusee
+
+  @@map("purchase_pay")
+}
+
+enum PurchaseStatus {
+  nouvelle
+  confirmee
+  livree
+  annulee
+
+  @@map("purchase_status")
+}
+
+/// Une commande de la boutique, avec ou sans compte. L'équipe rappelle, sauf si elle est payée en ligne.
+model Purchase {
+  id      Int            @id @default(autoincrement())
+  /// Tirée par le navigateur : le même envoi, deux fois, ne fait qu'une commande.
+  key     String         @unique
+  name    String
+  contact String
+  place   String
+  note    String         @default("")
+  /// Les articles tels qu'ils étaient : nom, choix, nombre et prix.
+  lines   Json
+  total   Int
+  /// En centimes, si la personne a commandé en euros.
+  euros   Int?
+  status  PurchaseStatus @default(nouvelle)
+  at      DateTime       @default(now()) @db.Timestamptz(3)
+  userId  Int?           @map("user_id")
+  /// Le paiement en ligne, comme pour un abonnement. `orderId` : notre numéro chez le service.
+  orderId   String?     @unique @map("order_id")
+  pay       PurchasePay @default(sans)
+  method    String      @default("")
+  provider  String      @default("")
+  reference String      @default("")
+  test      Boolean     @default(false)
+  paidAt    DateTime?   @map("paid_at") @db.Timestamptz(3)
+  user      User?       @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  @@index([status])
+  @@index([userId])
+  @@map("purchases")
 }

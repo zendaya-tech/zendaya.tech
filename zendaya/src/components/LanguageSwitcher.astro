@@ -14,9 +14,9 @@ const t = translate(locale);
 </div>
 
 <style>
-  .language-switcher { display: inline-flex; gap: 2px; flex: none; align-items: center; padding: 3px; border: 1px solid currentColor; border-radius: 999px; }
+  .language-switcher { display: inline-flex; gap: 2px; flex: none; align-items: center; padding: 3px; border: 1px solid var(--nav-edge); border-radius: 999px; }
   .language-switcher a { display: grid; place-items: center; min-width: 32px; min-height: 32px; border-radius: 999px; font: 650 .75rem/1 var(--font-sans); }
-  .language-switcher a[aria-current="page"] { background: #fff; color: #32166c; }
+  .language-switcher a[aria-current="page"] { background: var(--nav-fill); color: var(--nav-on-fill); }
   .language-switcher a:hover { text-decoration: underline; text-underline-offset: .2em; }
 </style>
 

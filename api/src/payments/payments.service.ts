@@ -2,12 +2,13 @@ import { randomUUID } from "node:crypto";
 import { setTimeout } from "node:timers/promises";
 import { Injectable } from "@nestjs/common";
 import { AccountsService } from "../accounts/accounts.service.js";
+import { euroCents, francsOf, written } from "../common/money.js";
 import { Refusal } from "../common/refusal.js";
 import { AppConfig } from "../config/config.js";
 import type { Payment, Plan, Subscription } from "../generated/prisma/client.js";
 import { MailService } from "../mail/mail.service.js";
 import { NoticesService } from "../notices/notices.service.js";
-import { PlansService } from "../plans/plans.service.js";
+import { PlansService, worldOf } from "../plans/plans.service.js";
 import { type Db, PrismaService } from "../prisma/prisma.service.js";
 import { CashService } from "./cash.service.js";
 import { receipt } from "./receipt.js";
@@ -19,8 +20,8 @@ const PAGE = 50;
 const PENDING = 2 * DAY;
 
 const longDay = (at: Date) => new Intl.DateTimeFormat("fr-FR", { dateStyle: "long", timeZone: "Africa/Douala" }).format(at);
-const told = ({ id, planSlug, months, seats, amount, status, method, provider, test, at, paidAt }: Payment) => ({
-  id, plan: planSlug, months, seats, amount, status, method, provider, test, at: at.getTime(), paid_at: paidAt?.getTime() ?? null,
+const told = ({ id, planSlug, months, seats, amount, euros, zone, status, method, provider, test, at, paidAt }: Payment) => ({
+  id, plan: planSlug, months, seats, amount, euros, zone, status, method, provider, test, at: at.getTime(), paid_at: paidAt?.getTime() ?? null,
 });
 
 function addMonths(from: Date, months: number): Date {
@@ -31,8 +32,19 @@ function addMonths(from: Date, months: number): Date {
   return to;
 }
 
+/** « cfa » : le prix d'Afrique en FCFA ; « afrique » : le même en euros ; « monde » : le tarif international. */
+export const ZONES = ["cfa", "afrique", "monde"] as const;
+export type Zone = (typeof ZONES)[number];
+
 /** Douze mois au prix de dix. */
-export const priceOf = (plan: Pick<Plan, "price">, months: number, seats: number) => plan.price * seats * (months === 12 ? 10 : months);
+const share = (months: number, seats: number) => seats * (months === 12 ? 10 : months);
+export const priceOf = (plan: Pick<Plan, "price">, months: number, seats: number) => plan.price * share(months, seats);
+/** Le prix en euros, et le même en FCFA pour un service qui n'encaisse que ça. */
+export function quote(plan: Pick<Plan, "price" | "world">, zone: Zone, months: number, seats: number): { amount: number; euros?: number } {
+  const count = share(months, seats);
+  if (zone === "monde") return { amount: francsOf(worldOf(plan) * count), euros: worldOf(plan) * count };
+  return { amount: plan.price * count, ...(zone === "afrique" ? { euros: euroCents(plan.price) * count } : {}) };
+}
 
 type Mine = Subscription & { plan: Plan };
 const rate = (plan: Pick<Plan, "price">, seats: number) => plan.price * seats;
@@ -72,7 +84,7 @@ export class PaymentsService {
     return this.accounts.roleOf(await this.accounts.user(userId)) !== "member";
   }
 
-  async buy(userId: number, slug: string, months: number, seats: number, method?: Method) {
+  async buy(userId: number, slug: string, months: number, seats: number, method: Method | undefined, zone: Zone) {
     const [plan, mine, team] = await Promise.all([this.plans.get(slug), this.mine(userId), this.inTeam(userId)]);
     const same = mine?.planSlug === slug;
     if (plan.price === 0) throw new Refusal(409, "Cette offre est gratuite : écrivez-nous pour l'activer.");
@@ -84,11 +96,11 @@ export class PaymentsService {
         : `Vous pourrez passer à ${plan.name} à la fin de votre abonnement ${mine.plan.name}.`);
 
     const id = randomUUID().replaceAll("-", "");
-    const amount = priceOf(plan, months, seats);
+    const price = quote(plan, zone, months, seats);
     // Écrit avant d'ouvrir la page : un paiement ne peut pas arriver sans que l'on sache pour qui.
-    await this.prisma.payment.create({ data: { id, userId, planSlug: slug, months, seats, amount } });
+    await this.prisma.payment.create({ data: { id, userId, planSlug: slug, months, seats, amount: price.amount, zone } });
     const { url, ...trace } = await this.cash.start({
-      order: id, amount, ...(method ? { method } : {}), what: `${plan.name} ${months} mois${seats > 1 ? ` ${seats} personnes` : ""}`,
+      order: id, ...price, ...(method ? { method } : {}), what: `${plan.name} ${months} mois${seats > 1 ? ` ${seats} personnes` : ""}`,
       notify: `${this.config.host}/api/payments/paid`, back: `${this.config.host}/api/payments/back`,
     }, team).catch(async (error: unknown) => {
       await this.prisma.payment.deleteMany({ where: { id } });
@@ -128,10 +140,10 @@ export class PaymentsService {
     });
     if (until && payment.user) {
       this.notices.tell(payment.user.id, `Paiement reçu : ${payment.plan.name}`,
-        `${payment.amount.toLocaleString("fr-FR")} FCFA. Votre abonnement va jusqu'au ${longDay(until)}.`, "/paiements");
+        `${written(payment)}. Votre abonnement va jusqu'au ${longDay(until)}.`, "/paiements");
       this.mail.later(payment.user.email, `Paiement reçu : ${payment.plan.name}`, [
         `Bonjour ${payment.user.name},`,
-        `Nous avons reçu ${payment.amount} FCFA pour ${payment.plan.name}, ${payment.months} mois. Référence : ${id}.`,
+        `Nous avons reçu ${written(payment)} pour ${payment.plan.name}, ${payment.months} mois. Référence : ${id}.`,
         `Votre abonnement va jusqu'au ${longDay(until)}.`,
       ], { label: "Voir mon abonnement", path: "/abonnements" });
     }

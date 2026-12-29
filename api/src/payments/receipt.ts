@@ -1,11 +1,10 @@
 import PDFDocument from "pdfkit";
 import type { Payment, Plan, User } from "../generated/prisma/client.js";
+import { written } from "../common/money.js";
 import { LOGO } from "../accounts/logo.js";
 import { isPayProvider, payProvider } from "./providers.js";
 
 const day = (at: Date) => new Intl.DateTimeFormat("fr-FR", { dateStyle: "long", timeZone: "Africa/Douala" }).format(at);
-/** Les polices de base du PDF n'ont pas l'espace fine des nombres français. */
-const francs = (amount: number) => `${amount.toLocaleString("fr-FR").replace(/\s/g, " ")} FCFA`;
 /** Ni ce qu'elles ne savent pas écrire. */
 const plain = (text: string) => text.replaceAll("’", "'").replace(/[^\x20-\x7e\xa0-\xff]/g, "?");
 
@@ -15,7 +14,7 @@ const paidWith = ({ method, provider }: Payment) =>
 
 /** Un reçu d'une page. Ce n'est pas une facture fiscale, et il le dit. */
 export function receipt(payment: Payment & { plan: Plan; user: User }): Promise<Buffer> {
-  const { id, at, paidAt, months, seats, amount, plan, user, test } = payment;
+  const { id, at, paidAt, months, seats, plan, user, test } = payment;
   const doc = new PDFDocument({ size: "A4", margin: 56, info: { Title: `Reçu ${id.slice(0, 8)}`, Author: "Zendaya Technology" } });
   const parts: Buffer[] = [];
   const made = new Promise<Buffer>((resolve, reject) => {
@@ -43,7 +42,7 @@ export function receipt(payment: Payment & { plan: Plan; user: User }): Promise<
   }
   doc.roundedRect(left, y + 12, width, 56, 12).fill("#f0f4f9");
   doc.font("Helvetica").fontSize(12).fillColor("#444a53").text(test ? "Total (essai, rien n'a été payé)" : "Total payé", left + 20, y + 34);
-  doc.font("Helvetica-Bold").fontSize(18).fillColor("#5b32ce").text(francs(amount), left, y + 30, { width: width - 20, align: "right" });
+  doc.font("Helvetica-Bold").fontSize(18).fillColor("#5b32ce").text(written(payment), left, y + 30, { width: width - 20, align: "right" });
   doc.font("Helvetica").fontSize(9).fillColor("#6b717c")
     .text("Ce reçu confirme un paiement. Pour une facture au nom d'une entreprise, écrivez à contact@zendaya.tech.", left, y + 90, { width });
   doc.end();

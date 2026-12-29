@@ -51,6 +51,7 @@ function Overview() {
     { count: inbox.tickets, text: many(inbox.tickets, "demande d’aide attend une réponse", "demandes d’aide attendent une réponse"), to: "/demandes", search: {} },
     { count: inbox.leads, text: many(inbox.leads, "projet reçu du site à rappeler", "projets reçus du site à rappeler"), to: "/demandes", search: { vue: "projets" as const } },
     { count: inbox.overdue, text: many(inbox.overdue, "abonnement a dépassé son échéance", "abonnements ont dépassé leur échéance"), to: "/utilisateurs", search: { state: "expires" as const } },
+    { count: inbox.orders, text: many(inbox.orders, "commande de la boutique à rappeler", "commandes de la boutique à rappeler"), to: "/articles", search: {} },
     { count: inbox.shop, text: many(inbox.shop, "application Kora à vérifier", "applications Kora à vérifier"), to: "/boutique", search: {} },
   ].filter((one) => one.count > 0);
 

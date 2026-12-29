@@ -83,6 +83,18 @@ export const english: Record<string, string> = {
   "Supprimer mon compte": "Delete my account", "Efface aussi vos sauvegardes Kora, vos équipes et votre abonnement": "Also erases your Kora backups, teams and subscription", "Supprimer définitivement": "Delete permanently",
   "Supprimer définitivement votre compte Zendaya ? Rien ne pourra être récupéré.": "Permanently delete your Zendaya account? Nothing can be recovered.",
 
+  // --- Mes achats ---
+  "Mes achats": "My purchases", "Ce que vous avez acheté.": "What you have bought.", "Voir mes achats": "See my purchases", "Vos fichiers à télécharger et vos commandes": "Your files to download and your orders",
+  "Rien pour l'instant. Vos fichiers et vos commandes arrivent ici.": "Nothing yet. Your files and orders appear here.", "Voir la boutique": "Visit the shop", "Boutique": "Shop",
+  "Commande n° {number}": "Order no. {number}", "Paiement en attente": "Payment pending", "Commande reçue": "Order received", "Annulée": "Cancelled", "Livrée": "Delivered", "Confirmée": "Confirmed",
+  "Télécharger {name}": "Download {name}", "Applications de Kora": "Kora apps", "s'installe depuis la boutique de Kora": "installs from the Kora store",
+  "Votre commande": "Your order", "Merci, votre commande est reçue.": "Thank you, we received your order.",
+  "Commande n° {number}. L'équipe vous contacte bientôt pour le paiement. Vous la suivez dans Mes achats.": "Order no. {number}. The team will contact you soon about payment. Track it in My purchases.",
+  "Votre panier est vide.": "Your cart is empty.", "Un article n'est plus en vente : il a été retiré.": "One item is no longer for sale: it was removed.", "Total, sans la livraison": "Total, before delivery", "Total": "Total",
+  "Téléphone ou e-mail": "Phone or email", "Pays, ville et quartier": "Country, city and area", "Une précision ? (facultatif)": "Anything to add? (optional)", "Changer le panier": "Change the cart", "Envoyer la commande": "Send the order",
+  "Vous payez sur une page sécurisée. Vos fichiers s'ouvrent dans Mes achats dès que le paiement est confirmé.": "You pay on a secure page. Your files open in My purchases as soon as the payment is confirmed.",
+  "Vous ne payez rien maintenant. L'équipe vous contacte pour le paiement ; vos fichiers s'ouvrent dès qu'elle confirme.": "You pay nothing now. The team contacts you about payment; your files open as soon as they confirm.",
+
   // --- Abonnements ---
   "Vos offres Zendaya.": "Your Zendaya plans.", "Vous avez {name}": "You have {name}", "Vous essayez {name}": "You are trying {name}", "Aucune offre active": "No active plan",
   "Vous profitez de {name}": "You have access to {name}", "Une place offerte par {name}": "A seat offered by {name}", "Rendre la place": "Give up the seat", "Rendre cette place ?": "Give up this seat?",

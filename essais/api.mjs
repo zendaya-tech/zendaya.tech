@@ -1,5 +1,7 @@
 import { spawn, spawnSync } from "node:child_process";
 import { existsSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import pg from "pg";
 
@@ -16,7 +18,7 @@ main.pathname = "/zendaya_essais";
 
 const env = {
   ...process.env, DATABASE_URL: main.href, HOST: "127.0.0.1", ZENDAYA_ADMINS: "1", PASSKEY_DOMAIN: "localhost", ADMIN_SANS_CODE: "",
-  PUBLIC_HOST: "http://localhost:3103", DASHBOARD_URL: "http://localhost:3101", ADMIN_URL: "http://localhost:3102",
+  PUBLIC_HOST: "http://localhost:3103", DASHBOARD_URL: "http://localhost:3101", FICHIERS_DIR: join(tmpdir(), "zendaya-essais"), ADMIN_URL: "http://localhost:3102",
 };
 const made = spawnSync(process.execPath, ["../node_modules/prisma/build/index.js", "migrate", "deploy"], { cwd: folder, env, stdio: "inherit" });
 if (made.status !== 0) process.exit(1);

@@ -1,12 +1,22 @@
 import { Injectable } from "@nestjs/common";
+import { euroCents } from "../common/money.js";
 import { Refusal } from "../common/refusal.js";
 import type { Plan } from "../generated/prisma/client.js";
 import { type Db, isDuplicate, PrismaService } from "../prisma/prisma.service.js";
 
-export type PlanFields = Pick<Plan, "code" | "name" | "summary" | "benefits" | "price"> & { ai_weekly: number };
+export type PlanFields = Pick<Plan, "code" | "name" | "summary" | "benefits" | "price" | "featured"> & { ai_weekly: number; summary_en: string; benefits_en: string[]; world?: number };
 
-const told = ({ slug, code, name, summary, benefits, price, aiWeekly, retiredAt }: Plan) => ({
-  slug, code, name, summary, benefits, price, ai_weekly: aiWeekly, retired: retiredAt !== null,
+/** Le prix international d'une offre, en centimes. */
+export const worldOf = ({ price, world }: Pick<Plan, "price" | "world">) => (price === 0 ? 0 : world || euroCents(price));
+
+const columns = ({ ai_weekly, summary_en, benefits_en, ...fields }: PlanFields) => ({ ...fields, aiWeekly: ai_weekly, summaryEn: summary_en, benefitsEn: benefits_en });
+/** On n'en conseille qu'une. */
+const alone = (slug: string, { featured }: PlanFields, db: Db) => (featured ? db.plan.updateMany({ where: { slug: { not: slug } }, data: { featured: false } }) : null);
+
+const told = ({ slug, code, name, summary, summaryEn, benefits, benefitsEn, featured, price, world, aiWeekly, retiredAt }: Plan) => ({
+  // `euros` : le prix d'Afrique, pour qui n'y compte pas en FCFA.
+  euros: euroCents(price), world: worldOf({ price, world }),
+  slug, code, name, summary, summary_en: summaryEn, benefits, benefits_en: benefitsEn, featured, price, ai_weekly: aiWeekly, retired: retiredAt !== null,
 });
 
 /** Deux semaines pour essayer, une seule fois par compte. */
@@ -29,10 +39,11 @@ export class PlansService {
     return plan;
   }
 
-  async add(slug: string, { ai_weekly, ...fields }: PlanFields, db: Db) {
+  async add(slug: string, fields: PlanFields, db: Db) {
     const { _max } = await db.plan.aggregate({ _max: { rank: true } });
+    await alone(slug, fields, db);
     try {
-      return told(await db.plan.create({ data: { slug, ...fields, aiWeekly: ai_weekly, rank: (_max.rank ?? 0) + 1 } }));
+      return told(await db.plan.create({ data: { slug, ...columns(fields), rank: (_max.rank ?? 0) + 1 } }));
     } catch (error) {
       if (isDuplicate(error)) throw new Refusal(409, "Une offre porte déjà cet identifiant.");
       throw error;
@@ -40,9 +51,10 @@ export class PlansService {
   }
 
   /** Retirée, une offre quitte le catalogue mais reste à ceux qui l'ont. */
-  async edit(before: Plan, { retired, ai_weekly, ...fields }: PlanFields & { retired: boolean }, db: Db) {
+  async edit(before: Plan, { retired, ...fields }: PlanFields & { retired: boolean }, db: Db) {
     const retiredAt = retired ? before.retiredAt ?? new Date() : null;
-    return told(await db.plan.update({ where: { slug: before.slug }, data: { ...fields, aiWeekly: ai_weekly, retiredAt } }));
+    await alone(before.slug, fields, db);
+    return told(await db.plan.update({ where: { slug: before.slug }, data: { ...columns(fields), retiredAt } }));
   }
 
   // --- L'abonnement d'un compte ---

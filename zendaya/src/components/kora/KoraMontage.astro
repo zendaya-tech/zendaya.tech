@@ -1,0 +1,29 @@
+---
+// Un montage de vraies captures de Kora : trois Espaces en éventail, et devant,
+// la barre de commande et la réponse de l'assistant. Le parent porte la
+// description (role="img"). `front` remplace la fenêtre du milieu.
+import { language } from "../../i18n";
+import "../../styles/kora-montage.css";
+
+interface Props { fan?: boolean; class?: string }
+const { fan = false, class: extra } = Astro.props;
+const lang = language(Astro.url.pathname) === "en" ? "-en" : "";
+const at = (name: string, theme: string) => `/assets/images/kora/${name}${lang}-${theme}.webp`;
+const themes = [["clair", "km-day"], ["sombre", "km-night"]] as const;
+const back = fan ? ["maison", "etudes"] : [];
+---
+
+<div class:list={["km", fan && "km--fan", extra]} aria-hidden="true">
+  {back.map((name, index) => (
+    <div class:list={["km-win", index === 0 ? "km-win--left" : "km-win--right"]}>
+      {themes.map(([theme, only]) => <img class={only} src={at(`${name}-petit`, theme)} alt="" width="1100" height="677" loading="lazy" decoding="async" />)}
+    </div>
+  ))}
+  <div class="km-front">
+    <slot name="front">
+      <div class="km-win">{themes.map(([theme, only]) => <img class={only} src={at("voyage", theme)} alt="" width="1730" height="1064" loading="lazy" decoding="async" />)}</div>
+    </slot>
+  </div>
+  <div class="km-piece km-piece--command">{themes.map(([theme, only]) => <img class={only} src={at("piece-commande", theme)} alt="" width="798" height="394" loading="lazy" decoding="async" />)}</div>
+  <div class="km-piece km-piece--answer">{themes.map(([theme, only]) => <img class={only} src={at("piece-reponse", theme)} alt="" width="485" height="575" loading="lazy" decoding="async" />)}</div>
+</div>

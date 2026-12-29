@@ -4,9 +4,10 @@ import { createFileRoute, getRouteApi, Link } from "@tanstack/react-router";
 import { useAction, Wrong } from "../components/action";
 import { Field, read } from "../components/form";
 import { UsageCard } from "../components/UsageCard";
-import { amount, useT } from "../i18n";
+import { useT } from "../i18n";
 import { METHODS } from "../methods";
 import { iconOf } from "../products";
+import { priceIn, useZone, type Zone } from "../zone";
 import {
   buyPlan, getPayments, getReferral, getSubscription, getTeam, getUsage, inviteMember, leaveTeam, removeMember, startTrial,
   type Offer, type OpenMethod, type Referral, type Subscription, type Team,
@@ -37,10 +38,10 @@ function Check() {
 }
 
 /** Une année se paie dix mois. */
-const priceOf = (offer: Offer, months: number, seats: number) => offer.amount * seats * (months === 12 ? 10 : months);
+const share = (months: number, seats: number) => seats * (months === 12 ? 10 : months);
 
 /** Choisir une durée et un nombre de personnes, un moyen de paiement, puis payer sur la page du service ; ou nous écrire. */
-function Buy({ offer, methods, seats: held }: { offer: Offer; methods: OpenMethod[]; seats: number }) {
+function Buy({ offer, methods, seats: held, zone }: { offer: Offer; methods: OpenMethod[]; seats: number; zone: Zone }) {
   const t = useT();
   const { email } = getRouteApi("/_app").useLoaderData();
   const [months, setMonths] = useState(1);
@@ -48,7 +49,7 @@ function Buy({ offer, methods, seats: held }: { offer: Offer; methods: OpenMetho
   const [method, setMethod] = useState(methods[0]?.id);
   const { busy, error, run } = useAction();
   const people = Math.min(50, Math.max(1, Math.trunc(seats) || 1));
-  const total = priceOf(offer, months, people);
+  const total = priceIn(zone, offer, share(months, people), methods.length > 0 && !methods.find(({ id }) => id === method)?.euros);
   const look = `${ui.input} min-h-11 w-full text-[14.5px]`;
   return (
     <div className="grid gap-4">
@@ -80,15 +81,15 @@ function Buy({ offer, methods, seats: held }: { offer: Offer; methods: OpenMetho
         {methods.length > 0 ? (
           <button type="button" className={`${ui.btn} min-h-11`} disabled={busy}
             onClick={async () => {
-              const url = await run(() => buyPlan({ data: { plan: offer.slug, months, seats: people, method } }));
+              const url = await run(() => buyPlan({ data: { plan: offer.slug, months, seats: people, method, zone } }));
               if (url) window.location.assign(url);
             }}>
-            {t(offer.active ? "Prolonger" : "Payer")} · {amount(total)}
+            {t(offer.active ? "Prolonger" : "Payer")} · {total}
           </button>
         ) : (
           <a className={`${ui.btn} min-h-11`} target="_blank" rel="noopener noreferrer"
-            href={ecrire(`Bonjour, je voudrais ${offer.active ? "prolonger" : "prendre"} l’abonnement ${offer.name} pour ${months} mois et ${people} personne${people > 1 ? "s" : ""} (${amount(total)}), compte ${email}.`)}>
-            {t(offer.active ? "Prolonger" : "Souscrire")} · {amount(total)}
+            href={ecrire(`Bonjour, je voudrais ${offer.active ? "prolonger" : "prendre"} l’abonnement ${offer.name} pour ${months} mois et ${people} personne${people > 1 ? "s" : ""} (${total}), compte ${email}.`)}>
+            {t(offer.active ? "Prolonger" : "Souscrire")} · {total}
           </a>
         )}
       </div>
@@ -192,6 +193,7 @@ function Abonnements() {
   const { methods, payments, subscription, usage, team, referral } = Route.useLoaderData();
   const { offers, current, shared, trial } = subscription;
   const { busy, error, run } = useAction();
+  const zone = useZone();
 
   return (
     <>
@@ -252,10 +254,10 @@ function Abonnements() {
 
             <footer className="grid gap-4 border-t border-z-line pt-4">
               <p className={ui.meta}>
-                <strong className="text-[15px] font-[560] text-z-ink">{abo.amount === 0 ? t("Gratuit") : `${amount(abo.amount)} ${t("/ mois et par personne")}`}</strong>
+                <strong className="text-[15px] font-[560] text-z-ink">{abo.amount === 0 ? t("Gratuit") : zone ? `${priceIn(zone, abo)} ${t("/ mois et par personne")}` : "\u00a0"}</strong>
                 {abo.active && current?.due ? ` · ${t(current.overdue ? "Échéance dépassée depuis le {date}" : "Échéance le {date}", { date: current.due })}` : null}
               </p>
-              {abo.amount > 0 ? <Buy offer={abo} methods={methods} seats={abo.active && current ? current.seats : 1} /> : null}
+              {abo.amount > 0 && zone ? <Buy zone={zone} offer={abo} methods={methods} seats={abo.active && current ? current.seats : 1} /> : null}
             </footer>
           </article>
         ))}

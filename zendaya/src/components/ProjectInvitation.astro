@@ -1,0 +1,70 @@
+---
+import { language, localizedHref, translate } from "../i18n";
+import { EMAIL } from "../config";
+
+const locale = language(Astro.url.pathname);
+const t = translate(locale);
+const { contact = localizedHref(locale, "/services/#contact"), services = localizedHref(locale, "/services/") } = Astro.props;
+---
+
+<section class="invitation" aria-labelledby="home-next-title">
+  <div class="studio-shell invitation-grid">
+    <div>
+      <h2 id="home-next-title">
+        {t("Que voulez-vous", "What would you like")}
+        <span>{t("créer avec nous ?", "to build with us?")}</span>
+      </h2>
+    </div>
+    <div class="invitation-copy">
+      <p>{t("Un site pour lancer votre marque, une application pour vos clients ou un outil pour votre équipe ? Parlez-nous de votre idée, en français ou en anglais.", "A website to launch your brand, an app for your customers or a tool for your team? Tell us about your idea in English or French.")}</p>
+      <div class="invitation-actions">
+        <a class="start" href={contact}>
+          {t("Parler de mon projet", "Discuss my project")}
+        </a>
+        <a href={services}>{t("Nos services", "Our services")}</a>
+      </div>
+      <a class="email" href={`mailto:${EMAIL}`}>{EMAIL}</a>
+    </div>
+  </div>
+</section>
+
+<style>
+  .invitation {
+    padding-block: clamp(64px, 8.6vw, 132px);
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+    background: linear-gradient(115deg, #d9cbff, #f2efff 65%, #ede7ff);
+    color: #19112e;
+  }
+  .invitation::before {
+    content: "";
+    position: absolute;
+    z-index: -1;
+    width: 90%;
+    height: 84%;
+    bottom: -63%;
+    left: -27%;
+    transform: rotate(-15deg);
+    border-radius: 100%;
+    box-shadow: 0 0 0 1px #7049d278, 0 0 0 15px #ddceff, 0 0 0 16px #7049d25c,
+      0 0 0 35px #e3d8ff, 0 0 0 36px #7049d244, 0 0 0 62px #e6ddff, 0 0 0 63px #7049d22a;
+    mask-image: linear-gradient(to right, black 45%, transparent 95%);
+  }
+  .invitation-grid { display: grid; grid-template-columns: 1.22fr 1fr; align-items: center; gap: 5vw; }
+  .invitation h2 { font-weight: 530; font-size: clamp(2.35rem, 5vw, 4.8rem); line-height: 1.04; letter-spacing: -.055em; }
+  h2 span { display: block; color: #5020b3; }
+  .invitation-copy { max-width: 46ch; }
+  p { font-size: clamp(1.06rem, 1.55vw, 1.35rem); color: #38304c; line-height: 1.5; text-wrap: pretty; }
+  .invitation-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 24px; margin: 26px 0 16px; }
+  a { display: inline-flex; align-items: center; min-height: 44px; font-weight: 580; text-underline-offset: .25em; }
+  a:hover { text-decoration: underline; }
+  a:focus-visible { outline: 3px solid #5020b3; outline-offset: 4px; }
+  .start { padding: 12px 23px; border-radius: 99px; background: #5020b3; color: white; }
+  .start:hover { background: #39158c; text-decoration: none; }
+  .email { color: #534569; font-weight: 450; }
+  @media (max-width: 800px) {
+    .invitation-grid { grid-template-columns: 1fr; gap: 24px; }
+    .invitation::before { bottom: -81%; }
+  }
+</style>

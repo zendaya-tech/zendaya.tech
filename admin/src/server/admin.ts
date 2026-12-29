@@ -1,6 +1,7 @@
 import { redirect } from "@tanstack/react-router";
 import { createServerFn } from "@tanstack/react-start";
 import { api, ask, clearSession, day, enter, moment } from "./session.ts";
+import type { Addon } from "./store.ts";
 
 /**
  * La console, côté serveur. Chaque appel porte la session de l'opérateur :
@@ -37,7 +38,7 @@ type Detail = Card & { sessions: number; apps: { id: string; name: string; scope
 
 export type Operator = { id: number; name: string; email: string; initials: string; twoFactor: boolean; areas: "tout" | Area[] };
 /** Ce qui attend quelqu'un, pour les pastilles du menu. */
-export type Inbox = { shop: number; tickets: number; leads: number; overdue: number };
+export type Inbox = { shop: number; orders: number; tickets: number; leads: number; overdue: number };
 
 export const getOperator = createServerFn({ method: "GET" }).handler(async (): Promise<Operator> => {
   const me = await api<Card & { areas: Operator["areas"] }>("/admin/me").catch((error: unknown) => {
@@ -164,7 +165,7 @@ export const removeClient = createServerFn({ method: "POST" })
 
 // --- Offres ---
 
-export type PlanFields = { code: string; name: string; summary: string; benefits: string[]; price: number; ai_weekly: number };
+export type PlanFields = { code: string; name: string; summary: string; summary_en: string; benefits: string[]; benefits_en: string[]; price: number; world: number; ai_weekly: number; featured: boolean };
 export type Plan = PlanFields & { slug: string; retired: boolean; accounts: number };
 
 export const getPlans = createServerFn({ method: "GET" }).handler(async () =>
@@ -186,6 +187,8 @@ export type AiProvider = {
   key: string | null;
 };
 export type Ai = {
+  /** Les questions posées depuis zendaya.tech, aujourd'hui. */
+  site: { limit: number; asked: number; tokens: number };
   active: string; free: number; week: number; providers: AiProvider[];
   today: { accounts: number; tokens: number; requests: number };
 };
@@ -193,7 +196,7 @@ export type Ai = {
 export const getAi = createServerFn({ method: "GET" }).handler(() => api<Ai>("/admin/ai"));
 
 export const saveAiLimits = createServerFn({ method: "POST" })
-  .validator((input: { provider: string; free: number }) => input)
+  .validator((input: { provider: string; free: number; site: number }) => input)
   .handler(async ({ data }) => {
     await api("/admin/ai", "PUT", data);
   });
@@ -227,12 +230,12 @@ export const getPayments = createServerFn({ method: "GET" })
   .validator((input: { status?: Payment["status"]; method?: string; provider?: string; page?: number }) => input)
   .handler(async ({ data }) => {
     const { payments, total, size } = await api<{
-      payments: (Omit<Payment, "amount" | "detail"> & { amount: number; months: number; seats: number; at: number })[]; total: number; size: number;
+      payments: (Omit<Payment, "amount" | "detail"> & { amount: number; euros: number | null; zone: string; months: number; seats: number; at: number })[]; total: number; size: number;
     }>(`/admin/payments?${queryOf(data)}`);
     return {
       total, pages: Math.max(1, Math.ceil(total / size)),
-      payments: payments.map(({ id, name, user, status, amount, months, seats, at, method, provider, test }): Payment => ({
-        id, name, user, status, method, provider, test, amount: `${amount.toLocaleString("fr-FR")} FCFA`, detail: `${moment(at)} · ${months} mois${seats > 1 ? ` · ${seats} personnes` : ""} · réf. ${id}`,
+      payments: payments.map(({ id, name, user, status, amount, euros, zone, months, seats, at, method, provider, test }): Payment => ({
+        id, name, user, status, method, provider, test, amount: euros === null ? `${amount.toLocaleString("fr-FR")} FCFA` : (euros / 100).toLocaleString("fr-FR", { style: "currency", currency: "EUR" }), detail: `${moment(at)} · ${months} mois${seats > 1 ? ` · ${seats} personnes` : ""}${zone === "monde" ? " · tarif international" : ""} · réf. ${id}`,
       })),
     };
   });
@@ -241,8 +244,8 @@ export const getPayments = createServerFn({ method: "GET" })
 
 export type Submission = { id: string; name: string; about: string; author: string; price: number; version: string; live: 0 | 1; sha256: string };
 
-export const getSubmissions = createServerFn({ method: "GET" }).handler(async () =>
-  (await api<{ apps: Submission[] }>("/admin/shop")).apps,
+export const getSubmissions = createServerFn({ method: "GET" }).handler(() =>
+  api<{ apps: Submission[]; live: Addon[] }>("/admin/shop"),
 );
 
 /** Le fichier proposé, en base64 : on le lit avant de l'accepter. */

@@ -117,7 +117,7 @@ services:
       CINETPAY_SITE_ID: ${CINETPAY_SITE_ID:-}
       ZENDAYA_ADMINS: ${ZENDAYA_ADMINS:-}
     volumes:
-      # L'ancienne base SQLite, reprise au premier démarrage puis gardée telle quelle.
+      # Les fichiers vendus par la boutique (/donnees/fichiers), et l'ancienne base SQLite, gardée telle quelle.
       - zendaya-api:/donnees
     networks:
       traefik: {}

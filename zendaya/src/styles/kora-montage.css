@@ -1,0 +1,47 @@
+/* Le montage de captures de Kora : page d'accueil et haut de la page Kora. */
+.km { position: relative; width: 100%; --km-edge: #ffffff24; --km-shadow: 0 40px 90px -34px #05020f; --km-lift: 0 0 0 1px #ffffff26, 0 30px 60px -18px #05020fd9; }
+[data-theme="light"] .km { --km-edge: #2a165f24; --km-shadow: 0 40px 90px -34px #2a165f70; --km-lift: 0 0 0 1px #2a165f1f, 0 30px 60px -20px #2a165f80; }
+.km img { width: 100%; height: 100%; object-fit: cover; object-position: 0 0; }
+.km .km-night { display: block; }
+.km .km-day, [data-theme="light"] .km .km-night { display: none; }
+[data-theme="light"] .km .km-day { display: block; }
+
+.km-win { overflow: hidden; aspect-ratio: 1730 / 1064; border-radius: clamp(8px, 1.1vw, 16px); box-shadow: 0 0 0 1px var(--km-edge), var(--km-shadow); }
+.km-front { position: relative; z-index: 1; }
+
+.km-piece { position: absolute; z-index: 2; overflow: hidden; box-shadow: var(--km-lift); }
+.km-piece--command { left: -3.5%; bottom: 20%; width: 31%; aspect-ratio: 798 / 394; border-radius: 3.6% / 7.3%; }
+.km-piece--answer { right: -3.5%; top: 14%; width: 23%; aspect-ratio: 485 / 575; border-radius: 3.2% / 2.7%; }
+
+/* L'éventail : la fenêtre du milieu devant, deux autres Espaces derrière. */
+.km--fan { padding-block: 5% 3%; }
+.km--fan .km-front { width: 74%; margin-inline: auto; }
+.km--fan > .km-win { position: absolute; top: 11%; width: 56%; }
+.km--fan > .km-win--left { left: 0; rotate: -5deg; transform-origin: 100% 100%; }
+.km--fan > .km-win--right { right: 0; rotate: 5deg; transform-origin: 0 100%; }
+.km--fan .km-piece--command { left: 1%; bottom: 20%; width: 27%; }
+.km--fan .km-piece--answer { right: 3.5%; top: 34%; width: 22%; }
+
+/* Les fenêtres s'ouvrent pendant qu'on descend vers elles. */
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) and (min-width: 761px) {
+    .km--fan > .km-win { animation: km-open linear both; animation-timeline: view(); animation-range: entry 10% cover 42%; }
+    .km--fan > .km-win--left { --km-from: 22%; --km-turn: 5deg; }
+    .km--fan > .km-win--right { --km-from: -22%; --km-turn: -5deg; }
+  }
+}
+@keyframes km-open { from { transform: translateX(var(--km-from)) rotate(var(--km-turn)); } }
+
+/* Téléphone : une fenêtre lisible, et la réponse de l'assistant posée dessus. */
+@media (max-width: 760px) {
+  .km--fan { padding: 0; }
+  .km--fan > .km-win, .km-piece--command { display: none; }
+  .km--fan .km-front { width: 100%; }
+  .km-front .km-win { aspect-ratio: 4 / 5; }
+  .km .km-front img { object-position: 40% 0; }
+  .km-piece--answer, .km--fan .km-piece--answer { top: auto; right: -8px; bottom: -36px; width: 46%; }
+  .km { margin-bottom: 36px; }
+}
+
+/* La place du montage sur l'accueil. */
+.home-kora__montage { width: 100%; margin-top: clamp(32px, 4vw, 60px); }

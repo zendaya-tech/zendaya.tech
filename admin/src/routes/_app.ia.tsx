@@ -20,7 +20,7 @@ function Limits({ ai }: { ai: Ai }) {
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const form = new FormData(event.currentTarget);
-    const data = { provider: text(form, "provider"), free: Number(text(form, "free")) * 1000 };
+    const data = { provider: text(form, "provider"), free: Number(text(form, "free")) * 1000, site: Number(text(form, "site")) };
     setSaved(await run(async () => (await saveAiLimits({ data }), true)) ?? false);
   }
 
@@ -36,6 +36,8 @@ function Limits({ ai }: { ai: Ai }) {
         </label>
         <Field label="Crédits par semaine, sans abonnement" name="free" type="number" min={0} max={1000000} step="any" defaultValue={ai.free / 1000} required
           hint="Zéro : l’IA est réservée aux abonnés. Ceux des abonnés se règlent dans Offres." />
+        <Field label="Questions par jour sur zendaya.tech" name="site" type="number" min={0} max={100000} step={1} defaultValue={ai.site.limit} required
+          hint={`Tout le monde compris, sans compte. Zéro : fermé. Aujourd’hui : ${figure(ai.site.asked)}.`} />
       </div>
       <Wrong>{error}</Wrong>
       <div className="flex flex-wrap items-center gap-3">

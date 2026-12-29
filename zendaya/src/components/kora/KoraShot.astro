@@ -1,13 +1,17 @@
 ---
-// Une vraie capture de Kora, claire ou sombre selon le thème du site.
+import { language } from "../../i18n";
+
+// Une vraie capture de Kora, claire ou sombre selon le thème du site, dans la
+// langue de la page.
 // Purement décorative : le parent porte la description (role="img").
 interface Props { name: string; part?: boolean; eager?: boolean; class?: string }
 const { name, part = false, eager = false, class: extra } = Astro.props;
 const size = part ? { width: 1050, height: 560 } : { width: 1730, height: 1064 };
+const lang = language(Astro.url.pathname) === "en" ? "-en" : "";
 const loading = eager ? "eager" : "lazy";
 ---
 
 <div class:list={["ks", part && "ks--part", extra]}>
-  <img class="k-day" src={`/assets/images/kora/${name}-clair.webp`} alt="" {...size} loading={loading} decoding="async" />
-  <img class="k-night" src={`/assets/images/kora/${name}-sombre.webp`} alt="" {...size} loading={loading} decoding="async" />
+  <img class="k-day" src={`/assets/images/kora/${name}${lang}-clair.webp`} alt="" {...size} loading={loading} decoding="async" />
+  <img class="k-night" src={`/assets/images/kora/${name}${lang}-sombre.webp`} alt="" {...size} loading={loading} decoding="async" />
 </div>

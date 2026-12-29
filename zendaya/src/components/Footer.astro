@@ -8,12 +8,14 @@ const locale = language(Astro.url.pathname);
 const t = translate(locale);
 const href = (path: string) => localizedHref(locale, path);
 const explore = [
-  { label: t("À propos", "About us"), href: "/about/" },
-  { label: t("Nos produits", "Our products"), href: "/#projets" },
+  { label: t("Nos produits", "Our products"), href: "/projets/" },
   { label: "Kora Browser", href: "/kora/" },
-  { label: t("Jeux", "Games"), href: "/#jeux" },
-  { label: t("Questions fréquentes", "Frequently asked questions"), href: "/#faq" },
-  { label: "Contact", href: "/#contact" },
+  { label: t("Abonnements", "Plans"), href: "/abonnements/" },
+  { label: t("Boutique", "Shop"), href: "/boutique/" },
+  { label: t("À propos", "About us"), href: "/about/" },
+  { label: t("Jeux", "Games"), href: "/projets/#jeux" },
+  { label: t("Questions fréquentes", "Frequently asked questions"), href: "/services/#faq" },
+  { label: "Contact", href: "/services/#contact" },
 ];
 const whatsapp = contactHref(t("Bonjour, je viens du site Zendaya Technology.", "Hello, I’m contacting you from the Zendaya Technology website."));
 ---
@@ -26,7 +28,7 @@ const whatsapp = contactHref(t("Bonjour, je viens du site Zendaya Technology.", 
           <img src="/assets/images/logo.png" alt="" width="42" height="42" loading="lazy" decoding="async" />
           <span><strong>Zendaya</strong> Technology</span>
         </a>
-        <p>{t("Nous concevons des sites web et des applications pour les entreprises, de la première idée à la mise en ligne.", "We build websites and applications for businesses, from the first idea to launch.")}</p>
+        <p>{t("Des produits numériques nés au Cameroun, pensés pour le monde.", "Digital products born in Cameroon, built for the world.")}</p>
       </div>
 
       <nav aria-labelledby="footer-services">
@@ -48,7 +50,7 @@ const whatsapp = contactHref(t("Bonjour, je viens du site Zendaya Technology.", 
       <div class="site-footer__contact">
         <h2>Contact</h2>
         <a href={`mailto:${EMAIL}`}>{EMAIL}</a>
-        {hasWhatsapp && <a class="site-footer__whatsapp" href={whatsapp} target="_blank" rel="noopener noreferrer">{t("Écrire sur WhatsApp", "Message us on WhatsApp")} <span aria-hidden="true">↗</span></a>}
+        {hasWhatsapp && <a class="site-footer__whatsapp" href={whatsapp} target="_blank" rel="noopener noreferrer">{t("Écrire sur WhatsApp", "Message us on WhatsApp")}</a>}
         <ul class="site-footer__socials" aria-label={t("Réseaux sociaux", "Social media")}>
           {SOCIALS.map(({ label, href }) => <li><a href={href} target="_blank" rel="noopener noreferrer">{label}</a></li>)}
         </ul>
@@ -59,7 +61,7 @@ const whatsapp = contactHref(t("Bonjour, je viens du site Zendaya Technology.", 
       <p>© {year} Zendaya Technology. {t("Tous droits réservés.", "All rights reserved.")}</p>
       <nav aria-label={t("Informations légales", "Legal information")}>
         <a href={href("/cgu/")}>{t("Conditions d’utilisation et de prestation", "Terms of use and service")}</a>
-        <a href="#">{t("Retour en haut", "Back to top")} <span aria-hidden="true">↑</span></a>
+        <a href="#">{t("Retour en haut", "Back to top")}</a>
       </nav>
     </div>
   </div>
@@ -83,7 +85,7 @@ const whatsapp = contactHref(t("Bonjour, je viens du site Zendaya Technology.", 
   .site-footer a { color: #d9cee9; }
   .site-footer a:hover { color: #fff; text-decoration: underline; text-underline-offset: .25em; }
   .site-footer a:focus-visible { outline: 2px solid #d7bfff; outline-offset: 3px; }
-  .site-footer__contact > a { display: flex; width: fit-content; overflow-wrap: anywhere; }
+  .site-footer .site-footer__contact > a { display: flex; width: fit-content; overflow-wrap: anywhere; }
   .site-footer__contact .site-footer__whatsapp { color: #e2ccff; font-weight: 620; }
   .site-footer__socials { display: flex; flex-wrap: wrap; gap: 0 16px; }
   .site-footer__bottom { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px 24px; margin-top: clamp(28px, 5vw, 60px); padding-top: 14px; border-top: 1px solid #ffffff26; color: #c3b9d4; font-size: .88rem; }

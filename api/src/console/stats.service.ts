@@ -47,13 +47,14 @@ export class StatsService {
   async inbox(userId: number) {
     const role = this.accounts.roleOf(await this.accounts.user(userId));
     const count = (open: boolean, job: () => Promise<number>) => (open ? job() : Promise.resolve(0));
-    const [shop, tickets, leads, overdue] = await Promise.all([
+    const [shop, orders, tickets, leads, overdue] = await Promise.all([
       count(may(role, "boutique"), () => this.prisma.listing.count({ where: { nextSha256: { not: null } } })),
+      count(may(role, "boutique"), () => this.prisma.purchase.count({ where: { status: "nouvelle", pay: "sans" } })),
       count(may(role, "aide"), () => this.prisma.ticket.count({ where: { waiting: true, closedAt: null } })),
       count(may(role, "aide"), () => this.prisma.lead.count({ where: { doneAt: null } })),
       count(may(role, "abonnements"), () => this.prisma.subscription.count({ where: { renewsAt: { lt: new Date() }, trial: false } })),
     ]);
-    return { shop, tickets, leads, overdue };
+    return { shop, orders, tickets, leads, overdue };
   }
 
   // --- Exports ---
@@ -69,8 +70,8 @@ export class StatsService {
   async payments({ status, method, provider }: PaymentsQuery) {
     const where = { ...(status ? { status } : {}), ...(method ? { method } : {}), ...(provider ? { provider } : {}) };
     const rows = await this.prisma.payment.findMany({ where, include: { user: true }, orderBy: { at: "desc" }, take: ROWS });
-    return csv(["Référence", "Demandé le", "Payé le", "État", "Offre", "Mois", "Personnes", "Montant (FCFA)", "Moyen", "Service", "Essai", "Compte", "E-mail"], rows.map((row) => [
-      row.id, row.at, row.paidAt, row.status, row.planSlug, row.months, row.seats, row.amount, row.method, row.provider, row.test ? "oui" : "non", row.userId, row.user?.email,
+    return csv(["Référence", "Demandé le", "Payé le", "État", "Offre", "Mois", "Personnes", "Montant (FCFA)", "Encaissé (€)", "Tarif", "Moyen", "Service", "Essai", "Compte", "E-mail"], rows.map((row) => [
+      row.id, row.at, row.paidAt, row.status, row.planSlug, row.months, row.seats, row.amount, row.euros === null ? "" : row.euros / 100, row.zone, row.method, row.provider, row.test ? "oui" : "non", row.userId, row.user?.email,
     ]));
   }
 

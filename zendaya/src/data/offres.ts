@@ -9,19 +9,50 @@ import { translate } from "../i18n";
  * Un crédit d'IA vaut mille jetons ; sans abonnement, Kora en donne 500 par
  * semaine (AiSettings.freeWeekly).
  *
- * L'API garde ces mêmes offres dans sa base et les sert au tableau de bord :
- * un avantage changé ici se change aussi dans la console, sous Offres.
+ * Les vraies offres sont dans la console, sous Offres : le site les affiche dès
+ * que l'API répond. Celles-ci ne servent qu'au premier rendu, et si elle est en panne.
  */
 export type Offre = {
   slug: string;
   name: string;
   summary: string;
   benefits: string[];
-  /** « 5 000 FCFA / mois ». null : la carte dit « Tarif sur demande ». */
-  price: string | null;
+  /** Le prix d'Afrique : en FCFA, par mois. */
+  price: number;
+  /** Le prix international : en centimes d'euro, par mois. */
+  world: number;
   /** Palier mis en avant : un seul, sinon plus aucun ne ressort. */
   featured?: boolean;
 };
+
+const free = (locale: Locale) => (locale === "en" ? "Free" : "Gratuit");
+/** Un prix, par mois ; ce qui est gratuit le reste. */
+const monthly = (written: string, amount: number, locale: Locale) => (amount === 0 ? written : `${written} / ${locale === "en" ? "month" : "mois"}`);
+
+export const francs = (amount: number, locale: Locale) => (amount === 0 ? free(locale) : `${amount.toLocaleString(locale)} FCFA`);
+
+/**
+ * Un prix d'Afrique, écrit en euros : 655,957 FCFA pour un
+ * euro (taux fixe), arrondi au ,99 du dessus. 2 500 donne 3,99 € ; 5 000, 7,99 € ; 10 000, 15,99 €.
+ * L'API refait les mêmes calculs (api/src/common/money.ts).
+ */
+export const euroCents = (amount: number) => (amount === 0 ? 0 : Math.ceil(amount / 655.957) * 100 - 1);
+export const showEuros = (cents: number, locale: Locale) => (cents / 100).toLocaleString(locale, { style: "currency", currency: "EUR" });
+export const euros = (amount: number, locale: Locale) => (amount === 0 ? free(locale) : showEuros(euroCents(amount), locale));
+
+/** Un prix international écrit en FCFA, à la dizaine du dessus : 5,99 € donnent 3 930. */
+const francsOf = (cents: number) => Math.ceil((cents * 6.55957) / 10) * 10;
+
+/** Les quatre écritures du prix d'une offre : deux tarifs, deux monnaies. La page en montre une (styles/cards.css). */
+export const prices = ({ price, world }: { price: number; world: number }, locale: Locale) => ([
+  ["xaf", "africa", francs(price, locale)], ["eur", "africa", euros(price, locale)],
+  ["xaf", "world", francs(francsOf(world), locale)], ["eur", "world", world === 0 ? free(locale) : showEuros(world, locale)],
+] as const).map(([currency, market, text]) => ({ currency, market, text: monthly(text, price, locale) }));
+
+/** Le message déjà écrit pour prendre une offre, et son sujet. */
+export const request = (name: string, locale: Locale): [string, string] => (locale === "en"
+  ? [`Hello, I’d like to take the ${name} plan.`, "Zendaya plan"]
+  : [`Bonjour, je voudrais prendre l’abonnement ${name}.`, "Abonnement Zendaya"]);
 
 export function offres(locale: Locale): Offre[] {
   const t = translate(locale);
@@ -39,7 +70,8 @@ export function offres(locale: Locale): Offre[] {
         t("Riizlou Starter : 100 crédits IA par mois", "Riizlou Starter: 100 AI credits a month"),
         t("Jusqu’à 5 sites en ligne sur une adresse Riizlou", "Up to 5 live sites on a Riizlou address"),
       ],
-      price: t("2 500 FCFA / mois", "2,500 FCFA / month"),
+      price: 2_500,
+      world: 599,
     },
     {
       slug: "caracal",
@@ -53,7 +85,8 @@ export function offres(locale: Locale): Offre[] {
         t("IA de Kora : 6 fois plus d’usage chaque semaine que sans abonnement", "Kora AI: 6 times more weekly usage than without a plan"),
         t("Une retouche de votre site faite par notre équipe chaque mois", "One edit to your site made by our team every month"),
       ],
-      price: t("5 000 FCFA / mois", "5,000 FCFA / month"),
+      price: 5_000,
+      world: 1_199,
       featured: true,
     },
     {
@@ -70,7 +103,8 @@ export function offres(locale: Locale): Offre[] {
         t("Sites illimités et votre propre nom de domaine", "Unlimited sites and your own domain name"),
         t("Réponse prioritaire sous 24 h ouvrées", "Priority reply within 24 working hours"),
       ],
-      price: t("10 000 FCFA / mois", "10,000 FCFA / month"),
+      price: 10_000,
+      world: 2_499,
     },
   ];
 }

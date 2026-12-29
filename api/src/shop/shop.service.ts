@@ -3,7 +3,7 @@ import { Injectable } from "@nestjs/common";
 import { AccountsService } from "../accounts/accounts.service.js";
 import { Refusal } from "../common/refusal.js";
 import { AppConfig } from "../config/config.js";
-import type { Listing } from "../generated/prisma/client.js";
+import type { Listing, User } from "../generated/prisma/client.js";
 import { Prisma } from "../generated/prisma/client.js";
 import { type Db, isDuplicate, PrismaService } from "../prisma/prisma.service.js";
 import { HouseService } from "./house.service.js";
@@ -47,6 +47,11 @@ export class ShopService {
     return await this.prisma.order.count({ where: { app: item.id, userId, status: "payee" } }) > 0;
   }
 
+  /** Ce que l'équipe publie porte le nom de la maison. */
+  private author(seller: User) {
+    return this.accounts.isAdmin(seller) ? "Zendaya" : seller.name;
+  }
+
   // --- Regarder. Une fiche se voit dès qu'elle a une empreinte : son fichier a été accepté. ---
 
   async list() {
@@ -54,7 +59,7 @@ export class ShopService {
       this.prisma.review.groupBy({ by: ["app"], _avg: { stars: true }, _count: true }),
       this.house.list(),
       this.prisma.listing.findMany({
-        where: { sha256: { not: null } }, orderBy: { at: "desc" }, take: 500, omit: light, include: { seller: { select: { name: true } } },
+        where: { sha256: { not: null } }, orderBy: { at: "desc" }, take: 500, omit: light, include: { seller: true },
       }),
     ]);
     const known = new Map(notes.map((row) => [row.app, { stars: Math.round((row._avg.stars ?? 0) * 10) / 10, reviews: row._count }]));
@@ -63,7 +68,7 @@ export class ShopService {
       addons: [
         ...house.map((item) => ({ ...item, price: 0, ...told(item.id) })),
         ...people.map(({ id, name, about, seller, version, sha256, price, types, color, icon }) => (
-          { id, name, about, author: seller.name, version, sha256, price, types, color, icon, ...told(id) })),
+          { id, name, about, author: this.author(seller), version, sha256, price, types, color, icon, ...told(id) })),
       ],
       paying: (await this.cash.methods()).length > 0,
     };
@@ -152,6 +157,45 @@ export class ShopService {
     if (count === 0) throw new Refusal(409, "Une autre version est arrivée : relis-la d'abord.");
   }
 
+  // --- Les addons, gérés dans la console ---
+
+  async published() {
+    const [house, rows, sold] = await Promise.all([
+      this.house.list(),
+      this.prisma.listing.findMany({ where: { sha256: { not: null } }, orderBy: { at: "desc" }, omit: light, include: { seller: true } }),
+      this.prisma.order.groupBy({ by: ["app"], where: { status: "payee" }, _count: true }),
+    ]);
+    const sales = new Map(sold.map((row) => [row.app, row._count]));
+    return [
+      ...rows.map((row) => ({ ...this.sheet(row), author: this.author(row.seller), ours: this.accounts.isAdmin(row.seller), fixed: false, sales: sales.get(row.id) ?? 0 })),
+      // Ceux du dossier `boutique/` arrivent avec le serveur : la console les montre seulement.
+      ...house.map((item) => ({ id: item.id, name: item.name, about: item.about, version: item.version, price: 0, types: item.types ?? ["app"], color: item.color ?? "", icon: item.icon ?? "", author: item.author, ours: true, fixed: true, sales: 0 })),
+    ];
+  }
+
+  private sheet({ id, name, about, version, price, types, color, icon }: Omit<Listing, "zip" | "nextZip">) {
+    return { id, name, about, version, price, types, color, icon };
+  }
+
+  /** L'équipe publie sans attendre de vérification. Rend vrai si c'est une nouvelle version. */
+  async publish(userId: number, { id, zip, ...offer }: ProposalDto, db: Db) {
+    if (await this.house.has(id)) throw taken();
+    const old = await db.listing.findUnique({ where: { id }, omit: light, include: { seller: true } });
+    if (old && !this.accounts.isAdmin(old.seller)) throw new Refusal(409, "Cette application est à quelqu'un d'autre : choisissez un autre identifiant.");
+    const data = { ...offer, zip, sha256: createHash("sha256").update(zip).digest("hex"), next: Prisma.DbNull, nextZip: null, nextSha256: null, note: null };
+    await db.listing.upsert({ where: { id }, create: { id, sellerId: userId, ...data }, update: data });
+    return old !== null;
+  }
+
+  /** Vendue, elle reste : ses acheteurs y ont droit. */
+  async unpublish(id: string, db: Db) {
+    const item = await db.listing.findUnique({ where: { id }, select: { name: true } });
+    if (!item) throw absent();
+    if (await db.order.count({ where: { app: id, status: "payee" } }) > 0) throw new Refusal(409, "Des gens l'ont achetée : elle reste.");
+    await db.listing.delete({ where: { id } });
+    return item.name;
+  }
+
   // --- Avis ---
 
   async reviews(app: string) {
@@ -183,7 +227,7 @@ export class ShopService {
     });
     for (const order of before) if (await this.settle(order.id) === "payee") return { owned: true };
     const order = randomUUID().replaceAll("-", "");
-    const { url, test: _, ...trace } = await this.cash.start({
+    const { url, test: _, euros: __, ...trace } = await this.cash.start({
       order, amount: item.price, what: `Kora ${item.name}`,
       notify: `${this.config.host}/api/browser/shop/paid`, back: `${this.config.host}/api/browser/shop/thanks`,
     });

@@ -6,8 +6,9 @@ import { OrderId } from "../common/params.js";
 import { Refusal } from "../common/refusal.js";
 import { Word } from "../common/validation.js";
 import { AppConfig } from "../config/config.js";
+import { SalesService } from "../store/sales.service.js";
 import { ShopService } from "../shop/shop.service.js";
-import { PaymentsService } from "./payments.service.js";
+import { PaymentsService, type Zone, ZONES } from "./payments.service.js";
 import { type Method, METHODS } from "./till.js";
 
 const months = { message: "De 1 à 12 mois." };
@@ -17,6 +18,8 @@ class BuyDto {
   @IsInt(months) @Min(1, months) @Max(12, months) months: number = 1;
   @IsInt(seats) @Min(1, seats) @Max(50, seats) seats: number = 1;
   @IsOptional() @IsIn(METHODS, { message: "Ce moyen de paiement n'existe pas." }) method?: Method;
+  /** Dit par l'appareil. Une page ouverte avant les deux tarifs ne le dit pas. */
+  @IsIn(ZONES, { message: "Cette zone n'existe pas." }) zone: Zone = "cfa";
 }
 
 /** Notre numéro, là où chaque service le met : CinetPay, CamPay (avec des tirets), Stripe. */
@@ -39,8 +42,8 @@ export class MyPaymentsController {
 
   @Post()
   @HttpCode(200)
-  buy(@Me() me: SignedIn, @Body() { plan, months, seats, method }: BuyDto) {
-    return this.payments.buy(me.userId, plan, months, seats, method);
+  buy(@Me() me: SignedIn, @Body() { plan, months, seats, method, zone }: BuyDto) {
+    return this.payments.buy(me.userId, plan, months, seats, method, zone);
   }
 
   @Get(":id/receipt")
@@ -49,10 +52,10 @@ export class MyPaymentsController {
   }
 }
 
-/** Là où les services de paiement répondent : abonnements et applications de Kora, à la même adresse. */
+/** Là où les services de paiement répondent : abonnements, applications de Kora et boutique, à la même adresse. */
 @Controller("api/payments")
 export class PaymentsController {
-  constructor(private readonly payments: PaymentsService, private readonly shop: ShopService, private readonly config: AppConfig) {}
+  constructor(private readonly payments: PaymentsService, private readonly shop: ShopService, private readonly sales: SalesService, private readonly config: AppConfig) {}
 
   /** CinetPay vérifie que l'adresse répond ; CamPay peut prévenir par ici. */
   @Get("paid")
@@ -75,15 +78,21 @@ export class PaymentsController {
   }
 
   private async settle(id: string) {
-    await this.payments.settle(id, true).catch((error: unknown) => {
-      if (error instanceof Refusal && error.getStatus() === 404) return this.shop.settle(id, true);
-      throw error;
-    });
+    for (const one of [this.payments, this.shop, this.sales]) {
+      try { return void await one.settle(id, true); } catch (error) {
+        // Pas chez celui-ci : le suivant, sauf s'il n'y en a plus.
+        if (!(error instanceof Refusal && error.getStatus() === 404) || one === this.sales) throw error;
+      }
+    }
   }
 
   /** La personne revient, parfois par un formulaire : on la rend au tableau de bord. */
   @All("back")
   back(@Res() response: Response) {
     response.redirect(303, `${this.config.dashboard}/paiements`);
+  }
+  @All("back/achats")
+  bought(@Res() response: Response) {
+    response.redirect(303, `${this.config.dashboard}/achats`);
   }
 }

@@ -11,9 +11,9 @@ import { ClientsService } from "../clients/clients.service.js";
 import { Id, readIp, Slug } from "../common/params.js";
 import { Refusal } from "../common/refusal.js";
 import { AppConfig } from "../config/config.js";
-import { PlansService } from "../plans/plans.service.js";
+import { PlansService, worldOf } from "../plans/plans.service.js";
 import { PaymentsService } from "../payments/payments.service.js";
-import { VerdictDto } from "../shop/shop.dto.js";
+import { ProposalDto, VerdictDto } from "../shop/shop.dto.js";
 import { ShopService } from "../shop/shop.service.js";
 import { AuditService } from "./audit.service.js";
 import { AiLimitsDto, AiProviderDto, AuditQuery, ClientDto, EditUserDto, NewClientDto, NewPlanDto, PaymentsQuery, PlanDto, SubscriptionDto, UsersQuery } from "./console.dto.js";
@@ -142,7 +142,8 @@ export class ConsoleController {
   @Get("shop")
   @Needs("boutique")
   async waiting() {
-    return { apps: await this.shop.waiting() };
+    const [apps, live] = await Promise.all([this.shop.waiting(), this.shop.published()]);
+    return { apps, live };
   }
 
   @Get("shop/:id")
@@ -158,6 +159,25 @@ export class ConsoleController {
     return this.audit.record(me.userId, async (db, note) => {
       await this.shop.judge(id, body, db);
       await note(body.accept ? "Application Kora acceptée" : "Application Kora refusée", id, body.note);
+      return { ok: true };
+    });
+  }
+
+  /** L'administrateur seul : ce qu'il publie part tout de suite chez les gens. */
+  @Post("addons")
+  @HttpCode(200)
+  publish(@Me() me: SignedIn, @Body() body: ProposalDto) {
+    return this.audit.record(me.userId, async (db, note) => {
+      const updated = await this.shop.publish(me.userId, body, db);
+      await note(updated ? "Addon Kora mis à jour" : "Addon Kora publié", body.id, body.version);
+      return { ok: true };
+    });
+  }
+
+  @Delete("addons/:id")
+  unpublish(@Me() me: SignedIn, @Param("id", Slug) id: string) {
+    return this.audit.record(me.userId, async (db, note) => {
+      await note("Addon Kora retiré", id, await this.shop.unpublish(id, db));
       return { ok: true };
     });
   }
@@ -205,10 +225,10 @@ export class ConsoleController {
   }
 
   @Put("ai")
-  aiLimits(@Me() me: SignedIn, @Body() { provider, free }: AiLimitsDto) {
+  aiLimits(@Me() me: SignedIn, @Body() { provider, free, site }: AiLimitsDto) {
     return this.audit.record(me.userId, async (db, note) => {
-      await this.ai.setLimits(provider, free, db);
-      await note("IA réglée", provider, `${free} jetons par semaine sans abonnement`);
+      await this.ai.setLimits(provider, free, site, db);
+      await note("IA réglée", provider, `${free} jetons par semaine sans abonnement${site === undefined ? "" : `, ${site} questions par jour sur le site`}`);
       return { ok: true };
     });
   }
@@ -251,7 +271,7 @@ export class ConsoleController {
   addPlan(@Me() me: SignedIn, @Body() { slug, ...fields }: NewPlanDto) {
     return this.audit.record(me.userId, async (db, note) => {
       const made = await this.plans.add(slug, fields, db);
-      await note("Offre créée", slug, `${made.price} FCFA`);
+      await note("Offre créée", slug, `${made.price} FCFA, ${made.world / 100} €`);
       return made;
     });
   }
@@ -262,7 +282,7 @@ export class ConsoleController {
       const before = await this.plans.get(slug, db);
       const made = await this.plans.edit(before, body, db);
       await note(made.retired ? "Offre modifiée, retirée" : "Offre modifiée", slug,
-        before.price === made.price ? "" : `${before.price} → ${made.price} FCFA`);
+        [before.price === made.price ? "" : `${before.price} → ${made.price} FCFA`, worldOf(before) === made.world ? "" : `${worldOf(before) / 100} → ${made.world / 100} €`].filter(Boolean).join(", "));
       return made;
     });
   }

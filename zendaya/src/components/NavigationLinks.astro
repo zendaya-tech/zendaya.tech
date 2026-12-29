@@ -7,15 +7,33 @@ const locale = language(Astro.url.pathname);
 const t = translate(locale);
 const href = (path: string) => localizedHref(locale, path);
 const serviceList = services.map((service) => localizedService(service, locale));
-const projects = [
-  { label: "Forge", category: t("ERP métier", "Business ERP"), href: "https://forge.domilix.com" },
+const products = [
+  { label: "Riizlou", category: t("Création avec l’IA", "AI website builder"), href: "https://riizlou.com/" },
+  { label: "Forge", category: t("ERP pour les commerces", "Retail ERP"), href: "https://forge.domilix.com" },
   { label: "Ujamora", category: t("Plateforme communautaire", "Community platform"), href: "/projets/ujamora/" },
-  { label: "Riizlou", category: t("Création avec l’IA", "AI website builder"), href: "/#riizlou" },
-  { label: "Cacao BIM", category: t("En développement", "In development"), href: "/#cacao-bim" },
 ];
 ---
 
 <ul class:list={["site-nav-links", { "site-nav-links--mobile": mobile }]}>
+  <li><a href={href("/kora/")}>Kora</a></li>
+  <li>
+    <details data-nav-group>
+      <summary>{t("Produits", "Products")} <span class="site-nav-chevron" aria-hidden="true"></span></summary>
+      <div class="site-nav-panel">
+        <div class="site-nav-panel__inner">
+          {products.map((project) => (
+            <div class="site-nav-panel__group">
+              <a class="site-nav-panel__project" href={href(project.href)}>
+                <span>{project.label}</span>
+                {!mobile && <small>{project.category}</small>}
+              </a>
+            </div>
+          ))}
+          <a class="site-nav-panel__all" href={href("/projets/")}>{t("Voir tous les produits", "See all products")}</a>
+        </div>
+      </div>
+    </details>
+  </li>
   <li>
     <details data-nav-group>
       <summary>Services <span class="site-nav-chevron" aria-hidden="true"></span></summary>
@@ -33,30 +51,12 @@ const projects = [
               )}
             </div>
           ))}
-          <a class="site-nav-panel__all" href={href("/#expertises")}>{t("Voir tous les services", "View all services")} <span aria-hidden="true">↘</span></a>
+          <a class="site-nav-panel__all" href={href("/services/")}>{t("Voir tous les services", "View all services")}</a>
         </div>
       </div>
     </details>
   </li>
-  <li>
-    <details data-nav-group>
-      <summary>{t("Projets", "Projects")} <span class="site-nav-chevron" aria-hidden="true"></span></summary>
-      <div class="site-nav-panel">
-        <div class="site-nav-panel__inner site-nav-panel__inner--projects">
-          {projects.map((project) => (
-            <div class="site-nav-panel__group">
-              <a class="site-nav-panel__project" href={href(project.href)}>
-                <span>{project.label}</span>
-                {!mobile && <small>{project.category}</small>}
-              </a>
-            </div>
-          ))}
-          <a class="site-nav-panel__all" href={href("/#projets")}>{t("Voir les réalisations", "View our work")} <span aria-hidden="true">↘</span></a>
-        </div>
-      </div>
-    </details>
-  </li>
-  <li><a href={href("/kora/")}>Kora</a></li>
-  <li><a href={href("/#abonnements")}>{t("Abonnements", "Plans")}</a></li>
+  <li><a href={href("/abonnements/")}>{t("Abonnements", "Plans")}</a></li>
+  <li><a href={href("/boutique/")}>{t("Boutique", "Shop")}</a></li>
   <li><a href={href("/about/")}>{t("À propos", "About us")}</a></li>
 </ul>

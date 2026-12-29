@@ -1,3 +1,4 @@
+import { join } from "node:path";
 import "reflect-metadata";
 import { execFileSync } from "node:child_process";
 import { randomBytes } from "node:crypto";
@@ -41,7 +42,7 @@ export async function newDatabase() {
 export async function start(options: { shopDir: string; owners?: number[]; till?: Till; postman?: Postman; host?: string; ia?: Upstream; strongTeam?: boolean }) {
   const database = await newDatabase();
   const config: AppConfig = {
-    databaseUrl: database.url, dataKey: randomBytes(32), shopDir: options.shopDir, proxied: true,
+    databaseUrl: database.url, dataKey: randomBytes(32), shopDir: options.shopDir, filesDir: join(options.shopDir, "fichiers"), proxied: true,
     host: options.host ?? "https://api.test", owners: new Set(options.owners), cinetpay: null, strongTeam: options.strongTeam ?? false,
     passkeys: { domain: "api.test", origins: ["https://api.test"] },
     dashboard: "https://dashboard.test", mail: options.postman ? { url: "smtp://essai", from: "essai@exemple.com" } : null,

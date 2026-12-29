@@ -9,6 +9,8 @@ import { type Bill, type Method, METHODS, type Paid, TILL, type Till } from "./t
 
 /** Ce qu'on écrit à côté d'un paiement pour pouvoir en redemander des nouvelles. */
 export type Trace = { method: string; provider: string; reference: string };
+/** Un paiement écrit ; `euros` : les centimes encaissés, si ce ne sont pas des FCFA. */
+type Written = Trace & { euros?: number | null };
 type Counter = { till: Till; provider: string; test: boolean };
 
 /**
@@ -42,27 +44,28 @@ export class CashService {
     return found;
   }
 
-  async methods(team = false): Promise<{ id: Method; test: boolean }[]> {
+  async methods(team = false): Promise<{ id: Method; test: boolean; euros: boolean }[]> {
     const counters = await this.counters(team);
-    return METHODS.flatMap((id) => (counters[id] ? [{ id, test: counters[id].test }] : []));
+    return METHODS.flatMap((id) => (counters[id] ? [{ id, test: counters[id].test, euros: counters[id].till.euros === true }] : []));
   }
 
   /** Sans moyen demandé, le premier ouvert. */
-  async start(bill: Bill, team = false): Promise<Trace & { url: string; test: boolean }> {
+  async start({ euros, ...bill }: Bill, team = false): Promise<Trace & { url: string; test: boolean; euros: number | null }> {
     const counters = await this.counters(team);
     const counter = bill.method ? counters[bill.method] : METHODS.map((id) => counters[id]).find(Boolean);
     if (!counter) throw new Refusal(503, bill.method ? "Ce moyen de paiement n'est pas ouvert." : "Le paiement en ligne n'est pas encore ouvert.");
     // La carte se demande autrement au service : il faut lui dire quand c'est le seul moyen ouvert.
     const method = bill.method ?? (counters.orange || counters.mtn ? undefined : "carte");
-    const { url, reference = "" } = await counter.till.start({ ...bill, ...(method ? { method } : {}) });
-    return { url, method: method ?? "", provider: counter.provider, reference, test: counter.test };
+    const charged = counter.till.euros ? euros ?? null : null;
+    const { url, reference = "" } = await counter.till.start({ ...bill, ...(method ? { method } : {}), ...(charged === null ? {} : { euros: charged }) });
+    return { url, method: method ?? "", provider: counter.provider, reference, test: counter.test, euros: charged };
   }
 
-  async check(order: string, amount: number, { provider, reference }: Trace): Promise<Paid> {
+  async check(order: string, amount: number, { provider, reference, euros }: Written): Promise<Paid> {
     const row = provider ? await this.prisma.payKey.findUnique({ where: { provider } }) : null;
     const till = row && isPayProvider(provider) ? payProvider(provider).open(this.keysOf(row), row.test) : provider ? null : this.spare;
     // Un service débranché depuis : on ne sait pas, et la suite ne doit pas en être bloquée.
-    return till ? till.check(order, amount, reference) : "attente";
+    return till ? till.check(order, amount, reference, euros) : "attente";
   }
 
   // --- La console. Une clé enregistrée n'en ressort jamais : ses quatre derniers signes la font reconnaître. ---

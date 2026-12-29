@@ -1,0 +1,73 @@
+---
+/** La bande d'actualités, réglée dans la console. Elle reste absente tant qu'il n'y a rien à dire. */
+import { API_URL } from "../config";
+import { language, translate } from "../i18n";
+const locale = language(Astro.url.pathname);
+const t = translate(locale);
+---
+
+<div class="band" data-band hidden role="region" aria-label={t("Actualités", "News")}>
+  <p><span data-band-text></span> <a data-band-link hidden>{t("En savoir plus", "Learn more")}</a></p>
+  <button type="button" data-band-next hidden aria-label={t("Actualité suivante", "Next news")}></button>
+  <button type="button" data-band-close aria-label={t("Fermer la bande", "Close the banner")}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5 5 19" /></svg></button>
+</div>
+
+<script is:inline define:vars={{ api: API_URL, locale }}>
+  // Posée avant le rendu avec ce qu'on savait déjà : la page ne saute pas à chaque visite.
+  (() => {
+    const band = document.currentScript.previousElementSibling;
+    const part = (name) => band.querySelector(`[data-band-${name}]`);
+    const read = (key) => { try { return JSON.parse(localStorage.getItem(key)); } catch { return null; } };
+    const write = (key, value) => { try { localStorage.setItem(key, JSON.stringify(value)); } catch {} };
+    const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    let [news, at, timer] = [[], 0, 0];
+
+    const size = () => document.documentElement.style.setProperty("--band", `${band.hidden ? 0 : band.offsetHeight}px`);
+    const show = () => {
+      band.hidden = news.length === 0;
+      if (!band.hidden) {
+        const { text, text_en, url } = news[at % news.length];
+        part("text").textContent = locale === "en" && text_en ? text_en : text;
+        part("link").hidden = !/^(\/(?!\/)|https:\/\/)/.test(url);
+        part("link").href = url.startsWith("/") ? `/${locale}${url.replace(/^\/(fr|en)(?=\/)/, "")}` : url;
+        part("next").hidden = news.length < 2;
+        part("next").textContent = `${(at % news.length) + 1}/${news.length}`;
+      }
+      size();
+    };
+    const play = () => { clearInterval(timer); if (news.length > 1 && !still) timer = setInterval(() => { at += 1; show(); }, 7000); };
+    const set = (all) => {
+      const closed = read("bande-fermee") ?? [];
+      news = all.filter((one) => !closed.includes(one.id));
+      at = 0; show(); play();
+    };
+
+    part("next").addEventListener("click", () => { clearInterval(timer); at += 1; show(); });
+    part("close").addEventListener("click", () => { write("bande-fermee", [...news.map((one) => one.id), ...(read("bande-fermee") ?? [])].slice(0, 50)); set([]); });
+    // On ne change pas la phrase sous les yeux ou sous le clavier de la personne.
+    for (const name of ["mouseenter", "focusin"]) band.addEventListener(name, () => clearInterval(timer));
+    for (const name of ["mouseleave", "focusout"]) band.addEventListener(name, play);
+    addEventListener("resize", size);
+
+    const before = read("bande") ?? [];
+    set(before);
+    fetch(`${api}/api/site/news`, { signal: AbortSignal.timeout(6000) }).then((response) => response.ok ? response.json() : null).then((answer) => {
+      if (!answer || JSON.stringify(answer.news) === JSON.stringify(before)) return;
+      write("bande", answer.news);
+      set(answer.news);
+    }).catch(() => {});
+    document.fonts?.ready.then(size);
+  })();
+</script>
+
+<style is:global>
+  .band { display: flex; align-items: center; min-height: 44px; padding: 6px 8px 6px clamp(18px, 4.5vw, 72px); background: #5b32ce; color: #fff; font-size: .98rem; line-height: 1.35; }
+  .band[hidden], .band [hidden] { display: none; }
+  .band p { flex: 1; text-align: center; }
+  .band a { margin-left: 6px; font-weight: 660; text-decoration: underline; text-underline-offset: .25em; white-space: nowrap; }
+  .band button { display: grid; place-items: center; flex: none; min-width: 40px; height: 36px; border-radius: 6px; cursor: pointer; font-size: .9rem; font-variant-numeric: tabular-nums; }
+  .band button:hover { background: #ffffff26; }
+  .band :is(a, button):focus-visible { outline: 2px solid #fff; outline-offset: 1px; }
+  .band svg { width: 17px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
+  body:has([data-band]) { padding-top: var(--band, 0px); }
+</style>

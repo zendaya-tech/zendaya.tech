@@ -1,239 +1,119 @@
 ---
 import BaseLayout from "../layouts/BaseLayout.astro";
 import Header from "../components/Header.astro";
-import Faq from "../components/Faq.astro";
-import ContactCta from "../components/ContactCta.astro";
+import Starfield from "../components/Starfield.astro";
+import ProjectInvitation from "../components/ProjectInvitation.astro";
+import KoraMontage from "../components/kora/KoraMontage.astro";
 import Footer from "../components/Footer.astro";
-import ProjectDevice from "../components/ProjectDevice.astro";
-import { serviceHref } from "../services";
-import { language, localizedHref, translate } from "../i18n";
 import Portrait from "../components/Portrait.astro";
+import Ask from "../components/Ask.astro";
+import Plans from "../components/Plans.astro";
+import ProjectDevice from "../components/ProjectDevice.astro";
+import { hasAccounts, KORA_DOWNLOAD_URL, signUpHref } from "../config";
+import { projects } from "../data/projects";
 import { LEADERS } from "../data/team";
-import { offres } from "../data/offres";
-import { contactHref, hasAccounts, hasWhatsapp, signUpHref } from "../config";
+import { language, localizedHref, translate } from "../i18n";
 import "../styles/studio.css";
-import "../styles/project-photos.css";
+import "../styles/home.css";
 
 const locale = language(Astro.url.pathname);
 const t = translate(locale);
 const href = (path: string) => localizedHref(locale, path);
+const [kora, riizlou, forge, ujamora] = projects(locale);
+const icons = ["kora.svg", "images/projects/riizlou.png", "images/projects/forge.png", "images/projects/ujamora.png"];
 
-const abonnements = offres(locale);
-/** Un message pré-rempli par offre : la conversation démarre déjà cadrée. */
-const souscrire = (nom: string) =>
-  contactHref(
-    t(`Bonjour, je voudrais prendre l’abonnement ${nom}.`, `Hello, I’d like to take the ${nom} plan.`),
-    t("Abonnement Zendaya", "Zendaya plan"),
-  );
-
-const projects = [
-  {
-    name: "Forge", category: t("ERP pour les commerces", "Retail ERP"), theme: "forge", image: "forge-commerce.webp", width: 1280, height: 720,
-    alt: t("Une commerçante vérifie le stock sur une tablette pendant qu’un collègue prépare une commande.", "A shop owner checks stock on a tablet while a colleague prepares an order."),
-    headline: t("Gérez vos ventes, vos stocks et vos finances au même endroit.", "Manage sales, inventory and finances in one place."),
-    description: t("Un ERP pour les commerces de tous types, de la boutique au grossiste, en magasin comme en ligne.", "An ERP for every kind of retailer, from small shops to wholesalers, in store and online."),
-    url: "https://forge.domilix.com",
-    linkLabel: t("Voir le site", "Visit website"),
-  },
-  {
-    name: "Ujamora", category: t("Communauté", "Community"), theme: "ujamora", image: "ujamora-collectif.webp", width: 1280, height: 720,
-    alt: t("Trois membres d’un collectif préparent un événement autour d’un ordinateur.", "Three members of a community group plan an event around a laptop."),
-    headline: t("Donner un espace aux communautés.", "Give communities a space of their own."),
-    description: t("Des espaces communautaires pour partager et consulter fichiers, vidéos et documents.", "Community spaces for sharing and viewing files, videos and documents."),
-    url: href("/projets/ujamora"),
-    linkLabel: t("Découvrir le projet", "Explore the project"),
-  },
-  {
-    name: "Riizlou", category: t("Création avec l’IA", "AI website builder"), theme: "riizlou", image: "riizlou-garyson.webp", width: 1600, height: 804, mockup: true,
-    alt: t("Éditeur Riizlou avec la conversation à gauche et l’aperçu du site de couture Garyson Clothing à droite", "Riizlou editor with the conversation on the left and a preview of the Garyson Clothing website on the right"),
-    headline: t("Créer un site ou une application en décrivant son idée.", "Describe an idea and turn it into a website or app."),
-    description: t("Une plateforme créée par Zendaya Technology pour concevoir, modifier et publier des sites web, des boutiques et des applications métier avec l’IA.", "A platform built by Zendaya Technology for designing, editing and publishing websites, online stores and business apps with AI."),
-    url: "https://riizlou.com/",
-    linkLabel: t("Découvrir Riizlou", "Explore Riizlou"),
-  },
-  {
-    name: "Cacao BIM", category: t("En développement", "In development"), theme: "cacao-bim", image: "cacao-bim.webp", width: 1200, height: 800,
-    alt: "",
-    headline: t("Faciliter la réception de virements internationaux en Afrique.", "Make it easier to receive international transfers in Africa."),
-    description: t("Nous développons Cacao BIM pour aider les particuliers et les entreprises en Afrique à recevoir des virements bancaires depuis l’étranger.", "We’re developing Cacao BIM to help people and businesses in Africa receive bank transfers from abroad."),
-  },
-];
-
-const services = [
-  { title: t("Sites et e-commerce", "Websites and e-commerce"), text: t("Sites vitrines et boutiques rapides, simples à mettre à jour.", "Fast business websites and online stores that are easy to update."), href: serviceHref("web-development", locale) },
-  { title: t("Applications métier", "Business applications"), text: t("Des outils adaptés à vos équipes, du bureau jusqu’au terrain.", "Tools for your teams, from the office to the field."), href: serviceHref("app-development", locale) },
-  { title: t("Automatisation et IA", "Automation and AI"), text: t("Des outils connectés pour réduire les ressaisies et les tâches répétitives.", "Connect tools to cut down on duplicate data entry and repetitive tasks."), href: serviceHref("app-development", locale) },
-  { title: t("Marketing digital", "Digital marketing"), text: t("Référencement, contenus et campagnes pour aider vos clients à vous trouver.", "Search, content and campaigns to help customers find you."), href: serviceHref("marketing", locale) },
-];
-
-const whooitemUrl = "https://zendaya.tech/projets/whooitem/play/";
+/** Les parties qui ont quitté l'accueil : leurs anciens liens mènent à leur nouvelle page. */
+const moved = {
+  contact: href("/services/#contact"), faq: href("/services/#faq"), expertises: href("/services/"), projets: href("/projets/"),
+  jeux: href("/projets/#jeux"), "cacao-bim": href("/projets/#cacao-bim"),
+};
 ---
 
-<BaseLayout>
+<BaseLayout
+  title={t("Zendaya Technology | Sites web, applications et IA", "Zendaya Technology | Websites, apps and AI")}
+  description={t("Kora, le navigateur avec une IA qui travaille pour vous. Riizlou, le créateur de sites par l’IA. Forge et Ujamora. Les produits de Zendaya Technology.", "Kora, the browser with an AI that works for you. Riizlou, the AI website builder. Forge and Ujamora. The products of Zendaya Technology.")}
+>
+  <script is:inline define:vars={{ moved }}>
+    const goal = moved[location.hash.slice(1)];
+    if (goal) location.replace(goal);
+  </script>
   <Header />
-  <main id="accueil" class="studio">
-    <canvas class="studio-globe" data-globe aria-hidden="true"></canvas>
-
-    <section class="studio-hero" aria-labelledby="hero-title">
+  <main id="accueil" class="studio home">
+    <section class="studio-hero space-hero" aria-labelledby="hero-title">
+      <Starfield />
       <div class="studio-shell">
-        <p class="studio-label">{t("Studio de produits numériques", "Digital product studio")}</p>
-        <h1 id="hero-title">{t("Des produits numériques nés au Cameroun, pensés pour le monde.", "Digital products born in Cameroon, built for the world.")}</h1>
-        <p class="studio-lead">{t("Un ERP métier, une plateforme communautaire, un créateur de sites par l’IA : nos propres produits tournent en production. Nous construisons les vôtres avec la même exigence.", "From an ERP and a community platform to an AI website builder, we run our own products in production. We bring the same care to yours.")}</p>
+        <h1 id="hero-title">{t("Des sites et des applications pour votre entreprise.", "Websites and apps for your business.")}</h1>
+        <p class="studio-lead">{t("Nous créons des outils pour vendre en ligne, gérer votre activité et automatiser vos tâches avec l’IA.", "We build tools to sell online, manage your business and automate everyday tasks with AI.")}</p>
         <div class="studio-actions">
-          <a class="studio-button" href="#contact">{t("Parler de votre projet", "Discuss your project")} <span aria-hidden="true">→</span></a>
-          <a class="studio-button studio-button--outline" href="#projets">{t("Voir nos réalisations", "View our work")} <span aria-hidden="true">→</span></a>
+          <a class="studio-button" href={href("/projets/")}>{t("Voir nos produits", "See our products")}</a>
+          {hasAccounts && <a class="studio-button studio-button--outline" href={signUpHref} data-guest>{t("Créer un compte", "Create an account")}</a>}
         </div>
       </div>
     </section>
 
-    <section class="studio-client-proof" aria-labelledby="client-proof-title">
-      <div class="studio-shell studio-client-proof__grid">
+    <Ask />
+
+    <section id="kora" class="home-kora" aria-labelledby="home-kora-title">
+      <div class="studio-shell">
+        <p class="home-name"><img class="home-day" src="/assets/kora.svg" alt="" width="28" height="28" /><img class="home-night" src="/assets/kora-nuit.svg" alt="" width="28" height="28" />Kora</p>
+        <h2 id="home-kora-title">{kora!.headline}</h2>
+        <p class="home-text">{kora!.description}</p>
+        <div class="studio-actions">
+          <a class="studio-button" href={kora!.url}>{kora!.linkLabel}</a>
+          <a class="studio-button studio-button--outline" href={KORA_DOWNLOAD_URL} download>{t("Télécharger pour Windows", "Download for Windows")}</a>
+        </div>
+        <div class="home-kora__montage" role="img" aria-label={t("Des fenêtres de Kora : un voyage à Kyoto, une recette et la Terre vue de l’espace, avec la barre de commande et l’assistant.", "Kora windows: a trip to Kyoto, a recipe and the Earth seen from space, with the command bar and the assistant.")}><KoraMontage fan /></div>
+      </div>
+    </section>
+
+    <section id="riizlou" class="home-riizlou" aria-labelledby="home-riizlou-title">
+      <div class="studio-shell home-riizlou__grid">
         <div>
-          <p class="studio-label">{t("La confiance de nos clients", "Trusted by our clients")}</p>
-          <h2 id="client-proof-title">{t("Une centaine de clients nous ont déjà fait confiance.", "Around 100 clients have already trusted us.")}</h2>
-          <p class="studio-client-proof__intro">{t("Sites web, applications métier et marketing digital. Nous accompagnons les entreprises du premier échange à la mise en ligne.", "Websites, business applications and digital marketing. We work with businesses from the first conversation to launch.")}</p>
-          <a class="studio-link" href="#projets">{t("Découvrir nos réalisations", "Explore our work")} <span aria-hidden="true">→</span></a>
+          <p class="home-name"><img src="/assets/images/projects/riizlou.png" alt="" width="28" height="28" />Riizlou</p>
+          <h2 id="home-riizlou-title">{riizlou!.headline}</h2>
+          <p class="home-text">{riizlou!.description}</p>
+          <a class="studio-button" href={riizlou!.url}>{riizlou!.linkLabel}</a>
         </div>
-        <div class="studio-client-proof__stat">
-          <span class="studio-client-proof__number" aria-hidden="true">100</span>
-          <span class="studio-client-proof__caption">{t("Environ 100 clients satisfaits", "Around 100 satisfied clients")}</span>
-        </div>
+        <ProjectDevice><img src={`/assets/images/${riizlou!.image}`} alt={riizlou!.alt} width={riizlou!.width} height={riizlou!.height} loading="lazy" decoding="async" /></ProjectDevice>
       </div>
     </section>
 
-    <section id="projets" class="studio-projects" aria-labelledby="studio-projects-title">
+    <section class="home-pair" aria-label="Forge, Ujamora">
+      <div class="studio-shell home-pair__grid">
+        {[forge!, ujamora!].map((project) => (
+          <article id={project.theme}>
+            <img class="home-pair__photo" src={`/assets/images/${project.image}`} alt={project.alt} width={project.width} height={project.height} loading="lazy" decoding="async" />
+            <p class="home-name"><img src={`/assets/images/projects/${project.theme}.png`} alt="" width="24" height="24" loading="lazy" />{project.name}</p>
+            <h2>{project.headline}</h2>
+            <p class="home-text">{project.description}</p>
+            <a class="studio-link" href={project.url}>{project.linkLabel}</a>
+          </article>
+        ))}
+      </div>
+    </section>
+
+    <section id="abonnements" class="home-plans" aria-labelledby="home-plans-title">
       <div class="studio-shell">
-        <header class="studio-heading">
-          <p class="studio-label">{t("Réalisations", "Our work")}</p>
-          <h2 id="studio-projects-title">{t("Les produits que nous développons.", "The products we build.")}</h2>
-        </header>
-        <div class="studio-portfolio">
-          {projects.map((project) => (
-            <article id={project.theme} class={`studio-project studio-project--${project.theme}`}>
-              <div class:list={["studio-project__image", project.mockup && "studio-project__image--bare"]}>
-                {project.mockup ? (
-                  <ProjectDevice><img src={`/assets/images/${project.image}`} alt={project.alt} width={project.width} height={project.height} loading="lazy" decoding="async" /></ProjectDevice>
-                ) : (
-                  <img src={`/assets/images/${project.image}`} alt={project.alt} width={project.width} height={project.height} loading="lazy" decoding="async" />
-                )}
-              </div>
-              <div class="studio-project__info">
-                <p class="studio-label">{project.name} / {project.category}</p>
-                <h3>{project.headline}</h3>
-                <p>{project.description}</p>
-                {project.url && <a class="studio-link" href={project.url}>{project.linkLabel} <span aria-hidden="true">↗</span></a>}
-              </div>
-            </article>
-          ))}
-        </div>
+        <h2 id="home-plans-title">{t("Choisissez votre abonnement.", "Choose your plan.")}</h2>
+        <Plans short heading="h3" />
       </div>
     </section>
 
-    <section id="expertises" class="studio-services" aria-labelledby="studio-services-title" data-services>
-      <div class="studio-services__scroll" style={`--panels:${services.length}`}>
-        <div class="studio-services__stage">
-          <canvas class="studio-stars" data-stars aria-hidden="true"></canvas>
-          <div class="studio-shell studio-services__inner">
-            <header class="studio-heading">
-              <p class="studio-label">Services</p>
-              <h2 id="studio-services-title">{t("Ce qu'on sait faire.", "What we do.")}</h2>
-            </header>
-
-            <div class="studio-services__body">
-              <ol class="studio-rail">
-                {services.map((service, index) => (
-                  <li class="studio-rail__item" data-rail={index}>
-                    <span class="studio-rail__num">{String(index + 1).padStart(2, "0")}</span>
-                    <span>{service.title}</span>
-                  </li>
-                ))}
-              </ol>
-
-              <div class="studio-decks">
-                {services.map((service, index) => (
-                  <article class="studio-deck" data-deck={index}>
-                    <p class="studio-label">{String(index + 1).padStart(2, "0")} / {services.length}</p>
-                    <h3>{service.title}</h3>
-                    <p>{service.text}</p>
-                    <a class="studio-button studio-button--outline" href={service.href}>
-                      {t("En savoir plus", "Learn more")} <span aria-hidden="true">→</span>
-                    </a>
-                  </article>
-                ))}
-              </div>
-            </div>
+    {hasAccounts && (
+      <section class="home-account" aria-labelledby="home-account-title">
+        <div class="studio-shell">
+          <ul class="home-account__icons" aria-hidden="true">
+            {icons.map((file) => <li><img src={`/assets/${file}`} alt="" width="30" height="30" loading="lazy" /></li>)}
+          </ul>
+          <h2 id="home-account-title">{t("Un compte Zendaya, et tout est au même endroit.", "One Zendaya account, everything in one place.")}</h2>
+          <p class="home-text">{t("Vos applications, votre abonnement, vos paiements et la synchronisation de Kora entre vos PC.", "Your apps, your plan, your payments and Kora sync between your PCs.")}</p>
+          <div class="studio-actions">
+            <a class="studio-button" href={signUpHref} data-guest>{t("Créer mon compte", "Create my account")}</a>
+            <a class="studio-button studio-button--outline" href={href("/abonnements/")}>{t("Voir les abonnements", "See the plans")}</a>
           </div>
         </div>
-      </div>
-    </section>
-
-    <section id="abonnements" class="studio-plans" aria-labelledby="studio-plans-title">
-      <div class="studio-shell">
-        <header class="studio-heading">
-          <p class="studio-label">{t("Abonnements", "Plans")}</p>
-          <h2 id="studio-plans-title">{t("Un abonnement à votre allure.", "A plan at your pace.")}</h2>
-          <p class="studio-plans__lead">
-            {t(
-              "L’IA de Kora chaque semaine, vos PC synchronisés et Riizlou pour vos sites. Notre équipe vous aide quand vous grandissez.",
-              "Kora AI every week, your PCs in sync and Riizlou for your sites. Our team helps as you grow.",
-            )}
-          </p>
-        </header>
-
-        <div class="studio-plans__grid">
-          {abonnements.map((offre) => (
-            <article data-plan={offre.slug} class:list={["studio-plan", { "studio-plan--featured": offre.featured }]}>
-              {offre.featured && <p class="studio-plan__flag">{t("Notre conseil", "Our pick")}</p>}
-              <h3>{offre.name}</h3>
-              <p class="studio-plan__summary">{offre.summary}</p>
-
-              <ul class="studio-plan__list">
-                {offre.benefits.map((avantage) => (
-                  <li>
-                    <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10.5 8 14.5 16 6" /></svg>
-                    {avantage}
-                  </li>
-                ))}
-              </ul>
-
-              <p class="studio-plan__price">{offre.price ?? t("Tarif sur demande", "Price on request")}</p>
-              <a
-                class:list={["studio-button", { "studio-button--outline": !offre.featured }]}
-                href={souscrire(offre.name)}
-                {...hasWhatsapp ? { target: "_blank", rel: "noopener noreferrer" } : {}}
-              >
-                {t("Choisir", "Choose")} {offre.name.replace("Zendaya ", "")} <span aria-hidden="true">→</span>
-              </a>
-            </article>
-          ))}
-        </div>
-
-        {hasAccounts && (
-          <p class="studio-plans__foot">
-            {t("Douze mois au prix de dix. Caracal s’essaie 14 jours gratuitement, sans carte.", "Twelve months for the price of ten. Try Caracal free for 14 days, no card needed.")}
-            <br />
-            {t("Déjà client ?", "Already a client?")}{" "}
-            <a class="studio-link" href={signUpHref}>{t("Suivez votre abonnement depuis votre compte Zendaya", "Track your plan from your Zendaya account")} <span aria-hidden="true">↗</span></a>
-          </p>
-        )}
-      </div>
-    </section>
-
-    <section id="jeux" class="studio-games" aria-labelledby="studio-games-title">
-      <div class="studio-shell">
-        <header class="studio-heading"><h2 id="studio-games-title">{t("Jeux du studio", "Studio games")}</h2></header>
-        <article class="studio-game">
-          <a class="studio-game__art" href={whooitemUrl} aria-label={t("Jouer à Whooitem", "Play Whooitem")}>
-            <img src="/assets/images/projects/whooitem.svg" alt="" loading="lazy" />
-          </a>
-          <div class="studio-game__info">
-            <h3>Whooitem</h3>
-            <p>{t("Un cache-cache multijoueur où les joueurs se déguisent en objets.", "A multiplayer hide-and-seek game where players disguise themselves as objects.")}</p>
-            <a class="studio-link" href={whooitemUrl}>{t("Jouer", "Play")} <span aria-hidden="true">↗</span></a>
-          </div>
-        </article>
-      </div>
-    </section>
+      </section>
+    )}
 
     <section id="a-propos" class="studio-about" aria-labelledby="studio-about-title">
       <div class="studio-shell">
@@ -247,19 +127,13 @@ const whooitemUrl = "https://zendaya.tech/projets/whooitem/play/";
           ))}
         </div>
         <div class="studio-about__copy">
-          <p>{t("Zendaya Technology conçoit des produits numériques pour les entreprises. Nous accompagnons nos clients du cadrage à la mise en ligne, puis formons leurs équipes à la prise en main.", "Zendaya Technology builds digital products for businesses. We work with clients from scoping to launch and train their teams to use what we build.")}</p>
-          <p>{t("Nous développons aussi nos propres produits, dont Forge, Ujamora, Riizlou, Cacao BIM et le jeu Whooitem.", "We also develop our own products, including Forge, Ujamora, Riizlou, Cacao BIM and the game Whooitem.")}</p>
-          <a class="studio-link" href={href("/about/")}>{t("À propos de nous", "About us")} <span aria-hidden="true">→</span></a>
+          <p>{t("Zendaya Technology développe ses propres produits au Cameroun, et les ouvre à tout le monde : un navigateur, un créateur de sites, des outils pour les commerces et pour les groupes.", "Zendaya Technology builds its own products in Cameroon and opens them to everyone: a browser, a website builder, and tools for shops and groups.")}</p>
+          <a class="studio-link" href={href("/about/")}>{t("À propos de nous", "About us")}</a>
         </div>
       </div>
     </section>
 
-    <Faq />
-    <ContactCta />
+    <ProjectInvitation />
   </main>
   <Footer />
-  <script src="../scripts/globe.ts"></script>
-  <script src="../scripts/services.ts"></script>
-  <script src="../scripts/stars.ts"></script>
-  <script src="../scripts/plans.ts"></script>
 </BaseLayout>

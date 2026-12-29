@@ -207,7 +207,9 @@ export const revokeApp = createServerFn({ method: "POST" })
 // --- Abonnement ---
 
 export type Offer = {
-  slug: string; code: string; name: string; summary: string; benefits: string[]; amount: number; mark: Mark; active: boolean;
+  slug: string; code: string; name: string; summary: string; benefits: string[]; amount: number;
+  /** Des centimes : le prix d'Afrique en euros, et le tarif international. */
+  euros: number; world: number; mark: Mark; active: boolean;
 };
 export type Subscription = {
   offers: Offer[];
@@ -219,7 +221,7 @@ export type Subscription = {
 
 export const getSubscription = createServerFn({ method: "GET" }).handler(async (): Promise<Subscription> => {
   const { plans, subscription: mine, shared, trial } = await api<{
-    plans: { slug: string; code: string; name: string; summary: string; benefits: string[]; price: number }[];
+    plans: { slug: string; code: string; name: string; summary: string; benefits: string[]; price: number; euros: number; world: number }[];
     subscription: { plan: string; renews_at: number | null; seats: number; trial: boolean } | null;
     shared: Subscription["shared"]; trial: Subscription["trial"];
   }>("/browser/account/subscription");
@@ -248,22 +250,22 @@ export const getUsage = createServerFn({ method: "GET" }).handler(async (): Prom
 
 export type Method = "orange" | "mtn" | "carte";
 /** `test` : un compte d'essai, que seule l'équipe voit. */
-export type OpenMethod = { id: Method; test: boolean };
+export type OpenMethod = { id: Method; test: boolean; euros: boolean };
 export type Payment = {
-  id: string; name: string; date: string; months: number; seats: number; amount: number; status: "attente" | "payee" | "refusee"; method: Method | ""; test: boolean;
+  id: string; name: string; date: string; months: number; seats: number; amount: number; euros: number | null; status: "attente" | "payee" | "refusee"; method: Method | ""; test: boolean;
 };
 
 export const getPayments = createServerFn({ method: "GET" }).handler(async (): Promise<{ open: boolean; methods: OpenMethod[]; payments: Payment[] }> => {
   const { open, methods, payments } = await api<{ open: boolean; methods: OpenMethod[]; payments: (Omit<Payment, "date"> & { at: number })[] }>("/browser/account/payments");
   return {
     open, methods,
-    payments: payments.map(({ id, name, at, months, seats, amount, status, method, test }) => ({ id, name, date: day(at), months, seats, amount, status, method, test })),
+    payments: payments.map(({ id, name, at, months, seats, amount, euros, status, method, test }) => ({ id, name, date: day(at), months, seats, amount, euros, status, method, test })),
   };
 });
 
 /** Rend l'adresse de la page de paiement : c'est là, pas chez nous, qu'on paie. */
 export const buyPlan = createServerFn({ method: "POST" })
-  .validator((input: { plan: string; months: number; seats: number; method?: Method }) => input)
+  .validator((input: { plan: string; months: number; seats: number; method?: Method; zone: "cfa" | "afrique" | "monde" }) => input)
   .handler(async ({ data }) => (await api<{ url: string }>("/browser/account/payments", "POST", data)).url);
 
 /** Le reçu, un PDF en base64. */

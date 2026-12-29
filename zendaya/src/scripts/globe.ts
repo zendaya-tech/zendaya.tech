@@ -61,18 +61,17 @@ if (canvas && ctx) {
     // sous la copie, près des boutons, et on l'atténue pour ne pas gêner la lecture.
     const wide = width >= 900;
     centerX = wide ? width * 0.7 : width * 0.82;
-    baseCenterY = wide ? height * 0.52 : height * 0.78;
     baseRadius = wide ? Math.min(width * 0.23, height * 0.42) : Math.min(width * 0.46, height * 0.28);
+    baseCenterY = wide ? height * 0.52 : Math.min(height * 0.78, (hero?.offsetHeight ?? height) - baseRadius * 0.55);
     strength = wide ? 1 : 0.45;
   };
 
   /**
-   * Progression du scroll, de 0 à 1. La course couvre le hero plus la section
-   * suivante : sur le hero seul, la terre serait recouverte avant d'avoir eu
-   * le temps de grossir et d'amener le Cameroun au centre.
+   * Progression du scroll, de 0 à 1. La section suivante recouvre la terre : le
+   * zoom sur le Cameroun se joue donc pendant que le hero sort de l'écran.
    */
   const progress = (): number => {
-    const span = Math.max((hero?.offsetHeight ?? height) * 1.7, 520);
+    const span = Math.max((hero?.offsetHeight ?? height) * 1.1, 420);
     return Math.min(1, Math.max(0, window.scrollY / span));
   };
 
@@ -186,7 +185,7 @@ if (canvas && ctx) {
 
     // parallaxe : le globe remonte moins vite que la page, ce qui le garde
     // dans la bande encore visible pendant que la terre grossit
-    centerY = baseCenterY - window.scrollY * 0.26;
+    centerY = baseCenterY - window.scrollY * 0.5;
 
     // il s'efface sur la fin de la course
     const fade = 1 - Math.max(0, (raw - 0.55) / 0.3);
@@ -247,7 +246,7 @@ if (canvas && ctx) {
         ctx.fill();
         ctx.font = "600 13px 'Outfit Variable', system-ui, sans-serif";
         ctx.fillStyle = palette.label;
-        ctx.fillText("Cameroun", label[0] + 12, label[1] + 4);
+        ctx.fillText(document.documentElement.lang === "en" ? "Cameroon" : "Cameroun", label[0] + 12, label[1] + 4);
       }
     }
 

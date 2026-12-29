@@ -1,6 +1,7 @@
 ---
 import { ACCOUNT_URL, contactHref, hasAccounts, hasWhatsapp, signInHref, signUpHref } from "../config";
 import NavigationLinks from "./NavigationLinks.astro";
+import Band from "./Band.astro";
 import KoraLinks from "./kora/KoraLinks.astro";
 import LanguageSwitcher from "./LanguageSwitcher.astro";
 import { language, localizedHref, translate } from "../i18n";
@@ -18,10 +19,11 @@ const contact = contactHref(t("Bonjour, je souhaite discuter d’un projet avec 
 ---
 
 <header class="site-header" data-site-header>
+  <Band />
   <nav class="site-nav" aria-label={t("Navigation principale", "Main navigation")}>
     {kora ? (
       <a class="site-nav-brand site-nav-brand--kora" href={localizedHref(locale, "/kora/")}>
-        <img src="/assets/kora-nuit.svg" alt="" width="40" height="40" />
+        <img class="k-day" src="/assets/kora.svg" alt="" width="40" height="40" /><img class="k-night" src="/assets/kora-nuit.svg" alt="" width="40" height="40" />
         <span><strong>Kora</strong> Browser</span>
       </a>
     ) : (
@@ -49,6 +51,12 @@ const contact = contactHref(t("Bonjour, je souhaite discuter d’un projet avec 
     </details>
 
     <div class="site-nav-end">
+      {!kora && (
+        <a class="site-nav-cart" href={localizedHref(locale, "/panier/")} aria-label={t("Panier", "Cart")} data-cart-link>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h2.4l2.2 11.2h10.2L20 7.6H6.2" /><circle cx="9" cy="19.2" r="1.3" /><circle cx="16.6" cy="19.2" r="1.3" /></svg>
+          <span data-cart-count hidden></span>
+        </a>
+      )}
       <LanguageSwitcher />
       <button class="site-nav-theme" type="button" data-theme-toggle aria-label={t("Changer de thème", "Change theme")} data-light-label={t("Passer au thème clair", "Switch to light mode")} data-dark-label={t("Passer au thème sombre", "Switch to dark mode")}>
         <svg class="site-nav-theme__sun" viewBox="0 0 24 24" aria-hidden="true">
@@ -78,16 +86,33 @@ const contact = contactHref(t("Bonjour, je souhaite discuter d’un projet avec 
 
 <style is:global>
   .site-header {
-    --nav-violet: #542bbb;
-    --nav-open: #32166c;
+    /* Blanc en thème clair ; en thème sombre, il suit la page. */
+    --nav-bg: #0f0b1c;
+    --nav-ink: #f6f4fb;
+    --nav-soft: #bdb2d8;
+    --nav-line: #ffffff24;
+    --nav-edge: #ffffff5c;
+    --nav-fill: #f6f4fb;
+    --nav-on-fill: #32166c;
+    --nav-wash: #ffffff14;
     --nav-width: min(100% - clamp(36px, 9vw, 144px), 1320px);
     position: fixed;
     inset: 0 0 auto;
     z-index: 50;
-    background: var(--nav-violet);
-    color: #fff;
+    background: var(--nav-bg);
+    color: var(--nav-ink);
+    border-bottom: 1px solid var(--nav-line);
   }
-  .site-header:has(.site-nav-desktop details[open], .site-nav-mobile[open]) { background: var(--nav-open); }
+  [data-theme="light"] .site-header {
+    --nav-bg: #fff;
+    --nav-ink: #17142a;
+    --nav-soft: #5c576b;
+    --nav-line: #17142a1a;
+    --nav-edge: #17142a4d;
+    --nav-fill: #5b32ce;
+    --nav-on-fill: #fff;
+    --nav-wash: #5b32ce12;
+  }
   .site-nav {
     display: flex;
     align-items: center;
@@ -98,10 +123,9 @@ const contact = contactHref(t("Bonjour, je souhaite discuter d’un projet avec 
     margin-inline: auto;
   }
   .site-nav-brand { display: inline-flex; align-items: center; gap: 8px; white-space: nowrap; }
-  .site-nav-brand img { width: 40px; height: 40px; flex: none; object-fit: contain; filter: brightness(0) invert(1); }
-  .site-nav-brand--kora img { filter: none; }
+  .site-nav-brand img { width: 40px; height: 40px; flex: none; object-fit: contain; }
   .site-nav-brand strong { font-weight: 720; }
-  .site-nav :is(a, summary):focus-visible { outline: 2px solid white; outline-offset: 2px; }
+  .site-nav :is(a, summary):focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
   .site-nav-links { display: flex; align-items: center; gap: 4px; list-style: none; padding: 0; margin: 0; }
   .site-nav-links > li > a, .site-nav summary {
     display: flex;
@@ -124,11 +148,11 @@ const contact = contactHref(t("Bonjour, je souhaite discuter d’un projet avec 
   .site-nav-panel {
     position: absolute;
     inset: 100% 0 auto;
-    max-height: calc(100dvh - 72px);
+    max-height: calc(100dvh - 72px - var(--band, 0px));
     overflow: auto;
     overscroll-behavior: contain;
-    background: var(--nav-open);
-    border-top: 1px solid #ffffff26;
+    background: var(--nav-bg);
+    border-block: 1px solid var(--nav-line);
     box-shadow: 0 18px 30px #21163724;
   }
   .site-nav-panel__inner {
@@ -140,46 +164,49 @@ const contact = contactHref(t("Bonjour, je souhaite discuter d’un projet avec 
     margin-inline: auto;
     padding-block: clamp(28px, 4vw, 54px) clamp(36px, 5vw, 72px);
   }
-  .site-nav-panel__inner--projects { grid-template-columns: repeat(4, minmax(0, 1fr)) auto; }
-  .site-nav-panel__title { display: inline-flex; align-items: center; min-height: 44px; color: #eee4ff; font-weight: 670; }
+  .site-nav-panel__title { display: inline-flex; align-items: center; min-height: 44px; font-weight: 670; }
   .site-nav-panel__links { margin-top: 8px; }
   .site-nav-panel__links a { display: flex; align-items: center; min-height: 44px; }
   .site-nav-panel__links a:hover, .site-nav-panel__title:hover, .site-nav-panel__project:hover > span { text-decoration: underline; text-underline-offset: .23em; }
   .site-nav-panel__project { display: grid; justify-items: start; gap: 4px; padding-block: 8px; }
   .site-nav-panel__project > span { font-size: clamp(1.4rem, 2.5vw, 2.2rem); font-weight: 620; line-height: 1.15; }
-  .site-nav-panel__project small { color: #ddd0f7; font-size: .95rem; }
-  .site-nav-panel__all { display: inline-flex; align-items: center; justify-content: space-between; gap: 14px; min-height: 48px; padding: 8px 18px; border: 1px solid #ffffff80; border-radius: 999px; font-weight: 580; }
-  .site-nav-panel__all:hover { border-color: #fff; }
+  .site-nav-panel__project small { color: var(--nav-soft); font-size: .95rem; }
+  .site-nav-panel__all { display: inline-flex; align-items: center; justify-content: space-between; gap: 14px; min-height: 48px; padding: 8px 18px; border: 1px solid var(--nav-edge); border-radius: 999px; font-weight: 580; }
+  .site-nav-panel__all:hover { border-color: currentColor; }
   .site-nav-panel__all span { font-size: 1.28rem; line-height: 1; }
   /* Entree de l'espace client : lien sobre, puis pastille pleine. Le contact
      passe en pastille a contour, pour ne pas avoir deux boutons pleins. */
   .site-nav-signin { display: inline-flex; align-items: center; white-space: nowrap; min-height: 44px; padding: 8px 10px; border-radius: 6px; font-weight: 560; }
   .site-nav-signin:hover { text-decoration: underline; text-underline-offset: .33em; }
-  .site-nav-signup { display: inline-flex; align-items: center; white-space: nowrap; min-height: 44px; padding: 8px 22px; border-radius: 999px; color: #40208f; background: #fff; font-weight: 640; }
-  .site-nav-signup:hover { background: #eee8fb; }
+  .site-nav-signup { display: inline-flex; align-items: center; white-space: nowrap; min-height: 44px; padding: 8px 22px; border-radius: 999px; color: var(--nav-on-fill); background: var(--nav-fill); font-weight: 640; }
+  .site-nav-signup:hover { opacity: .88; }
   .site-nav [hidden] { display: none; }
   .site-nav-member { display: inline-grid; place-items: center; width: 44px; height: 44px; border-radius: 999px; }
-  .site-nav-member:hover .site-nav-portrait { box-shadow: 0 0 0 2px #fff; }
-  .site-nav-portrait { display: grid; place-items: center; flex: none; width: 40px; height: 40px; overflow: hidden; border-radius: 999px; background: #eee8fb; color: #40208f; box-shadow: 0 0 0 2px #ffffff5c; font-size: .9rem; font-weight: 680; transition: box-shadow .2s; }
+  .site-nav-member:hover .site-nav-portrait { box-shadow: 0 0 0 2px currentColor; }
+  .site-nav-portrait { display: grid; place-items: center; flex: none; width: 40px; height: 40px; overflow: hidden; border-radius: 999px; background: #eee8fb; color: #40208f; box-shadow: 0 0 0 2px var(--nav-line); font-size: .9rem; font-weight: 680; transition: box-shadow .2s; }
   .site-nav-portrait img { width: 100%; height: 100%; object-fit: cover; }
   .site-nav-signup .site-nav-portrait { width: 30px; height: 30px; margin-right: 10px; font-size: .75rem; box-shadow: none; }
-  .site-nav-start { display: inline-flex; align-items: center; white-space: nowrap; min-height: 44px; padding: 8px 20px; border: 1px solid #ffffff80; border-radius: 999px; font-weight: 580; }
-  .site-nav-start:hover { border-color: #fff; background: #ffffff1f; }
+  .site-nav-start { display: inline-flex; align-items: center; white-space: nowrap; min-height: 44px; padding: 8px 20px; border: 1px solid var(--nav-edge); border-radius: 999px; font-weight: 580; }
+  .site-nav-start:hover { border-color: currentColor; background: var(--nav-wash); }
   .site-nav-end { display: inline-flex; align-items: center; gap: 6px; }
+  .site-nav-cart { position: relative; display: inline-grid; place-items: center; width: 44px; height: 44px; border-radius: 999px; }
+  .site-nav-cart:hover { background: var(--nav-wash); }
+  .site-nav-cart svg { width: 23px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+  .site-nav-cart span { position: absolute; top: 2px; right: 0; display: grid; place-items: center; min-width: 19px; height: 19px; padding-inline: 5px; border-radius: 999px; background: #5b32ce; color: #fff; font-size: .74rem; font-weight: 680; }
   .site-nav-theme {
     display: inline-grid;
     place-items: center;
     width: 44px;
     height: 44px;
     padding: 0;
-    border: 1px solid #ffffff5c;
+    border: 1px solid var(--nav-edge);
     border-radius: 999px;
     background: none;
     color: inherit;
     cursor: pointer;
     transition: border-color .2s;
   }
-  .site-nav-theme:hover { border-color: #fff; }
+  .site-nav-theme:hover { border-color: currentColor; }
   .site-nav-theme svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
   /* en sombre on propose le clair (soleil), et inversement */
   .site-nav-theme__moon { display: none; }
@@ -191,10 +218,10 @@ const contact = contactHref(t("Bonjour, je souhaite discuter d’un projet avec 
     .site-nav-desktop, .site-nav-end__wide { display: none; }
     .site-nav-end { order: 1; }
     .site-nav-mobile { display: block; }
-    .site-nav-mobile__panel { position: absolute; inset: 100% 0 auto; max-height: calc(100dvh - 72px); overflow: auto; overscroll-behavior: contain; background: var(--nav-open); border-top: 1px solid #ffffff26; box-shadow: 0 14px 32px #21163733; }
+    .site-nav-mobile__panel { position: absolute; inset: 100% 0 auto; max-height: calc(100dvh - 72px - var(--band, 0px)); overflow: auto; overscroll-behavior: contain; background: var(--nav-bg); border-block: 1px solid var(--nav-line); box-shadow: 0 14px 32px #21163733; }
     .site-nav-links--mobile { display: grid; gap: 2px; width: var(--nav-width); margin-inline: auto; padding-block: 8px 16px; }
     .site-nav-links--mobile .site-nav-panel { position: static; max-height: none; overflow: visible; border: 0; box-shadow: none; }
-    .site-nav-links--mobile .site-nav-panel__inner { grid-template-columns: 1fr; gap: 0; width: auto; margin: 4px 0 6px 12px; padding: 0 0 8px 12px; border-left: 1px solid #ffffff50; }
+    .site-nav-links--mobile .site-nav-panel__inner { grid-template-columns: 1fr; gap: 0; width: auto; margin: 4px 0 6px 12px; padding: 0 0 8px 12px; border-left: 1px solid var(--nav-edge); }
     .site-nav-links--mobile .site-nav-panel__project { display: flex; align-items: center; min-height: 44px; }
     .site-nav-links--mobile .site-nav-panel__project > span { font-size: inherit; }
     .site-nav-links--mobile .site-nav-panel__all { justify-self: start; margin-top: 6px; }
@@ -208,6 +235,22 @@ const contact = contactHref(t("Bonjour, je souhaite discuter d’un projet avec 
 </style>
 
 <script src="../scripts/member.ts"></script>
+<script>
+  import { readCart, t } from "../scripts/store";
+  const link = document.querySelector<HTMLElement>("[data-cart-link]");
+  const badge = link?.querySelector<HTMLElement>("[data-cart-count]");
+  const count = () => {
+    if (!link || !badge) return;
+    const items = readCart().reduce((sum, line) => sum + line.count, 0);
+    badge.hidden = items === 0;
+    badge.textContent = items > 99 ? "99+" : String(items);
+    link.setAttribute("aria-label", items === 0 ? t("Panier", "Cart") : t(`Panier, ${items} article${items > 1 ? "s" : ""}`, `Cart, ${items} item${items > 1 ? "s" : ""}`));
+  };
+  count();
+  // Le panier changé ici, ou dans un autre onglet.
+  window.addEventListener("panier", count);
+  window.addEventListener("storage", count);
+</script>
 <script>
   // bascule de theme : la valeur est posee avant le rendu par BaseLayout,
   // on ne fait ici que l'inverser et la retenir

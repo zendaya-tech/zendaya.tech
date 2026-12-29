@@ -52,8 +52,7 @@
   display: inline-flex;
   min-height: 48px;
   align-items: center;
-  justify-content: space-between;
-  gap: 15px;
+  justify-content: center;
   padding: 10px 20px;
   border: 1px solid var(--studio-ink);
   border-radius: 999px;
@@ -94,7 +93,7 @@
 .studio-client-proof__caption { margin-top: 16px; font-size: clamp(1rem, 1.8vw, 1.4rem); font-weight: 530; }
 .studio-projects { background: #110d1e; }
 .studio-heading { margin-bottom: clamp(26px, 4vw, 54px); }
-.studio-heading h2 { max-width: 17ch; margin-top: 10px; font-size: clamp(2.4rem, 5.2vw, 5rem); line-height: 1; font-weight: 690; letter-spacing: -.061em; }
+.studio-heading :is(h1, h2) { max-width: 17ch; margin-top: 10px; font-size: clamp(2.4rem, 5.2vw, 5rem); line-height: 1; font-weight: 690; letter-spacing: -.061em; }
 .studio-portfolio { display: grid; gap: clamp(28px, 5vw, 76px); }
 .studio-project {
   display: grid;
@@ -122,7 +121,7 @@
   transition: transform .35s;
 }
 .studio-project--cacao-bim .studio-project__image { aspect-ratio: 16 / 9; }
-.studio-project .studio-project__image--bare {
+.studio .studio-project .studio-project__image.studio-project__image--bare {
   aspect-ratio: auto;
   overflow: visible;
   padding: 0;
@@ -152,7 +151,7 @@
 .studio-project--cacao-bim .studio-project__image img { height: 100%; object-fit: cover; border: 0; border-radius: 0; }
 a.studio-game__art:hover img { transform: scale(1.035); }
 .studio-project__info { grid-area: info; display: flex; flex-direction: column; align-items: flex-start; justify-content: center; gap: 8px; }
-.studio-project h3, .studio-game h3 { font-size: clamp(1.75rem, 3.25vw, 3.2rem); line-height: 1.1; font-weight: 680; letter-spacing: -.045em; margin-block: 5px 10px; }
+.studio-project h2, .studio-game h3 { font-size: clamp(1.75rem, 3.25vw, 3.2rem); line-height: 1.1; font-weight: 680; letter-spacing: -.045em; margin-block: 5px 10px; }
 .studio-project__info > p:not(.studio-label), .studio-game__info p { max-width: 37ch; color: var(--studio-muted); }
 .studio-project__info > p:not(.studio-label) { max-width: 62ch; }
 /* Mockup d'ordinateur portable : repris de l'ancien design, qui l'avait deja
@@ -489,45 +488,7 @@ a.studio-game__art:hover img { transform: scale(1.035); }
 
 /* --- Abonnements ---------------------------------------------------- */
 
-.studio-plans { padding-block: clamp(70px, 9vw, 140px); background: #110d1e; color: var(--studio-ink); }
-.studio-plans__lead { max-width: 58ch; margin-top: 18px; color: var(--studio-muted); font-size: clamp(1rem, 1.3vw, 1.12rem); line-height: 1.6; }
-.studio-plans__grid {
-  display: grid;
-  gap: clamp(18px, 2vw, 26px);
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr));
-  align-items: start;
-}
-.studio-plan {
-  display: grid;
-  gap: 14px;
-  align-content: start;
-  padding: clamp(26px, 3vw, 38px);
-  border: 1px solid var(--studio-line);
-  border-radius: var(--r-lg, 20px);
-  background: #1b1530;
-}
-/* Le palier mis en avant se distingue par son fond, pas par sa taille :
-   trois cartes de hauteurs différentes se lisent moins bien. */
-.studio-plan--featured { border-color: var(--studio-violet); box-shadow: 0 18px 40px #3a1f8c1f; }
-.studio-plan__flag {
-  justify-self: start;
-  padding: 5px 12px;
-  border-radius: 999px;
-  background: var(--studio-violet);
-  color: #fff;
-  font-size: .78rem;
-  font-weight: 680;
-  letter-spacing: .04em;
-  text-transform: uppercase;
-}
-.studio-plan h3 { font-size: clamp(1.35rem, 2vw, 1.7rem); font-weight: 680; letter-spacing: -.02em; }
-.studio-plan__summary { color: var(--studio-muted); line-height: 1.55; }
-.studio-plan__list { display: grid; gap: 11px; margin: 6px 0 0; padding: 0; list-style: none; }
-.studio-plan__list li { display: flex; gap: 10px; align-items: start; line-height: 1.5; }
-.studio-plan__list svg { flex: none; width: 18px; height: 18px; margin-top: 3px; fill: none; stroke: #1f8a5f; stroke-width: 2.1; stroke-linecap: round; stroke-linejoin: round; }
-.studio-plan__price { margin-top: 8px; color: var(--studio-ink); font-size: 1.3rem; font-weight: 680; letter-spacing: -.01em; }
-.studio-plan .studio-button { justify-self: start; }
+.studio-plans { padding-block: clamp(104px, 9vw, 136px) clamp(70px, 9vw, 140px); background: #110d1e; color: var(--studio-ink); }
 .studio-plans__foot { margin-top: clamp(24px, 3vw, 40px); color: var(--studio-muted); }
 
 [data-theme="light"] .studio-plans { background: var(--studio-paper); }
-[data-theme="light"] .studio-plan { background: #fff; }

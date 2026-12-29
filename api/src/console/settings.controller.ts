@@ -5,13 +5,15 @@ import { Id, Slug } from "../common/params.js";
 import { MailService } from "../mail/mail.service.js";
 import { NoticesService } from "../notices/notices.service.js";
 import { CashService } from "../payments/cash.service.js";
+import { SiteService } from "../site/site.service.js";
 import { AuditService } from "./audit.service.js";
-import { MailServerDto, NoticeDto, PayKeysDto, PayRoutesDto } from "./console.dto.js";
+import { MailServerDto, NewsDto, NoticeDto, PayKeysDto, PayRoutesDto } from "./console.dto.js";
 
 const done = { ok: true };
 
 /**
- * Les moyens de paiement, le service d'e-mails et les messages à tous.
+ * Les moyens de paiement, le service d'e-mails, les messages à tous et la
+ * bande d'actualités du site.
  * Sans `@Needs` : réservé à l'administrateur. Le journal dit qu'une clé a
  * changé, jamais laquelle.
  */
@@ -21,6 +23,7 @@ export class SettingsController {
   constructor(
     private readonly cash: CashService, private readonly mail: MailService, private readonly notices: NoticesService,
     private readonly accounts: AccountsService, private readonly audit: AuditService,
+    private readonly site: SiteService,
   ) {}
 
   // --- Paiement ---
@@ -120,6 +123,40 @@ export class SettingsController {
   withdraw(@Me() me: SignedIn, @Param("id", Id) id: number) {
     return this.audit.record(me.userId, async (db, note) => {
       await note("Message retiré", await this.notices.withdraw(id, db));
+      return done;
+    });
+  }
+
+  // --- La bande de zendaya.tech ---
+
+  @Get("news")
+  news() {
+    return this.site.all();
+  }
+
+  @Post("news")
+  @HttpCode(200)
+  addNews(@Me() me: SignedIn, @Body() body: NewsDto) {
+    return this.audit.record(me.userId, async (db, note) => {
+      const made = await this.site.add(body, db);
+      await note("Actualité ajoutée", body.text);
+      return made;
+    });
+  }
+
+  @Put("news/:id")
+  editNews(@Me() me: SignedIn, @Param("id", Id) id: number, @Body() body: NewsDto) {
+    return this.audit.record(me.userId, async (db, note) => {
+      await this.site.edit(id, body, db);
+      await note("Actualité modifiée", body.text);
+      return done;
+    });
+  }
+
+  @Delete("news/:id")
+  removeNews(@Me() me: SignedIn, @Param("id", Id) id: number) {
+    return this.audit.record(me.userId, async (db, note) => {
+      await note("Actualité retirée", await this.site.remove(id, db));
       return done;
     });
   }

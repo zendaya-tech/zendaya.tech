@@ -11,7 +11,8 @@ export const METHODS = ["orange", "mtn", "carte"] as const;
 export type Method = (typeof METHODS)[number];
 
 /** `method` : vide quand Kora ne l'a pas demandé ; c'est alors du Mobile Money. */
-export type Bill = { order: string; amount: number; what: string; method?: Method; notify: string; back: string };
+/** `euros` : le prix en centimes, seulement pour une caisse qui sait les encaisser. */
+export type Bill = { order: string; amount: number; euros?: number; what: string; method?: Method; notify: string; back: string };
 /** La page où payer, et le numéro que le service donne à ce paiement. */
 export type Started = { url: string; reference?: string };
 export type Paid = "payee" | "refusee" | "attente";
@@ -19,9 +20,11 @@ export type Paid = "payee" | "refusee" | "attente";
 /** La caisse posée par le serveur (`CINETPAY_…`). Les essais en mettent une fausse à la place. */
 export const TILL = Symbol("Till");
 export interface Till {
+  /** Elle encaisse aussi des euros. */
+  readonly euros?: true;
   start(bill: Bill): Promise<Started>;
   /** Demandé au service : ce que dit un message reçu ne suffit jamais. */
-  check(order: string, amount: number, reference: string): Promise<Paid>;
+  check(order: string, amount: number, reference: string, euros?: number | null): Promise<Paid>;
   /** Lève une erreur si les clés sont refusées. */
   probe(): Promise<void>;
 }
@@ -132,6 +135,7 @@ export class CamPay implements Till {
 
 /** https://docs.stripe.com/api/checkout/sessions */
 export class Stripe implements Till {
+  readonly euros = true;
   #secret: string;
   constructor(secret: string) {
     this.#secret = secret;
@@ -145,23 +149,23 @@ export class Stripe implements Till {
     });
   }
 
-  async start({ order, amount, what, back }: Bill): Promise<Started> {
-    // Le franc CFA n'a pas de centimes chez Stripe : 2 500 veut dire 2 500 FCFA.
+  async start({ order, amount, euros, what, back }: Bill): Promise<Started> {
+    // Le franc CFA n'a pas de centimes chez Stripe : 2 500 veut dire 2 500 FCFA. L'euro en a : 599 veut dire 5,99 €.
     const { status, body } = await this.#ask("/checkout/sessions", {
       mode: "payment", client_reference_id: order, success_url: back, cancel_url: back, "payment_method_types[0]": "card",
-      "line_items[0][quantity]": "1", "line_items[0][price_data][currency]": "xaf",
-      "line_items[0][price_data][unit_amount]": String(amount), "line_items[0][price_data][product_data][name]": what.slice(0, 100),
+      "line_items[0][quantity]": "1", "line_items[0][price_data][currency]": euros ? "eur" : "xaf",
+      "line_items[0][price_data][unit_amount]": String(euros ?? amount), "line_items[0][price_data][product_data][name]": what.slice(0, 100),
     });
     const url = page("Stripe", body.url, status, (body.error as { message?: string } | undefined)?.message);
     return { url, reference: String(body.id) };
   }
 
-  async check(order: string, amount: number, reference: string): Promise<Paid> {
+  async check(order: string, amount: number, reference: string, euros?: number | null): Promise<Paid> {
     if (!reference) return "attente";
     const { status, body } = await this.#ask(`/checkout/sessions/${encodeURIComponent(reference)}`);
     if (status !== 200) return "attente";
     if (body.payment_status === "paid")
-      return Number(body.amount_total) >= amount && body.currency === "xaf" && body.client_reference_id === order ? "payee" : "refusee";
+      return Number(body.amount_total) >= (euros ?? amount) && body.currency === (euros == null ? "xaf" : "eur") && body.client_reference_id === order ? "payee" : "refusee";
     return body.status === "expired" ? "refusee" : "attente";
   }
 

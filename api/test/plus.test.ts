@@ -8,7 +8,7 @@ import { isoCBOR } from "@simplewebauthn/server/helpers";
 import { challengeOf, token, totp, totpStep } from "../src/common/crypto.js";
 import type { Letter } from "../src/mail/mail.service.js";
 import type { Bill } from "../src/payments/till.js";
-import { priceOf } from "../src/payments/payments.service.js";
+import { priceOf, quote } from "../src/payments/payments.service.js";
 import { RemindersService } from "../src/payments/reminders.service.js";
 import { PrismaService } from "../src/prisma/prisma.service.js";
 import { start } from "./start.js";
@@ -264,6 +264,10 @@ test("la console veut un second facteur, et chaque rôle n'ouvre que sa partie",
 
 test("douze mois au prix de dix, à plusieurs, avec un reçu", async () => {
   assert.deepEqual([priceOf({ price: 2_500 }, 12, 1), priceOf({ price: 2_500 }, 11, 2)], [25_000, 55_000]);
+  const plan = { price: 2_500, world: 599 };
+  assert.deepEqual(quote(plan, "afrique", 12, 1), { amount: 25_000, euros: 3_990 });
+  assert.deepEqual(quote(plan, "monde", 1, 2), { amount: 7_860, euros: 1_198 });
+  assert.deepEqual(quote({ price: 2_500, world: 0 }, "monde", 1, 1).euros, 399, "sans tarif international, celui d'Afrique");
   const patron = await signUp("patron");
   await db.user.update({ where: { id: await idOf("patron") }, data: { email: "patron@exemple.com", name: "Société ’Été 漢" } });
   const { subscription } = await pay(patron, { plan: "serval", months: 12, seats: 3 });

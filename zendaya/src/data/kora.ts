@@ -20,8 +20,8 @@ export const koraContent = (t: Translate) => ({
     download: t("Télécharger pour Windows", "Download for Windows"),
     systems: t("Windows 11 et Windows 10 (version 1809 ou plus récente), en 64 bits.", "Windows 11 and Windows 10 (version 1809 or later), 64-bit."),
     scene: t(
-      "La fenêtre de Kora : une barre latérale avec des onglets épinglés, un groupe et des Espaces, et une page de Wikipédia dans un cadre arrondi. Puis deux pages côte à côte, et l’application Dépenses.",
-      "The Kora window: a sidebar with pinned tabs, a group and Spaces, and a Wikipedia page inside a rounded frame. Then two pages side by side, and the Expenses app.",
+      "La fenêtre de Kora ouverte sur un voyage à Kyoto, puis deux pages côte à côte, une recette et une vue du Cap. Devant elle, la barre de commande et l’assistant qui propose trois jours de visite.",
+      "The Kora window open on a trip to Kyoto, then two pages side by side, a recipe and a view of Cape Town. In front of it, the command bar and the assistant suggesting a three-day visit.",
     ),
   },
 
@@ -88,7 +88,7 @@ export const koraContent = (t: Translate) => ({
     names: [t("Travail", "Work"), t("Maison", "Home"), t("Études", "Studies"), t("Voyage", "Travel")],
     choose: t("Choisir un Espace", "Choose a Space"),
     scene: t("La fenêtre de Kora dans l’Espace choisi, avec ses onglets et sa couleur.", "The Kora window in the chosen Space, with its own tabs and colour."),
-    credit: t("Captures de Kora. Les pages affichées viennent de Wikipédia, sous licence CC BY-SA.", "Screenshots of Kora. The pages shown come from Wikipedia, under the CC BY-SA licence."),
+    credit: t("Captures de Kora sur des pages de démonstration. Photos : Unsplash.", "Screenshots of Kora on demonstration pages. Photos: Unsplash."),
     details: [
       { title: t("Épinglés", "Pinned"), text: t("Les onglets épinglés restent en haut, dans tous les Espaces.", "Pinned tabs stay at the top, in every Space.") },
       { title: t("Groupes", "Groups"), text: t("Glissez un onglet sur un autre pour les réunir.", "Drag one tab onto another to bring them together.") },

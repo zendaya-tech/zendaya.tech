@@ -4,11 +4,11 @@ import { language, translate } from "../i18n";
 
 const t = translate(language(Astro.url.pathname));
 const message = t("Bonjour, je souhaite discuter d’un projet avec Zendaya Technology.", "Hello, I’d like to discuss a project with Zendaya Technology.");
-/** Le premier choix ne dit rien à l'équipe : sa valeur reste vide. */
+/** Les euros sont arrondis. Le premier choix ne dit rien à l'équipe : sa valeur reste vide. */
 const choices = [
   { name: "budget", title: t("Votre budget", "Your budget"), options: [
-    t("Je ne sais pas encore", "I don’t know yet"), t("Moins de 300 000 FCFA", "Under 300,000 FCFA"),
-    t("300 000 à 1 000 000 FCFA", "300,000 to 1,000,000 FCFA"), t("Plus de 1 000 000 FCFA", "Over 1,000,000 FCFA"),
+    t("Je ne sais pas encore", "I don’t know yet"), t("Moins de 300 000 FCFA (450 €)", "Under €450 (300,000 FCFA)"),
+    t("300 000 à 1 000 000 FCFA (450 à 1 500 €)", "€450 to €1,500 (300,000 to 1,000,000 FCFA)"), t("Plus de 1 000 000 FCFA (1 500 €)", "Over €1,500 (1,000,000 FCFA)"),
   ] },
   { name: "deadline", title: t("Pour quand ?", "When?"), options: [
     t("Pas de date précise", "No set date"), t("Dès que possible", "As soon as possible"), t("Dans les trois mois", "Within three months"), t("Plus tard", "Later"),
@@ -55,7 +55,7 @@ const choices = [
       {/* Personne ne le voit : seul un robot le remplit. */}
       <input class="studio-form__trap" name="site" tabindex="-1" autocomplete="off" aria-hidden="true" />
       <div class="studio-form__wide studio-form__send">
-        <button class="studio-button">{t("Envoyer ma demande", "Send my request")} <span aria-hidden="true">→</span></button>
+        <button class="studio-button">{t("Envoyer ma demande", "Send my request")}</button>
         <p role="status"></p>
       </div>
     </form>

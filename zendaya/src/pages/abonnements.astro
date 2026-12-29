@@ -1,0 +1,34 @@
+---
+import BaseLayout from "../layouts/BaseLayout.astro";
+import Header from "../components/Header.astro";
+import Footer from "../components/Footer.astro";
+import Plans from "../components/Plans.astro";
+import { hasAccounts, signUpHref } from "../config";
+import { language, translate } from "../i18n";
+import "../styles/studio.css";
+
+const locale = language(Astro.url.pathname);
+const t = translate(locale);
+---
+
+<BaseLayout title={t("Abonnements | Zendaya Technology", "Plans | Zendaya Technology")} description={t("Serval, Caracal et Lion : l’IA de Kora, la synchronisation de vos PC et Riizlou dans un seul abonnement.", "Serval, Caracal and Lion: Kora AI, PC sync and Riizlou in a single plan.")}>
+  <Header />
+  <main class="studio">
+    <section class="studio-plans" aria-labelledby="studio-plans-title">
+      <div class="studio-shell">
+        <h1 id="studio-plans-title" class="studio-sr">{t("Abonnements Zendaya", "Zendaya plans")}</h1>
+        <Plans />
+
+        {hasAccounts && (
+          <p class="studio-plans__foot">
+            {t("Douze mois au prix de dix. Caracal s’essaie 14 jours gratuitement, sans carte.", "Twelve months for the price of ten. Try Caracal free for 14 days, no card needed.")}
+            <br />
+            {t("Déjà client ?", "Already a client?")}{" "}
+            <a class="studio-link" href={signUpHref}>{t("Suivez votre abonnement depuis votre compte Zendaya", "Track your plan from your Zendaya account")}</a>
+          </p>
+        )}
+      </div>
+    </section>
+  </main>
+  <Footer />
+</BaseLayout>

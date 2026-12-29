@@ -73,6 +73,7 @@ const Tokens = () => applyDecorators(
 );
 
 const benefitsMessage = { message: "Entre un et huit avantages." };
+const worldMessage = { message: "Le prix international : de 0 à 10 000 €." };
 const priceMessage = { message: "Le prix : un nombre entier de francs CFA." };
 class PlanFieldsDto {
   @Transform(({ value }) => (typeof value === "string" ? plain(value).toUpperCase() : value))
@@ -84,7 +85,17 @@ class PlanFieldsDto {
   @IsArray(benefitsMessage) @ArrayMinSize(1, benefitsMessage) @ArrayMaxSize(8, benefitsMessage)
   @Matches(/^[^\0]{1,160}$/, { each: true, message: "Un avantage : de 1 à 160 caractères." })
   benefits: string[];
+  /** Vides, le site montre le français. */
+  @Free(200) summary_en: string = "";
+  @Transform(({ value }) => (Array.isArray(value) ? value.map((one) => (typeof one === "string" ? one.trim() : one)) : value ?? []))
+  @IsArray(benefitsMessage) @ArrayMaxSize(8, benefitsMessage)
+  @Matches(/^[^\0]{1,160}$/, { each: true, message: "Un avantage : de 1 à 160 caractères." })
+  benefits_en: string[] = [];
+  @IsOptional() @Truth("featured") featured: boolean = false;
+  /** Le prix d'Afrique. */
   @IsInt(priceMessage) @Min(0, priceMessage) @Max(100_000_000, priceMessage) price: number;
+  /** Le prix international, en centimes d'euro. Zéro : le même qu'en Afrique. Absent : inchangé. */
+  @IsOptional() @IsInt(worldMessage) @Min(0, worldMessage) @Max(1_000_000, worldMessage) world?: number;
   @Tokens() ai_weekly: number;
 }
 export class NewPlanDto extends PlanFieldsDto {
@@ -94,9 +105,12 @@ export class PlanDto extends PlanFieldsDto {
   @Truth("retired") retired: boolean;
 }
 
+const askedMessage = { message: "Les questions par jour : un nombre entre 0 et 100 000." };
 export class AiLimitsDto {
   @Word("le fournisseur", 40) provider: string;
   @Tokens() free: number;
+  /** Les questions par jour depuis zendaya.tech ; 0 ferme. */
+  @IsOptional() @IsInt(askedMessage) @Min(0, askedMessage) @Max(100_000, askedMessage) site?: number;
 }
 export class AiProviderDto {
   /** Vide : garder celle qui est là. */
@@ -132,6 +146,14 @@ export class NoticeDto {
   @Word("le message", 2000) text: string;
   /** Une page du tableau de bord, jamais une adresse ailleurs. */
   @Free(60) @Matches(/^(\/[a-z-]*)?$/, { message: "Le lien : une page du tableau de bord." }) path: string = "";
+}
+
+/** Une ligne de la bande, en haut de zendaya.tech. */
+export class NewsDto {
+  @Word("le texte", 140) text: string;
+  @Free(140) text_en: string = "";
+  @Free(300) @Matches(/^(\/(?![\/\\])[^\s\\]*|https:\/\/[^\s\\]+)?$/, { message: "Le lien : une page du site comme /kora/, ou une adresse https://." }) url: string = "";
+  @IsOptional() @Transform(({ value }) => readDay(value)) @IsString() until: string | null = null;
 }
 
 export class EditUserDto {

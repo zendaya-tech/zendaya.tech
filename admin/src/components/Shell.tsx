@@ -84,9 +84,28 @@ const nav = [
     ),
   },
   {
-    to: "/boutique",
+    to: "/articles",
     area: "boutique",
     label: "Boutique",
+    tint: "#a8480f",
+    icon: <path d="M7 3 3 5.4l1.6 3.4L6.4 8v8.8h7.2V8l1.8.8L17 5.4 13 3a3 3 0 0 1-6 0Z" />,
+  },
+  {
+    to: "/actualites",
+    area: null,
+    label: "Actualités",
+    tint: "#7a4fd6",
+    icon: (
+      <>
+        <rect x="2.6" y="4" width="14.8" height="4.4" rx="1.4" />
+        <path d="M2.6 12h14.8M2.6 15.6h9" />
+      </>
+    ),
+  },
+  {
+    to: "/boutique",
+    area: "boutique",
+    label: "Addons Kora",
     tint: "#c0442e",
     icon: (
       <>
@@ -175,7 +194,7 @@ type Item = (typeof nav)[number];
 const TABS = 4;
 
 const waiting = (item: Item, inbox: Inbox) =>
-  ({ "/abonnements": inbox.overdue, "/demandes": inbox.tickets + inbox.leads, "/boutique": inbox.shop } as Partial<Record<Item["to"], number>>)[item.to] ?? 0;
+  ({ "/abonnements": inbox.overdue, "/demandes": inbox.tickets + inbox.leads, "/articles": inbox.orders, "/boutique": inbox.shop } as Partial<Record<Item["to"], number>>)[item.to] ?? 0;
 
 const Count = ({ of, className = "" }: { of: number; className?: string }) => (of === 0 ? null : (
   <span className={`grid h-5 min-w-5 place-items-center rounded-full bg-z-danger px-1.5 text-[11.5px] font-[640] text-white ${className}`}>

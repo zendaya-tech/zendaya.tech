@@ -2,6 +2,7 @@ import { Injectable, Logger, type OnApplicationShutdown, type OnModuleInit } fro
 import { MailService } from "../mail/mail.service.js";
 import { NoticesService } from "../notices/notices.service.js";
 import { PrismaService } from "../prisma/prisma.service.js";
+import { SalesService } from "../store/sales.service.js";
 import { PaymentsService } from "./payments.service.js";
 
 const HOUR = 3_600_000;
@@ -15,6 +16,7 @@ export class RemindersService implements OnModuleInit, OnApplicationShutdown {
   constructor(
     private readonly prisma: PrismaService, private readonly mail: MailService,
     private readonly notices: NoticesService, private readonly payments: PaymentsService,
+    private readonly sales: SalesService,
   ) {}
 
   onModuleInit() {
@@ -23,6 +25,7 @@ export class RemindersService implements OnModuleInit, OnApplicationShutdown {
     // Souvent pour les paiements de l'heure, puis de moins en moins : beaucoup de pages sont ouvertes sans rien payer.
     every(5 * 60_000, () => this.payments.sweep(HOUR));
     every(HOUR, () => this.payments.sweep(2 * DAY));
+    every(5 * 60_000, () => this.sales.sweep());
     every(HOUR, () => this.send());
   }
   onApplicationShutdown() {

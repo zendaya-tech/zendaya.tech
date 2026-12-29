@@ -6,6 +6,7 @@ import KoraFooter from "../components/kora/KoraFooter.astro";
 import KoraFilm from "../components/kora/KoraFilm.astro";
 import KoraDownload from "../components/kora/KoraDownload.astro";
 import KoraIcon from "../components/kora/KoraIcon.astro";
+import KoraMontage from "../components/kora/KoraMontage.astro";
 import KoraMotion from "../components/kora/KoraMotion.astro";
 import KoraPage from "../components/kora/KoraPage.astro";
 import KoraShop from "../components/kora/KoraShop.astro";
@@ -23,10 +24,10 @@ const copy = koraContent(t);
 const spaceHues = [222, 338, 130, 190];
 
 // Les captures, dans public/assets/images/kora : une claire et une sombre chacune.
-const heroShots = ["voyage", "partage", "depenses"];
+const heroShots = ["voyage", "partage", "maison", "lecap"];
 const spaceShots = ["travail", "maison", "etudes", "voyage"];
-const commandShots = ["commande-cap", "commande-resu", "commande-kribi"];
-const addonShots = ["etudes", "addon-barre", "addon-cadre", "depenses"];
+const commandShots = ["commande-cap", "commande-resu", "commande-kyoto"];
+const addonShots = ["voyage", "addon-barre", "addon-cadre", "depenses"];
 
 const usage = [
   { name: t("Vidéos", "Video"), amount: t("1,4 Go", "1.4 GB"), part: 1 },
@@ -35,7 +36,8 @@ const usage = [
   { name: t("Actualités", "News"), amount: t("95 Mo", "95 MB"), part: .07 },
 ];
 const code = [
-  'kora.background("sidebar", "#0f5c4d");',
+  // La couleur de la capture : pêche en clair, vert profond en sombre.
+  { day: 'kora.background("sidebar", "#ffcf8f");', night: 'kora.background("sidebar", "#0f5c4d");' },
   'kora.frame({ radius: 26, border: "#ff8a3d", borderWidth: 4 });',
   'kora.app("depenses", { view, actions });',
 ];
@@ -60,9 +62,11 @@ const code = [
 
         <div class="k-shell k-hero__stage">
           <div role="img" aria-label={copy.hero.scene}>
-            <div class="k-shots" aria-hidden="true" data-scene="hero" data-stack="shot">
-              {heroShots.map((name, index) => <KoraShot name={name} eager={index === 0} class={index === 0 ? "is-on" : undefined} />)}
-            </div>
+            <KoraMontage>
+              <div slot="front" class="k-shots" data-scene="hero" data-stack="shot">
+                {heroShots.map((name, index) => <KoraShot name={name} eager={index === 0} class={index === 0 ? "is-on" : undefined} />)}
+              </div>
+            </KoraMontage>
           </div>
           <div class="k-hero__get"><KoraDownload /><KoraMotion /></div>
         </div>
@@ -128,15 +132,15 @@ const code = [
           <div class="k-pilot__scene" role="img" aria-label={copy.pilot.scene} data-rise>
             <div class="k-pilot__pair" aria-hidden="true" data-scene="pilot">
               <div class="k-term">
-                <p><b>&gt;</b> {t("Regarde mes onglets : les chutes sont à combien de Kribi ?", "Check my tabs: how far are the falls from Kribi?")}</p>
+                <p><b>&gt;</b> {t("Regarde mes onglets : je prévois combien de jours à Kyoto ?", "Check my tabs: how many days am I planning in Kyoto?")}</p>
                 <p data-line><i>kora</i> list_tabs</p>
-                <p data-line><i>kora</i> read_page</p>
-                <p data-line><i>kora</i> scroll_page</p>
-                <p data-line class="k-term__answer">{t("À sept kilomètres, au sud de la ville.", "Seven kilometres, south of the town.")}</p>
+                <p data-line><i>kora</i> look_page</p>
+                <p data-line><i>kora</i> read_pages</p>
+                <p data-line class="k-term__answer">{t("Trois jours à pied, jusqu’aux cerisiers du soir.", "Three days on foot, up to the evening cherry trees.")}</p>
               </div>
               <span class="k-wire"><i data-pulse></i></span>
               <div class="k-shots" data-stack="shot">
-                <KoraShot name="pilote-avant" />
+                <KoraShot name="voyage" />
                 <KoraShot name="pilote" class="is-on" />
               </div>
             </div>
@@ -240,7 +244,7 @@ const code = [
             <p>{copy.addons.text}</p>
           </div>
           <div class="k-code">
-            {code.map((line, index) => <button type="button" data-addon={index} aria-pressed="false" aria-label={copy.addons.lines[index]}><code>{line}</code><span>{copy.addons.lines[index]}</span></button>)}
+            {code.map((line, index) => <button type="button" data-addon={index} aria-pressed="false" aria-label={copy.addons.lines[index]}>{typeof line === "string" ? <code>{line}</code> : <><code class="k-day">{line.day}</code><code class="k-night">{line.night}</code></>}<span>{copy.addons.lines[index]}</span></button>)}
           </div>
           <div class="k-addons__window k-shots" role="img" aria-label={copy.addons.scene} data-stack="shot" data-rise>
             {addonShots.map((name, index) => <KoraShot name={name} class={index === 0 ? "is-on" : undefined} />)}

@@ -27,7 +27,7 @@ const service = localizedService(Astro.props.service, locale);
           <h1 id="service-title">{service.title}</h1>
           <p class="studio-lead">{service.description}</p>
           <div class="studio-actions">
-            <a class="studio-button" href="#contact">{t("Parler de votre projet", "Discuss your project")} <span aria-hidden="true">→</span></a>
+            <a class="studio-button" href="#contact">{t("Parler de votre projet", "Discuss your project")}</a>
           </div>
         </div>
         <img class="studio-detail-art" src={`/assets/images/${service.image}`} alt="" width="880" height="880" fetchpriority="high" />
@@ -52,7 +52,7 @@ const service = localizedService(Astro.props.service, locale);
           </header>
           <div class="studio-about__copy">
             <p>{service.example.text}</p>
-            <a class="studio-link" href={localizedHref(locale, service.example.href)}>{t("Découvrir", "Explore")} {service.example.name} <span aria-hidden="true">↗</span></a>
+            <a class="studio-link" href={localizedHref(locale, service.example.href)}>{t("Découvrir", "Explore")} {service.example.name}</a>
           </div>
         </div>
       </section>
@@ -63,7 +63,7 @@ const service = localizedService(Astro.props.service, locale);
         <header class="studio-heading"><h2 id="other-services-title">{t("Autres services.", "Other services.")}</h2></header>
         <ul class="studio-detail-links">
           {services.filter((item) => item.slug !== service.slug).map((item) => (
-            <li><a class="studio-link" href={serviceHref(item.slug, locale)}>{localizedService(item, locale).label} <span aria-hidden="true">→</span></a></li>
+            <li><a class="studio-link" href={serviceHref(item.slug, locale)}>{localizedService(item, locale).label}</a></li>
           ))}
         </ul>
       </div>

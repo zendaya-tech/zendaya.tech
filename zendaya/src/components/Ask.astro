@@ -1,0 +1,92 @@
+---
+/** Poser une question à l'IA de Zendaya, sans compte. */
+import { contactHref } from "../config";
+import { language, translate } from "../i18n";
+const t = translate(language(Astro.url.pathname));
+const ideas = [
+  t("Quel abonnement choisir ?", "Which plan should I choose?"),
+  t("Que sait faire Kora ?", "What can Kora do?"),
+  t("Je veux créer un site", "I want to build a website"),
+];
+---
+
+<section id="ia" class="ask" aria-labelledby="ask-title">
+  <div class="studio-shell">
+    <div class="ask__box">
+      <h2 id="ask-title">{t("Une question sur Zendaya ? Demandez à notre IA.", "A question about Zendaya? Ask our AI.")}</h2>
+      <form data-ask>
+        <input name="question" type="text" maxlength="500" required autocomplete="off" aria-label={t("Votre question", "Your question")} placeholder={t("Poser une question", "Ask a question")} />
+        <button aria-label={t("Envoyer la question", "Send the question")}>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4.5 20.5 12 4 19.5 6.6 12ZM6.6 12h7" /></svg>
+        </button>
+      </form>
+      <div class="ask__ideas">{ideas.map((idea) => <button type="button" data-idea>{idea}</button>)}</div>
+      <div class="ask__answer" data-answer aria-live="polite" hidden>
+        <p class="ask__question" data-asked></p>
+        <p data-said data-wait={t("L’IA cherche la réponse…", "The AI is looking for the answer…")} data-broken={t("L’IA ne répond pas pour le moment.", "The AI is not answering right now.")}></p>
+        <a href={contactHref(t("Bonjour, j’ai une question sur Zendaya.", "Hello, I have a question about Zendaya."), t("Une question", "A question"))} target="_blank" rel="noopener noreferrer">{t("Écrire à l’équipe", "Message the team")}</a>
+      </div>
+      <p class="ask__note">{t("L’IA peut se tromper. N’écrivez rien de personnel.", "The AI can be wrong. Don’t share anything personal.")}</p>
+    </div>
+  </div>
+</section>
+
+<style>
+  .ask { background: var(--studio-paper); }
+  .studio > .ask { padding-block: clamp(20px, 2.4vw, 36px); }
+  .ask__box { display: grid; justify-items: center; padding: clamp(34px, 4.6vw, 66px) clamp(18px, 5vw, 80px) clamp(24px, 3vw, 38px); border-radius: clamp(20px, 2.2vw, 30px); background: linear-gradient(100deg, #6d3fe6, #3a1b94 48%, #23104f 62%, #4a28ab); color: #fff; text-align: center; }
+  .studio .ask h2 { font-size: clamp(1.5rem, 2.7vw, 2.5rem); font-weight: 480; line-height: 1.2; letter-spacing: -.02em; text-wrap: balance; }
+  .ask form { position: relative; display: flex; width: 100%; max-width: 960px; margin-top: clamp(22px, 2.4vw, 32px); overflow: hidden; border-radius: 6px; background: #fff; }
+  .ask form::after { content: ""; position: absolute; inset: auto 0 0; height: 4px; background: linear-gradient(90deg, #7c4dff, #c08bff 55%, #ffb65c); pointer-events: none; }
+  .ask form:focus-within { outline: 3px solid #cdb8ff; outline-offset: 2px; }
+  .ask input { flex: 1; min-width: 0; min-height: 64px; padding: 8px 4px 12px 22px; border: 0; background: none; color: #17142a; font: inherit; font-size: 1.12rem; outline: 0; }
+  .ask input::placeholder { color: #6a6478; opacity: 1; }
+  .ask form button { display: grid; place-items: center; flex: none; width: 64px; padding-bottom: 4px; color: #5b32ce; cursor: pointer; }
+  .ask form button:disabled { opacity: .4; }
+  .ask svg { width: 25px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+  .ask__ideas { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin-top: 24px; }
+  .ask__ideas button { min-height: 44px; padding: 8px 18px; border: 1px solid #ffffffa6; border-radius: 999px; font-weight: 520; cursor: pointer; transition: background-color .2s; }
+  .ask__ideas button:hover { background: #ffffff26; }
+  .ask__answer { width: 100%; max-width: 960px; margin-top: 24px; padding: 22px 24px; border-radius: 14px; background: #ffffff1c; text-align: left; font-size: 1.08rem; line-height: 1.6; }
+  .ask__answer[hidden] { display: none; }
+  .ask__question { margin-bottom: 8px; font-weight: 640; }
+  .ask__answer [data-said] { white-space: pre-line; overflow-wrap: anywhere; }
+  .ask__answer a { display: inline-block; margin-top: 12px; font-weight: 620; text-decoration: underline; text-underline-offset: .25em; }
+  .ask__note { margin-top: 20px; color: #dcd1fa; font-size: .92rem; }
+</style>
+<script>
+  import { API_URL } from "../config";
+  const form = document.querySelector<HTMLFormElement>("[data-ask]")!;
+  const field = form.elements.namedItem("question") as HTMLInputElement;
+  const send = form.querySelector("button")!;
+  const box = document.querySelector<HTMLElement>("[data-answer]")!;
+  const said = box.querySelector<HTMLElement>("[data-said]")!;
+  let busy = false;
+
+  form.addEventListener("submit", async (event) => {
+    event.preventDefault();
+    const question = field.value.trim();
+    if (busy || !question) return;
+    busy = send.disabled = true;
+    box.hidden = false;
+    box.querySelector("[data-asked]")!.textContent = question;
+    said.textContent = said.dataset.wait!;
+    const lang = document.documentElement.lang.startsWith("en") ? "en" : "fr";
+    try {
+      const response = await fetch(`${API_URL}/api/site/ask`, { method: "POST", body: new URLSearchParams({ question, lang }), signal: AbortSignal.timeout(65_000) });
+      const { answer, message } = await response.json() as { answer?: string; message?: string };
+      // Toujours en texte : la réponse n'est jamais lue comme une page. Les refus de l'API sont en français.
+      said.textContent = answer ?? (lang === "fr" && message ? message : said.dataset.broken!);
+      if (answer) field.value = "";
+    } catch {
+      said.textContent = said.dataset.broken!;
+    } finally {
+      busy = send.disabled = false;
+    }
+  });
+  for (const idea of document.querySelectorAll<HTMLButtonElement>("[data-idea]")) idea.addEventListener("click", () => {
+    if (busy) return;
+    field.value = idea.textContent!;
+    form.requestSubmit();
+  });
+</script>

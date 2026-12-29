@@ -1,0 +1,57 @@
+/* L'accueil : un produit par bande, le plus international d'abord. */
+
+.home > section:not(.studio-hero, .ask) { padding-block: clamp(64px, 8.6vw, 132px); }
+.home h2 { font-size: clamp(2.1rem, 4.6vw, 4.3rem); font-weight: 640; line-height: 1.05; letter-spacing: -.045em; }
+.home-name { display: inline-flex; align-items: center; gap: 9px; margin-bottom: 16px; font-size: 1.15rem; font-weight: 660; }
+.home-name img { flex: none; width: 28px; height: 28px; border-radius: 7px; }
+.home-text { max-width: 54ch; margin-top: 20px; color: var(--studio-muted); font-size: clamp(1.08rem, 1.5vw, 1.35rem); line-height: 1.5; text-wrap: pretty; }
+.home-day, [data-theme="light"] .home-night { display: none; }
+[data-theme="light"] .home-day { display: block; }
+
+/* Une fois connecté, le bouton « Créer un compte » disparaît. */
+.home .studio-button[hidden] { display: none; }
+
+.home-kora { background: #110d1e; }
+.home-kora > div, .home-account > div { display: grid; justify-items: center; text-align: center; }
+.home-kora h2, .home-account h2 { max-width: 19ch; }
+.home-kora .studio-actions, .home-account .studio-actions { justify-content: center; }
+.home-kora__shot { width: 100%; max-width: 1180px; margin-top: clamp(40px, 5vw, 76px); overflow: hidden; border-radius: clamp(10px, 1.1vw, 16px); box-shadow: 0 0 0 1px #ffffff24, 0 40px 90px -34px #05020f; }
+.home-kora__shot img { width: 100%; height: auto; }
+
+.home-riizlou { background: #161c10; }
+.home-riizlou__grid { display: grid; grid-template-columns: minmax(0, .82fr) minmax(0, 1.18fr); align-items: center; gap: clamp(28px, 5vw, 84px); }
+.home-riizlou .studio-button { margin-top: 28px; }
+
+.home-pair__grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: clamp(36px, 4vw, 64px); }
+.home-pair article { display: grid; justify-items: start; align-content: start; }
+.home-pair__photo { width: 100%; height: auto; aspect-ratio: 16 / 10; margin-bottom: 26px; object-fit: cover; }
+.home-pair .home-name { gap: 8px; margin-bottom: 10px; font-size: 1.05rem; }
+.home-pair .home-name img { width: 24px; height: 24px; }
+.home-pair h2 { max-width: 20ch; font-size: clamp(1.6rem, 2.5vw, 2.4rem); line-height: 1.12; letter-spacing: -.035em; }
+.home-pair .home-text { margin-block: 14px 10px; font-size: 1.08rem; }
+
+.home-plans h2 { margin-bottom: 8px; }
+
+.home-account { background: #110d1e; }
+.home-account__icons { display: flex; gap: 12px; margin: 0 0 26px; padding: 0; list-style: none; }
+.home-account__icons li { display: grid; place-items: center; width: 48px; aspect-ratio: 1; border-radius: 26%; background: #fff; box-shadow: 0 0 0 1px #17142a14, 0 8px 16px -10px #17142a73; }
+.home-account__icons img { width: 62%; height: 62%; border-radius: 18%; object-fit: contain; }
+
+.home > .home-next { overflow: hidden; padding-block: clamp(96px, 13vw, 200px); background: #0a0719; color: #fff; }
+.home-next__inner { position: relative; }
+.home-next p { max-width: 50ch; margin-top: 20px; color: #c6bce0; font-size: clamp(1.08rem, 1.6vw, 1.4rem); line-height: 1.5; }
+.home-next .studio-button { border-color: #fff; background: #fff; color: #171028; }
+.home-next .studio-button--outline { border-color: #ffffff80; background: none; color: #fff; }
+.home-next .studio-button:hover { border-color: var(--studio-cta); background: var(--studio-cta); color: #fff; }
+
+[data-theme="light"] :is(.home-kora, .home-account) { background: #fff; }
+[data-theme="light"] .home-kora__shot { box-shadow: 0 0 0 1px #2a165f24, 0 40px 90px -34px #2a165f70; }
+[data-theme="light"] .home-riizlou { background: #e9eedf; }
+
+@media (max-width: 860px) {
+  .home-riizlou__grid, .home-pair__grid { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 600px) {
+  .home-kora__shot { aspect-ratio: 4 / 5; }
+  .home-kora__shot img { height: 100%; object-fit: cover; object-position: 0 0; }
+}

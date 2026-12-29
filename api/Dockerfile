@@ -20,8 +20,8 @@ RUN npm ci --omit=dev --workspace @zendaya/api --include-workspace-root=false \
 
 FROM node:22-alpine AS runtime
 
-# /donnees ne sert plus qu'à reprendre, une fois, l'ancienne base SQLite.
-ENV NODE_ENV=production HOST=0.0.0.0 PORT=3000 TRUST_PROXY=1 ANCIENNE_BASE=/donnees/zendaya.db
+# /donnees garde les fichiers vendus par la boutique, et l'ancienne base SQLite, reprise une fois.
+ENV NODE_ENV=production HOST=0.0.0.0 PORT=3000 TRUST_PROXY=1 ANCIENNE_BASE=/donnees/zendaya.db FICHIERS_DIR=/donnees/fichiers
 WORKDIR /app
 
 COPY --from=build /app/node_modules ./node_modules

@@ -40,7 +40,7 @@ globalThis.fetch = async (input, init) => {
     if (init?.method === "POST") return answer({ id: "cs_1", url: "https://checkout.stripe.com/c/pay/cs_1" });
     const made = stripe.calls.findLast((one) => one.body.has("client_reference_id"))!.body;
     return answer({
-      id: "cs_1", status: stripe.paid ? "complete" : "open", payment_status: stripe.paid ? "paid" : "unpaid", currency: "xaf",
+      id: "cs_1", status: stripe.paid ? "complete" : "open", payment_status: stripe.paid ? "paid" : "unpaid", currency: made.get("line_items[0][price_data][currency]"),
       amount_total: Number(made.get("line_items[0][price_data][unit_amount]")), client_reference_id: made.get("client_reference_id"),
     });
   }
@@ -130,7 +130,7 @@ test("un compte d'essai ne sert qu'à l'équipe", async () => {
   assert.equal((await call("POST", MINE, { plan: "serval", method: "carte" }, awa)).status, 503);
 
   const member = (await call("POST", "/browser/auth/sign-in", { email: "boss@exemple.com", password: PASSWORD })).body.access;
-  assert.deepEqual((await call("GET", MINE, undefined, member)).body.methods.at(-1), { id: "carte", test: true });
+  assert.deepEqual((await call("GET", MINE, undefined, member)).body.methods.at(-1), { id: "carte", test: true, euros: true });
   const bought = await call("POST", MINE, { plan: "serval", method: "carte" }, member);
   assert.equal(bought.body.url, "https://checkout.stripe.com/c/pay/cs_1");
   const { body: asked } = stripe.calls.at(-1)!;
@@ -184,4 +184,29 @@ test("le service d'e-mails se règle dans la console, sans montrer son mot de pa
   assert.equal((await call("POST", "/admin/mail/try", {}, boss)).status, 409, "personne ne répond");
   assert.equal((await call("DELETE", "/admin/mail", undefined, boss)).status, 200);
   assert.deepEqual((await call("GET", "/browser/auth/options")).body, { mail: false });
+});
+
+test("la bande du site : les actualités du jour, des liens sûrs, l'administrateur seul", async () => {
+  const shown = async () => (await call("GET", "/site/news")).body.news as Any[];
+  assert.deepEqual((await shown()).map(({ url }) => url), ["/abonnements/"]);
+  assert.equal((await call("POST", "/admin/news", { text: "Kora 2 est là" }, awa)).status, 403);
+  for (const url of ["javascript:alert(1)", "//ailleurs.exemple", "/\\ailleurs.exemple", "http://exemple.com"])
+    assert.equal((await call("POST", "/admin/news", { text: "Kora 2 est là", url }, boss)).status, 400, url);
+
+  const { id } = (await call("POST", "/admin/news", { text: "Kora 2 est là", text_en: "Kora 2 is here", url: "/kora/", until: "2099-01-31" }, boss)).body;
+  assert.deepEqual((await shown())[0], { id, text: "Kora 2 est là", text_en: "Kora 2 is here", url: "/kora/" });
+  await call("PUT", `/admin/news/${id}`, { text: "Kora 2 est là", until: "2020-01-31" }, boss);
+  assert.equal((await shown()).length, 1);
+  assert.deepEqual((await call("GET", "/admin/news", undefined, boss)).body.news[0], { id, text: "Kora 2 est là", text_en: "", url: "", until: "2020-01-31", over: true });
+  assert.equal((await call("DELETE", `/admin/news/${id}`, undefined, boss)).status, 200);
+  assert.equal((await call("DELETE", `/admin/news/${id}`, undefined, boss)).status, 404);
+});
+
+test("une offre créée dans la console arrive entière sur le site, et une seule est conseillée", async () => {
+  const made = { slug: "leopard", code: "LE", name: "Zendaya Léopard", summary: "Entre les deux.", summary_en: "In between.", benefits: ["Un avantage"], benefits_en: ["One benefit"], price: 7000, world: 1699, ai_weekly: 4_000_000, featured: true };
+  assert.equal((await call("POST", "/admin/plans", made, boss)).status, 200);
+  const plans = (await call("GET", "/plans")).body.plans as Any[];
+  assert.deepEqual(plans.filter((one) => one.featured).map(({ slug }) => slug), ["leopard"]);
+  assert.deepEqual(plans.at(-1), { ...made, euros: 1099, retired: false });
+  assert.deepEqual(plans.slice(0, 3).map(({ euros, world }) => [euros, world]), [[399, 599], [799, 1199], [1599, 2499]]);
 });

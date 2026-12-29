@@ -10,6 +10,7 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as AppRouteImport } from './routes/_app'
+import { Route as AcheterRouteImport } from './routes/acheter'
 import { Route as ConfirmerAdresseRouteImport } from './routes/confirmer-adresse'
 import { Route as ConnexionRouteImport } from './routes/connexion'
 import { Route as InscriptionRouteImport } from './routes/inscription'
@@ -19,8 +20,10 @@ import { Route as NouveauMotDePasseRouteImport } from './routes/nouveau-mot-de-p
 import { Route as RejoindreRouteImport } from './routes/rejoindre'
 import { Route as AppIndexRouteImport } from './routes/_app.index'
 import { Route as AppAbonnementsRouteImport } from './routes/_app.abonnements'
+import { Route as AppAchatsRouteImport } from './routes/_app.achats'
 import { Route as AppAideRouteImport } from './routes/_app.aide'
 import { Route as AppApplicationsRouteImport } from './routes/_app.applications'
+import { Route as AppCommandeRouteImport } from './routes/_app.commande'
 import { Route as AppNotificationsRouteImport } from './routes/_app.notifications'
 import { Route as AppPaiementsRouteImport } from './routes/_app.paiements'
 import { Route as AppProfilRouteImport } from './routes/_app.profil'
@@ -28,6 +31,11 @@ import { Route as AppSecuriteRouteImport } from './routes/_app.securite'
 
 const AppRoute = AppRouteImport.update({
   id: '/_app',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AcheterRoute = AcheterRouteImport.update({
+  id: '/acheter',
+  path: '/acheter',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ConfirmerAdresseRoute = ConfirmerAdresseRouteImport.update({
@@ -75,6 +83,11 @@ const AppAbonnementsRoute = AppAbonnementsRouteImport.update({
   path: '/abonnements',
   getParentRoute: () => AppRoute,
 } as any)
+const AppAchatsRoute = AppAchatsRouteImport.update({
+  id: '/achats',
+  path: '/achats',
+  getParentRoute: () => AppRoute,
+} as any)
 const AppAideRoute = AppAideRouteImport.update({
   id: '/aide',
   path: '/aide',
@@ -83,6 +96,11 @@ const AppAideRoute = AppAideRouteImport.update({
 const AppApplicationsRoute = AppApplicationsRouteImport.update({
   id: '/applications',
   path: '/applications',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppCommandeRoute = AppCommandeRouteImport.update({
+  id: '/commande',
+  path: '/commande',
   getParentRoute: () => AppRoute,
 } as any)
 const AppNotificationsRoute = AppNotificationsRouteImport.update({
@@ -108,6 +126,7 @@ const AppSecuriteRoute = AppSecuriteRouteImport.update({
 
 export interface FileRoutesByFullPath {
   '/': typeof AppIndexRoute
+  '/acheter': typeof AcheterRoute
   '/confirmer-adresse': typeof ConfirmerAdresseRoute
   '/connexion': typeof ConnexionRoute
   '/inscription': typeof InscriptionRoute
@@ -116,14 +135,17 @@ export interface FileRoutesByFullPath {
   '/nouveau-mot-de-passe': typeof NouveauMotDePasseRoute
   '/rejoindre': typeof RejoindreRoute
   '/abonnements': typeof AppAbonnementsRoute
+  '/achats': typeof AppAchatsRoute
   '/aide': typeof AppAideRoute
   '/applications': typeof AppApplicationsRoute
+  '/commande': typeof AppCommandeRoute
   '/notifications': typeof AppNotificationsRoute
   '/paiements': typeof AppPaiementsRoute
   '/profil': typeof AppProfilRoute
   '/securite': typeof AppSecuriteRoute
 }
 export interface FileRoutesByTo {
+  '/acheter': typeof AcheterRoute
   '/confirmer-adresse': typeof ConfirmerAdresseRoute
   '/connexion': typeof ConnexionRoute
   '/inscription': typeof InscriptionRoute
@@ -132,8 +154,10 @@ export interface FileRoutesByTo {
   '/nouveau-mot-de-passe': typeof NouveauMotDePasseRoute
   '/rejoindre': typeof RejoindreRoute
   '/abonnements': typeof AppAbonnementsRoute
+  '/achats': typeof AppAchatsRoute
   '/aide': typeof AppAideRoute
   '/applications': typeof AppApplicationsRoute
+  '/commande': typeof AppCommandeRoute
   '/notifications': typeof AppNotificationsRoute
   '/paiements': typeof AppPaiementsRoute
   '/profil': typeof AppProfilRoute
@@ -143,6 +167,7 @@ export interface FileRoutesByTo {
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/_app': typeof AppRouteWithChildren
+  '/acheter': typeof AcheterRoute
   '/confirmer-adresse': typeof ConfirmerAdresseRoute
   '/connexion': typeof ConnexionRoute
   '/inscription': typeof InscriptionRoute
@@ -151,8 +176,10 @@ export interface FileRoutesById {
   '/nouveau-mot-de-passe': typeof NouveauMotDePasseRoute
   '/rejoindre': typeof RejoindreRoute
   '/_app/abonnements': typeof AppAbonnementsRoute
+  '/_app/achats': typeof AppAchatsRoute
   '/_app/aide': typeof AppAideRoute
   '/_app/applications': typeof AppApplicationsRoute
+  '/_app/commande': typeof AppCommandeRoute
   '/_app/notifications': typeof AppNotificationsRoute
   '/_app/paiements': typeof AppPaiementsRoute
   '/_app/profil': typeof AppProfilRoute
@@ -163,6 +190,7 @@ export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
+    | '/acheter'
     | '/confirmer-adresse'
     | '/connexion'
     | '/inscription'
@@ -171,14 +199,17 @@ export interface FileRouteTypes {
     | '/nouveau-mot-de-passe'
     | '/rejoindre'
     | '/abonnements'
+    | '/achats'
     | '/aide'
     | '/applications'
+    | '/commande'
     | '/notifications'
     | '/paiements'
     | '/profil'
     | '/securite'
   fileRoutesByTo: FileRoutesByTo
   to:
+    | '/acheter'
     | '/confirmer-adresse'
     | '/connexion'
     | '/inscription'
@@ -187,8 +218,10 @@ export interface FileRouteTypes {
     | '/nouveau-mot-de-passe'
     | '/rejoindre'
     | '/abonnements'
+    | '/achats'
     | '/aide'
     | '/applications'
+    | '/commande'
     | '/notifications'
     | '/paiements'
     | '/profil'
@@ -197,6 +230,7 @@ export interface FileRouteTypes {
   id:
     | '__root__'
     | '/_app'
+    | '/acheter'
     | '/confirmer-adresse'
     | '/connexion'
     | '/inscription'
@@ -205,8 +239,10 @@ export interface FileRouteTypes {
     | '/nouveau-mot-de-passe'
     | '/rejoindre'
     | '/_app/abonnements'
+    | '/_app/achats'
     | '/_app/aide'
     | '/_app/applications'
+    | '/_app/commande'
     | '/_app/notifications'
     | '/_app/paiements'
     | '/_app/profil'
@@ -216,6 +252,7 @@ export interface FileRouteTypes {
 }
 export interface RootRouteChildren {
   AppRoute: typeof AppRouteWithChildren
+  AcheterRoute: typeof AcheterRoute
   ConfirmerAdresseRoute: typeof ConfirmerAdresseRoute
   ConnexionRoute: typeof ConnexionRoute
   InscriptionRoute: typeof InscriptionRoute
@@ -232,6 +269,13 @@ declare module '@tanstack/react-router' {
       path: ''
       fullPath: '/'
       preLoaderRoute: typeof AppRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/acheter': {
+      id: '/acheter'
+      path: '/acheter'
+      fullPath: '/acheter'
+      preLoaderRoute: typeof AcheterRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/confirmer-adresse': {
@@ -297,6 +341,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppAbonnementsRouteImport
       parentRoute: typeof AppRoute
     }
+    '/_app/achats': {
+      id: '/_app/achats'
+      path: '/achats'
+      fullPath: '/achats'
+      preLoaderRoute: typeof AppAchatsRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/_app/aide': {
       id: '/_app/aide'
       path: '/aide'
@@ -309,6 +360,13 @@ declare module '@tanstack/react-router' {
       path: '/applications'
       fullPath: '/applications'
       preLoaderRoute: typeof AppApplicationsRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/commande': {
+      id: '/_app/commande'
+      path: '/commande'
+      fullPath: '/commande'
+      preLoaderRoute: typeof AppCommandeRouteImport
       parentRoute: typeof AppRoute
     }
     '/_app/notifications': {
@@ -344,8 +402,10 @@ declare module '@tanstack/react-router' {
 
 interface AppRouteChildren {
   AppAbonnementsRoute: typeof AppAbonnementsRoute
+  AppAchatsRoute: typeof AppAchatsRoute
   AppAideRoute: typeof AppAideRoute
   AppApplicationsRoute: typeof AppApplicationsRoute
+  AppCommandeRoute: typeof AppCommandeRoute
   AppNotificationsRoute: typeof AppNotificationsRoute
   AppPaiementsRoute: typeof AppPaiementsRoute
   AppProfilRoute: typeof AppProfilRoute
@@ -355,8 +415,10 @@ interface AppRouteChildren {
 
 const AppRouteChildren: AppRouteChildren = {
   AppAbonnementsRoute: AppAbonnementsRoute,
+  AppAchatsRoute: AppAchatsRoute,
   AppAideRoute: AppAideRoute,
   AppApplicationsRoute: AppApplicationsRoute,
+  AppCommandeRoute: AppCommandeRoute,
   AppNotificationsRoute: AppNotificationsRoute,
   AppPaiementsRoute: AppPaiementsRoute,
   AppProfilRoute: AppProfilRoute,
@@ -368,6 +430,7 @@ const AppRouteWithChildren = AppRoute._addFileChildren(AppRouteChildren)
 
 const rootRouteChildren: RootRouteChildren = {
   AppRoute: AppRouteWithChildren,
+  AcheterRoute: AcheterRoute,
   ConfirmerAdresseRoute: ConfirmerAdresseRoute,
   ConnexionRoute: ConnexionRoute,
   InscriptionRoute: InscriptionRoute,

@@ -1,0 +1,24 @@
+/* Les cartes des abonnements et de la boutique : une image en haut, le bouton toujours en bas. */
+
+.cards { --card: #1b1530; --edge: #ffffff1f; display: grid; gap: 22px; }
+[data-theme="light"] .cards { --card: #fff; --edge: #17142a1f; }
+.cards__grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 290px), 1fr)); gap: clamp(18px, 1.8vw, 24px); }
+/* Les offres prennent toute la largeur ; un article seul garde sa taille de carte. */
+.cards__grid[data-plans] { grid-template-columns: repeat(auto-fit, minmax(min(100%, 290px), 1fr)); }
+.card { display: flex; flex-direction: column; padding: 10px; border: 1px solid var(--edge); border-radius: 28px; background: var(--card); box-shadow: 0 2px 5px #17142a1f; }
+.card[hidden], .card [hidden] { display: none; }
+.card__art { position: relative; aspect-ratio: 16 / 9; overflow: hidden; border-radius: 19px; }
+.card__body { display: flex; flex: 1; flex-direction: column; align-items: flex-start; padding: 26px 18px 20px; }
+.card__flag { margin-bottom: 10px; padding: 6px 16px; border-radius: 5px; background: #ecdff7; color: #571a87; font-weight: 600; }
+.studio .card__name { font-size: 1.5rem; font-weight: 640; line-height: 1.25; letter-spacing: -.015em; }
+.card__text { margin-top: 12px; color: var(--studio-muted); font-size: 1.08rem; line-height: 1.55; }
+.card__price { margin-top: auto; padding-block: 26px 16px; font-size: 1.35rem; font-weight: 660; }
+.card__button { display: inline-flex; align-items: center; justify-content: center; min-height: 48px; padding: 8px 20px; border-radius: 9px; background: var(--studio-cta); color: #fff; font-size: 1.05rem; font-weight: 620; cursor: pointer; transition: background-color .2s; }
+.card__button:hover { background: #4826a8; }
+.card__button:disabled { opacity: .5; cursor: default; }
+
+.currency { display: inline-flex; justify-self: end; gap: 2px; padding: 3px; border: 1px solid var(--edge); border-radius: 10px; background: var(--card); }
+.currency button { min-height: 40px; padding: 6px 16px; border-radius: 7px; font-weight: 600; cursor: pointer; }
+[data-currency="xaf"] [data-currency-choice="xaf"], [data-currency="eur"] [data-currency-choice="eur"] { background: var(--studio-cta); color: #fff; }
+[data-currency="xaf"] [data-price="eur"], [data-currency="eur"] [data-price="xaf"],
+[data-market="africa"] [data-for="world"], [data-market="world"] [data-for="africa"] { display: none; }

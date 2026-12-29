@@ -13,7 +13,9 @@ import { Route as AppRouteImport } from './routes/_app'
 import { Route as ConnexionRouteImport } from './routes/connexion'
 import { Route as AppIndexRouteImport } from './routes/_app.index'
 import { Route as AppAbonnementsRouteImport } from './routes/_app.abonnements'
+import { Route as AppActualitesRouteImport } from './routes/_app.actualites'
 import { Route as AppApplicationsRouteImport } from './routes/_app.applications'
+import { Route as AppArticlesRouteImport } from './routes/_app.articles'
 import { Route as AppBoutiqueRouteImport } from './routes/_app.boutique'
 import { Route as AppDemandesRouteImport } from './routes/_app.demandes'
 import { Route as AppIaRouteImport } from './routes/_app.ia'
@@ -45,9 +47,19 @@ const AppAbonnementsRoute = AppAbonnementsRouteImport.update({
   path: '/abonnements',
   getParentRoute: () => AppRoute,
 } as any)
+const AppActualitesRoute = AppActualitesRouteImport.update({
+  id: '/actualites',
+  path: '/actualites',
+  getParentRoute: () => AppRoute,
+} as any)
 const AppApplicationsRoute = AppApplicationsRouteImport.update({
   id: '/applications',
   path: '/applications',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppArticlesRoute = AppArticlesRouteImport.update({
+  id: '/articles',
+  path: '/articles',
   getParentRoute: () => AppRoute,
 } as any)
 const AppBoutiqueRoute = AppBoutiqueRouteImport.update({
@@ -110,7 +122,9 @@ export interface FileRoutesByFullPath {
   '/': typeof AppIndexRoute
   '/connexion': typeof ConnexionRoute
   '/abonnements': typeof AppAbonnementsRoute
+  '/actualites': typeof AppActualitesRoute
   '/applications': typeof AppApplicationsRoute
+  '/articles': typeof AppArticlesRoute
   '/boutique': typeof AppBoutiqueRoute
   '/demandes': typeof AppDemandesRoute
   '/ia': typeof AppIaRoute
@@ -126,7 +140,9 @@ export interface FileRoutesByFullPath {
 export interface FileRoutesByTo {
   '/connexion': typeof ConnexionRoute
   '/abonnements': typeof AppAbonnementsRoute
+  '/actualites': typeof AppActualitesRoute
   '/applications': typeof AppApplicationsRoute
+  '/articles': typeof AppArticlesRoute
   '/boutique': typeof AppBoutiqueRoute
   '/demandes': typeof AppDemandesRoute
   '/ia': typeof AppIaRoute
@@ -145,7 +161,9 @@ export interface FileRoutesById {
   '/_app': typeof AppRouteWithChildren
   '/connexion': typeof ConnexionRoute
   '/_app/abonnements': typeof AppAbonnementsRoute
+  '/_app/actualites': typeof AppActualitesRoute
   '/_app/applications': typeof AppApplicationsRoute
+  '/_app/articles': typeof AppArticlesRoute
   '/_app/boutique': typeof AppBoutiqueRoute
   '/_app/demandes': typeof AppDemandesRoute
   '/_app/ia': typeof AppIaRoute
@@ -165,7 +183,9 @@ export interface FileRouteTypes {
     | '/'
     | '/connexion'
     | '/abonnements'
+    | '/actualites'
     | '/applications'
+    | '/articles'
     | '/boutique'
     | '/demandes'
     | '/ia'
@@ -181,7 +201,9 @@ export interface FileRouteTypes {
   to:
     | '/connexion'
     | '/abonnements'
+    | '/actualites'
     | '/applications'
+    | '/articles'
     | '/boutique'
     | '/demandes'
     | '/ia'
@@ -199,7 +221,9 @@ export interface FileRouteTypes {
     | '/_app'
     | '/connexion'
     | '/_app/abonnements'
+    | '/_app/actualites'
     | '/_app/applications'
+    | '/_app/articles'
     | '/_app/boutique'
     | '/_app/demandes'
     | '/_app/ia'
@@ -249,11 +273,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppAbonnementsRouteImport
       parentRoute: typeof AppRoute
     }
+    '/_app/actualites': {
+      id: '/_app/actualites'
+      path: '/actualites'
+      fullPath: '/actualites'
+      preLoaderRoute: typeof AppActualitesRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/_app/applications': {
       id: '/_app/applications'
       path: '/applications'
       fullPath: '/applications'
       preLoaderRoute: typeof AppApplicationsRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/articles': {
+      id: '/_app/articles'
+      path: '/articles'
+      fullPath: '/articles'
+      preLoaderRoute: typeof AppArticlesRouteImport
       parentRoute: typeof AppRoute
     }
     '/_app/boutique': {
@@ -338,7 +376,9 @@ declare module '@tanstack/react-router' {
 
 interface AppRouteChildren {
   AppAbonnementsRoute: typeof AppAbonnementsRoute
+  AppActualitesRoute: typeof AppActualitesRoute
   AppApplicationsRoute: typeof AppApplicationsRoute
+  AppArticlesRoute: typeof AppArticlesRoute
   AppBoutiqueRoute: typeof AppBoutiqueRoute
   AppDemandesRoute: typeof AppDemandesRoute
   AppIaRoute: typeof AppIaRoute
@@ -355,7 +395,9 @@ interface AppRouteChildren {
 
 const AppRouteChildren: AppRouteChildren = {
   AppAbonnementsRoute: AppAbonnementsRoute,
+  AppActualitesRoute: AppActualitesRoute,
   AppApplicationsRoute: AppApplicationsRoute,
+  AppArticlesRoute: AppArticlesRoute,
   AppBoutiqueRoute: AppBoutiqueRoute,
   AppDemandesRoute: AppDemandesRoute,
   AppIaRoute: AppIaRoute,

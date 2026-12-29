@@ -1,0 +1,120 @@
+---
+import BaseLayout from "../layouts/BaseLayout.astro";
+import Header from "../components/Header.astro";
+import Footer from "../components/Footer.astro";
+import Currency from "../components/Currency.astro";
+import { language, localizedHref, translate } from "../i18n";
+import "../styles/studio.css";
+import "../styles/cards.css";
+import "../styles/store.css";
+
+const locale = language(Astro.url.pathname);
+const t = translate(locale);
+---
+
+<BaseLayout title={t("Boutique | Zendaya Technology", "Shop | Zendaya Technology")} description={t("T-shirts, vêtements, applications, guides et packs Zendaya. Commandez en ligne, notre équipe vous rappelle pour la livraison.", "Zendaya T-shirts, clothing, apps, guides and packs. Order online and our team calls you back about delivery.")}>
+  <Header />
+  <main class="studio">
+    <section class="store" aria-labelledby="store-title">
+      <div class="studio-shell">
+        <h1 id="store-title">{t("La boutique Zendaya", "The Zendaya shop")}</h1>
+        <div class="cards" data-store>
+          <div class="store__bar">
+            <div class="store__shelves" data-shelves role="group" aria-label={t("Rayons", "Categories")}></div>
+            <Currency />
+          </div>
+          <p class="store__state" data-state role="status">{t("Chargement des articles…", "Loading items…")}</p>
+          <div class="cards__grid" data-items></div>
+        </div>
+        <template data-item>
+          <article class="card">
+            <div class="card__art store__photo"><img alt="" loading="lazy" decoding="async" /></div>
+            <div class="card__body">
+              <p class="card__flag" data-left hidden></p>
+              <h2 class="card__name"></h2>
+              <p class="card__text"></p>
+              <label class="store__option" hidden><span>{t("Choix", "Option")}</span><select></select></label>
+              <p class="card__price"><span data-price="xaf"></span><span data-price="eur"></span></p>
+              <div class="store__buy">
+                <button type="button" class="card__button" data-add>{t("Ajouter au panier", "Add to cart")}</button>
+                <a class="studio-link" data-see href={localizedHref(locale, "/panier/")} hidden>{t("Voir le panier", "View cart")}</a>
+              </div>
+            </div>
+          </article>
+        </template>
+      </div>
+    </section>
+  </main>
+  <Footer />
+  <script>
+    import { aboutOf, fillPrice, MOST, nameOf, photoOf, products, readCart, sizeOf, t, writeCart, type Product } from "../scripts/store";
+    const grid = document.querySelector<HTMLElement>("[data-items]")!;
+    const state = document.querySelector<HTMLElement>("[data-state]")!;
+    const shelves = document.querySelector<HTMLElement>("[data-shelves]")!;
+    const model = document.querySelector<HTMLTemplateElement>("[data-item]")!;
+
+    function cardOf(one: Product) {
+      const card = (model.content.cloneNode(true) as DocumentFragment).firstElementChild as HTMLElement;
+      card.dataset.shelf = one.category;
+      const photo = card.querySelector("img")!;
+      photo.src = photoOf(one);
+      photo.alt = nameOf(one);
+      card.querySelector(".card__name")!.textContent = nameOf(one);
+      card.querySelector(".card__text")!.textContent = aboutOf(one);
+      fillPrice(card, [{ price: one.price, count: 1 }]);
+      const select = card.querySelector("select")!;
+      card.querySelector<HTMLElement>(".store__option")!.hidden = one.options.length === 0;
+      select.append(...one.options.map((option) => new Option(option)));
+      const add = card.querySelector<HTMLButtonElement>("[data-add]")!;
+      const left = card.querySelector<HTMLElement>("[data-left]")!;
+      if (one.file) {
+        left.hidden = false;
+        left.textContent = `${one.file.type} · ${sizeOf(one.file.size)}`;
+      }
+      if (one.stock !== null && one.stock <= 5) {
+        left.hidden = false;
+        left.textContent = one.stock === 0 ? t("Épuisé", "Sold out") : t(`Plus que ${one.stock}`, `Only ${one.stock} left`);
+        add.disabled = one.stock === 0;
+      }
+      add.addEventListener("click", () => {
+        const cart = readCart();
+        const option = one.options.length > 0 ? select.value : "";
+        const line = cart.find((other) => other.id === one.id && other.option === option);
+        const taken = cart.reduce((sum, other) => sum + (other.id === one.id ? other.count : 0), 0);
+        const full = taken >= (one.stock ?? Infinity) || (line?.count ?? 0) >= (one.file ? 1 : MOST);
+        if (!full) {
+          if (line) line.count += 1;
+          else cart.push({ id: one.id, option, count: 1 });
+          writeCart(cart);
+        }
+        add.textContent = full ? (one.file ? t("Déjà dans le panier", "Already in the cart") : t("Plus rien à ajouter", "No more available")) : t("Ajouté", "Added");
+        card.querySelector<HTMLElement>("[data-see]")!.hidden = false;
+        setTimeout(() => { add.textContent = t("Ajouter au panier", "Add to cart"); }, 1800);
+      });
+      return card;
+    }
+
+    function shelve(names: string[]) {
+      if (names.length < 2) return;
+      const pick = (name: string, button: HTMLButtonElement) => {
+        for (const other of shelves.children) other.setAttribute("aria-pressed", String(other === button));
+        for (const card of grid.children as HTMLCollectionOf<HTMLElement>) card.hidden = name !== "" && card.dataset.shelf !== name;
+      };
+      shelves.append(...["", ...names].map((name) => {
+        const button = document.createElement("button");
+        button.type = "button";
+        button.textContent = name || t("Tout", "All");
+        button.setAttribute("aria-pressed", String(name === ""));
+        button.addEventListener("click", () => pick(name, button));
+        return button;
+      }));
+    }
+
+    products().then((all) => {
+      state.hidden = all.length > 0;
+      state.textContent = t("Les premiers articles arrivent bientôt.", "The first items are coming soon.");
+      grid.append(...all.map(cardOf));
+      shelve([...new Set(all.map((one) => one.category).filter(Boolean))]);
+    }).catch(() => { state.textContent = t("La boutique ne répond pas. Rechargez la page dans un instant.", "The shop is not responding. Reload the page in a moment."); });
+  </script>
+</BaseLayout>

@@ -1,4 +1,4 @@
-// Le ciel de « Ce qu'on sait faire » : une voie lactée, des étoiles sur trois
+// Le ciel de « Ce qu'on sait faire » et de la fin de l'accueil : une voie lactée, des étoiles sur trois
 // profondeurs qui glissent avec le défilement, quelques grandes étoiles à
 // branches et, de temps en temps, une étoile filante.
 
@@ -49,7 +49,7 @@ function sprite(color: string, rays: boolean): HTMLCanvasElement {
 const canvas = document.querySelector<HTMLCanvasElement>("[data-stars]");
 const pen = canvas?.getContext("2d");
 if (canvas && pen) {
-  const scene = canvas.closest<HTMLElement>("[data-services]")!;
+  const scene = canvas.closest<HTMLElement>("section")!;
   const reduced = matchMedia("(prefers-reduced-motion: reduce)");
   const random = randomizer(0x5354);
   const small = innerWidth < 700;
@@ -84,7 +84,7 @@ if (canvas && pen) {
   const lean = { x: 0, y: 0 };
 
   // Près d'un mot, une étoile pâlit : elle ne doit pas se lire comme un accent.
-  const words = Array.from(scene.querySelectorAll<HTMLElement>(".studio-heading > *, .studio-rail__item, .studio-deck > *")).map((element) => {
+  const words = Array.from(scene.querySelectorAll<HTMLElement>(".studio-heading > *, .studio-rail__item, .studio-deck > *, .home-next__inner > *")).map((element) => {
     // La place des mots, et non celle du bloc, qui prend toute la largeur.
     const text = document.createRange();
     text.selectNodeContents(element);

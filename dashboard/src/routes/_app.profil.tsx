@@ -1,7 +1,7 @@
 import { useT } from "../i18n";
 import * as ui from "../ui";
 import { useRef, useState } from "react";
-import { createFileRoute, useRouter } from "@tanstack/react-router";
+import { createFileRoute, Link, useRouter } from "@tanstack/react-router";
 import { useAction, Wrong } from "../components/action";
 import { Field, read } from "../components/form";
 import { changeEmail, getAccount, saveAvatar, saveBio, saveName, savePhone, verifyEmail, type Account } from "../server/account";
@@ -238,6 +238,14 @@ function Profil() {
           <h1 className={ui.pageTitle}>{t("Vos informations.")}</h1>
         </div>
       </header>
+
+      <div className={`${ui.card} ${ui.row}`}>
+        <span className={ui.listBody}>
+          <span className={ui.listTitle}>{t("Mes achats")}</span>
+          <span className={ui.listText}>{t("Vos fichiers à télécharger et vos commandes")}</span>
+        </span>
+        <Link className={ui.btn} to="/achats">{t("Voir mes achats")}</Link>
+      </div>
 
       <section className={ui.section}>
         <h2 className={ui.sectionTitle}>{t("Photo de profil")}</h2>

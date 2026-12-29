@@ -148,6 +148,31 @@ export class AiService {
     return new Refusal(403, "L'IA de Zendaya est en panne. L'équipe doit vérifier son fournisseur.", "provider");
   }
 
+  // --- zendaya.tech : une question, sans compte ---
+
+  /** Une réponse entière, courte, payée par Zendaya : le nombre par jour est limité. */
+  async once(system: string, question: string): Promise<string> {
+    const { siteDaily } = await this.settings();
+    if (siteDaily === 0) throw new Refusal(403, "L'IA de Zendaya n'est pas encore ouverte.", "closed");
+    const { id, key, model } = await this.active();
+    // Compté d'abord, d'un seul geste : cent questions à la fois ne passent pas la limite.
+    const counted = await this.prisma.$executeRaw`
+      INSERT INTO site_questions (day, asked) VALUES (${today()}::date, 1)
+      ON CONFLICT (day) DO UPDATE SET asked = site_questions.asked + 1 WHERE site_questions.asked < ${siteDaily}`;
+    if (counted === 0) throw new Refusal(429, "L'IA a répondu à beaucoup de questions aujourd'hui. Elle revient demain.", "quota");
+
+    const messages = [{ role: "system", content: system }, { role: "user", content: question }];
+    const body = JSON.stringify(outgoing("openai", { messages, max_tokens: 2_000 }, providerOf(id), model));
+    const answer = await this.call(id, "openai", key, body, AbortSignal.timeout(60_000));
+    if (!answer.ok) throw await this.explain(id, answer);
+    const meter = new Meter("openai", body.length);
+    const said = meter.see(await answer.json().catch(() => ({})) as Record<string, unknown>);
+    await this.prisma.siteQuestions.update({ where: { day: today() }, data: { tokens: { increment: meter.total(false) } } });
+    const text = (said as { choices?: { message?: { content?: unknown } }[] }).choices?.[0]?.message?.content;
+    if (typeof text !== "string" || !text.trim()) throw new Refusal(502, "L'IA n'a pas trouvé de réponse. Réessaie.");
+    return text.trim();
+  }
+
   // --- La console ---
 
   private async settings(db: Db = this.prisma) {
@@ -163,12 +188,14 @@ export class AiService {
 
   /** La clé n'en ressort jamais : ses quatre dernières lettres suffisent à la reconnaître. */
   async console() {
-    const [settings, rows, spent, week] = await Promise.all([
+    const [settings, rows, spent, week, site] = await Promise.all([
       this.settings(), this.prisma.aiKey.findMany(),
       this.prisma.aiUsage.aggregate({ where: { day: today() }, _count: true, _sum: { tokens: true, requests: true } }),
       this.prisma.aiUsage.aggregate({ where: { day: { gte: monday() } }, _sum: { tokens: true } }),
+      this.prisma.siteQuestions.findUnique({ where: { day: today() } }),
     ]);
     return {
+      site: { limit: settings.siteDaily, asked: site?.asked ?? 0, tokens: Number(site?.tokens ?? 0) },
       active: settings.provider, free: settings.freeWeekly, week: Number(week._sum.tokens ?? 0),
       today: { accounts: spent._count, tokens: Number(spent._sum.tokens ?? 0), requests: spent._sum.requests ?? 0 },
       providers: Object.entries(PROVIDERS).map(([id, { name, models, keys }]) => {
@@ -178,10 +205,10 @@ export class AiService {
     };
   }
 
-  async setLimits(provider: string, free: number, db: Db) {
+  async setLimits(provider: string, free: number, siteDaily: number | undefined, db: Db) {
     if (!isProvider(provider)) throw new Refusal(404, "Ce fournisseur n'existe pas.");
     if (!await db.aiKey.findUnique({ where: { provider } })) throw new Refusal(409, "Ajoutez d'abord la clé de ce fournisseur.");
-    await db.aiSettings.update({ where: { id: 1 }, data: { provider, freeWeekly: free } });
+    await db.aiSettings.update({ where: { id: 1 }, data: { provider, freeWeekly: free, siteDaily } });
   }
 
   /** Sans clé, seul le modèle change. */

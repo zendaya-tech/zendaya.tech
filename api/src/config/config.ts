@@ -11,6 +11,8 @@ export class AppConfig {
   dataKey: Buffer;
   /** Le dossier d'addons de la boutique. */
   shopDir: string;
+  /** Les fichiers que la boutique vend. */
+  filesDir: string;
   /** Derrière Traefik, qui donne la vraie adresse du visiteur. */
   proxied: boolean;
   /** L'adresse publique, où le service de paiement nous répond. */
@@ -52,6 +54,7 @@ export function readConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
     databaseUrl: env.DATABASE_URL,
     dataKey: readDataKey(env.ZENDAYA_DATA_KEY, production),
     shopDir: env.SHOP_DIR ?? join(ROOT, "boutique"),
+    filesDir: env.FICHIERS_DIR ?? join(ROOT, "donnees", "fichiers"),
     proxied: env.TRUST_PROXY === "1",
     host,
     dashboard,

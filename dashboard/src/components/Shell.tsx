@@ -83,6 +83,13 @@ const nav = [
     ),
   },
   {
+    to: "/achats",
+    label: "Mes achats",
+    tint: "#a8480f",
+    keywords: "boutique commande fichier télécharger pdf produit panier t-shirt",
+    icon: <path d="M4.2 6.5h11.6l.8 10.3H3.4ZM7 6.5V6a3 3 0 0 1 6 0v.5" />,
+  },
+  {
     to: "/abonnements",
     label: "Abonnements",
     tint: "#b5651d",

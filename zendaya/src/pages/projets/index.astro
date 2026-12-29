@@ -1,0 +1,66 @@
+---
+import BaseLayout from "../../layouts/BaseLayout.astro";
+import Header from "../../components/Header.astro";
+import Footer from "../../components/Footer.astro";
+import ProjectDevice from "../../components/ProjectDevice.astro";
+import { projects } from "../../data/projects";
+import { language, translate } from "../../i18n";
+import "../../styles/studio.css";
+import "../../styles/project-photos.css";
+
+const locale = language(Astro.url.pathname);
+const t = translate(locale);
+const whooitemUrl = "https://zendaya.tech/projets/whooitem/play/";
+---
+
+<BaseLayout title={t("Nos produits | Zendaya Technology", "Our products | Zendaya Technology")} description={t("Kora, Riizlou, Forge, Ujamora et Cacao BIM : les produits que Zendaya Technology développe.", "Kora, Riizlou, Forge, Ujamora and Cacao BIM: the products Zendaya Technology builds.")}>
+  <Header />
+  <main class="studio">
+    <section class="studio-detail-hero" aria-labelledby="projects-title">
+      <div class="studio-shell">
+        <p class="studio-label">{t("Nos produits", "Our products")}</p>
+        <h1 id="projects-title">{t("Tout ce que nous développons.", "Everything we build.")}</h1>
+        <p class="studio-lead">{t("Un navigateur, un créateur de sites, des outils pour les commerces et pour les groupes.", "A browser, a website builder, and tools for shops and groups.")}</p>
+      </div>
+    </section>
+
+    <section class="studio-projects" aria-label={t("Produits", "Products")}>
+      <div class="studio-shell studio-portfolio">
+        {projects(locale).map((project) => (
+          <article id={project.theme} class={`studio-project studio-project--${project.theme}`}>
+            <div class:list={["studio-project__image", project.mockup && "studio-project__image--bare"]}>
+              {project.mockup ? (
+                <ProjectDevice><img src={`/assets/images/${project.image}`} alt={project.alt} width={project.width} height={project.height} loading="lazy" decoding="async" /></ProjectDevice>
+              ) : (
+                <img src={`/assets/images/${project.image}`} alt={project.alt} width={project.width} height={project.height} loading="lazy" decoding="async" />
+              )}
+            </div>
+            <div class="studio-project__info">
+              <p class="studio-label">{project.name} / {project.category}</p>
+              <h2>{project.headline}</h2>
+              <p>{project.description}</p>
+              {project.url && <a class="studio-link" href={project.url}>{project.linkLabel}</a>}
+            </div>
+          </article>
+        ))}
+      </div>
+    </section>
+
+    <section id="jeux" class="studio-games" aria-labelledby="studio-games-title">
+      <div class="studio-shell">
+        <header class="studio-heading"><h2 id="studio-games-title">{t("Jeux du studio", "Studio games")}</h2></header>
+        <article class="studio-game">
+          <a class="studio-game__art" href={whooitemUrl} aria-label={t("Jouer à Whooitem", "Play Whooitem")}>
+            <img src="/assets/images/projects/whooitem.svg" alt="" loading="lazy" />
+          </a>
+          <div class="studio-game__info">
+            <h3>Whooitem</h3>
+            <p>{t("Un cache-cache multijoueur où les joueurs se déguisent en objets.", "A multiplayer hide-and-seek game where players disguise themselves as objects.")}</p>
+            <a class="studio-link" href={whooitemUrl}>{t("Jouer", "Play")}</a>
+          </div>
+        </article>
+      </div>
+    </section>
+  </main>
+  <Footer />
+</BaseLayout>

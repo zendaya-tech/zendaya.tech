@@ -1,0 +1,42 @@
+---
+/**
+ * FCFA ou euros : le choix de la personne, sinon le fuseau de son appareil. `[data-price]` suit, partout dans la page.
+ * Le tarif, lui, ne se choisit pas : celui d'Afrique ou l'international, d'après le même fuseau (`[data-for]`).
+ * Le dashboard fait la même lecture au moment de payer (dashboard/src/zone.ts).
+ */
+import { language, translate } from "../i18n";
+const t = translate(language(Astro.url.pathname));
+---
+
+<script is:inline>
+  // Avant le premier rendu. Aucun service extérieur, rien n'est envoyé. Windows dit souvent
+  // « Lagos » pour Douala : on y compte en FCFA, sauf si l'appareil se dit au Nigeria.
+  (() => {
+    let kept = null;
+    try { kept = localStorage.getItem("monnaie"); } catch {}
+    const zone = Intl.DateTimeFormat().resolvedOptions().timeZone ?? "";
+    const speaks = navigator.languages.join(" ");
+    const francs = /^Africa\/(Douala|Libreville|Malabo|Brazzaville|Ndjamena|Bangui|Dakar|Abidjan|Bamako|Ouagadougou|Niamey|Lome|Porto-Novo|Bissau)$/.test(zone)
+      || (zone === "Africa/Lagos" && !/-NG\b/.test(speaks));
+    const africa = francs || /^Africa\/(?!Ceuta)|^Indian\/(Antananarivo|Comoro|Mauritius|Mahe)$|^Atlantic\/(Cape_Verde|St_Helena)$/.test(zone);
+    document.documentElement.dataset.market = africa ? "africa" : "world";
+    document.documentElement.dataset.currency = kept === "xaf" || kept === "eur" ? kept : francs ? "xaf" : "eur";
+  })();
+</script>
+
+<div class="currency" role="group" aria-label={t("Monnaie des prix", "Price currency")}>
+  <button type="button" data-currency-choice="xaf">FCFA</button>
+  <button type="button" data-currency-choice="eur">{t("Euros", "Euros")}</button>
+</div>
+
+<script>
+  const buttons = document.querySelectorAll<HTMLButtonElement>("[data-currency-choice]");
+  const root = document.documentElement;
+  const tell = () => { for (const button of buttons) button.setAttribute("aria-pressed", String(button.dataset.currencyChoice === root.dataset.currency)); };
+  for (const button of buttons) button.addEventListener("click", () => {
+    root.dataset.currency = button.dataset.currencyChoice;
+    try { localStorage.setItem("monnaie", button.dataset.currencyChoice!); } catch { /* navigation privée */ }
+    tell();
+  });
+  tell();
+</script>

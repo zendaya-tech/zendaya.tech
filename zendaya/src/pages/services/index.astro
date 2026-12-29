@@ -1,0 +1,96 @@
+---
+import BaseLayout from "../../layouts/BaseLayout.astro";
+import Header from "../../components/Header.astro";
+import Footer from "../../components/Footer.astro";
+import ContactCta from "../../components/ContactCta.astro";
+import Faq from "../../components/Faq.astro";
+import { serviceHref } from "../../services";
+import { language, localizedHref, translate } from "../../i18n";
+import "../../styles/studio.css";
+
+const locale = language(Astro.url.pathname);
+const t = translate(locale);
+const href = (path: string) => localizedHref(locale, path);
+
+const services = [
+  { title: t("Sites et e-commerce", "Websites and e-commerce"), text: t("Sites vitrines et boutiques rapides, simples à mettre à jour.", "Fast business websites and online stores that are easy to update."), href: serviceHref("web-development", locale) },
+  { title: t("Applications métier", "Business applications"), text: t("Des outils adaptés à vos équipes, du bureau jusqu’au terrain.", "Tools for your teams, from the office to the field."), href: serviceHref("app-development", locale) },
+  { title: t("Automatisation et IA", "Automation and AI"), text: t("Des outils connectés pour réduire les ressaisies et les tâches répétitives.", "Connect tools to cut down on duplicate data entry and repetitive tasks."), href: serviceHref("app-development", locale) },
+  { title: t("Marketing digital", "Digital marketing"), text: t("Référencement, contenus et campagnes pour aider vos clients à vous trouver.", "Search, content and campaigns to help customers find you."), href: serviceHref("marketing", locale) },
+];
+---
+
+<BaseLayout title={t("Nos services | Zendaya Technology", "Our services | Zendaya Technology")} description={t("Sites, applications, automatisation et marketing : Zendaya Technology construit le produit dont votre entreprise a besoin.", "Websites, applications, automation and marketing: Zendaya Technology builds what your business needs.")}>
+  <Header />
+  <main class="studio">
+    <section class="studio-detail-hero" aria-labelledby="services-title">
+      <div class="studio-shell">
+        <p class="studio-label">Services</p>
+        <h1 id="services-title">{t("Votre projet, construit avec vous.", "Your project, built with you.")}</h1>
+        <p class="studio-lead">{t("Nous construisons pour les entreprises avec la même exigence que pour nos propres produits.", "We build for businesses with the same care we bring to our own products.")}</p>
+        <div class="studio-actions">
+          <a class="studio-button" href="#contact">{t("Parler de votre projet", "Discuss your project")}</a>
+        </div>
+      </div>
+    </section>
+
+    <section id="expertises" class="studio-services" aria-labelledby="studio-services-title" data-services>
+      <div class="studio-services__scroll" style={`--panels:${services.length}`}>
+        <div class="studio-services__stage">
+          <canvas class="studio-stars" data-stars aria-hidden="true"></canvas>
+          <div class="studio-shell studio-services__inner">
+            <header class="studio-heading">
+              <p class="studio-label">Services</p>
+              <h2 id="studio-services-title">{t("Ce qu'on sait faire.", "What we do.")}</h2>
+            </header>
+
+            <div class="studio-services__body">
+              <ol class="studio-rail">
+                {services.map((service, index) => (
+                  <li class="studio-rail__item" data-rail={index}>
+                    <span class="studio-rail__num">{String(index + 1).padStart(2, "0")}</span>
+                    <span>{service.title}</span>
+                  </li>
+                ))}
+              </ol>
+
+              <div class="studio-decks">
+                {services.map((service, index) => (
+                  <article class="studio-deck" data-deck={index}>
+                    <p class="studio-label">{String(index + 1).padStart(2, "0")} / {services.length}</p>
+                    <h3>{service.title}</h3>
+                    <p>{service.text}</p>
+                    <a class="studio-button studio-button--outline" href={service.href}>
+                      {t("En savoir plus", "Learn more")}
+                    </a>
+                  </article>
+                ))}
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="studio-client-proof" aria-labelledby="client-proof-title">
+      <div class="studio-shell studio-client-proof__grid">
+        <div>
+          <p class="studio-label">{t("La confiance de nos clients", "Trusted by our clients")}</p>
+          <h2 id="client-proof-title">{t("Une centaine de clients nous ont déjà fait confiance.", "Around 100 clients have already trusted us.")}</h2>
+          <p class="studio-client-proof__intro">{t("Sites web, applications métier et marketing digital. Nous accompagnons les entreprises du premier échange à la mise en ligne.", "Websites, business applications and digital marketing. We work with businesses from the first conversation to launch.")}</p>
+          <a class="studio-link" href={href("/projets/")}>{t("Découvrir nos réalisations", "Explore our work")}</a>
+        </div>
+        <div class="studio-client-proof__stat">
+          <span class="studio-client-proof__number" aria-hidden="true">100</span>
+          <span class="studio-client-proof__caption">{t("Environ 100 clients satisfaits", "Around 100 satisfied clients")}</span>
+        </div>
+      </div>
+    </section>
+
+    <Faq />
+    <ContactCta />
+  </main>
+  <Footer />
+  <script src="../../scripts/services.ts"></script>
+  <script src="../../scripts/stars.ts"></script>
+</BaseLayout>
