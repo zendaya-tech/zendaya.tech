@@ -1,0 +1,145 @@
+---
+import BaseLayout from "../layouts/BaseLayout.astro";
+import Header from "../components/Header.astro";
+import Footer from "../components/Footer.astro";
+import { language, translate } from "../i18n";
+import "../styles/studio.css";
+
+const t = translate(language(Astro.url.pathname));
+/** Les fichiers sont dans public/assets/logos : un .svg et un .png par nom. */
+type Logo = { file: string; name: string; use: string; back: "light" | "dark" | "violet" | "none"; wide?: boolean };
+const groups: { id: string; title: string; logos: Logo[] }[] = [
+  { id: "complets", title: t("Avec le nom", "With the name"), logos: [
+    { file: "horizontal-couleur", name: t("Horizontal", "Horizontal"), use: t("Le premier choix : sites, documents, signatures.", "First choice: websites, documents, signatures."), back: "light", wide: true },
+    { file: "horizontal-blanc", name: t("Horizontal blanc", "White horizontal"), use: t("Sur un fond sombre ou une photo.", "On a dark background or a photo."), back: "dark", wide: true },
+    { file: "vertical-couleur", name: "Vertical", use: t("Quand la place est étroite.", "When space is narrow."), back: "light" },
+    { file: "vertical-blanc", name: t("Vertical blanc", "White vertical"), use: t("Affiches et écrans sombres.", "Posters and dark screens."), back: "violet" },
+    { file: "signature", name: t("Un produit Zendaya", "A Zendaya product"), use: t("En bas de nos applications, en français.", "At the foot of our apps, in French."), back: "light" },
+  ] },
+  { id: "symboles", title: t("Le symbole seul", "The symbol alone"), logos: [
+    { file: "symbole-violet", name: "Violet", use: t("La couleur d’origine.", "The original colour."), back: "light" },
+    { file: "symbole-degrade", name: t("Dégradé", "Gradient"), use: t("En grand, à l’écran.", "Large, on screen."), back: "light" },
+    { file: "symbole-duo", name: "Duo", use: t("Deux traits, deux violets.", "Two strokes, two violets."), back: "light" },
+    { file: "symbole-noir", name: t("Noir", "Black"), use: t("Impression en une couleur, tampon.", "One-colour print, stamps."), back: "light" },
+    { file: "symbole-blanc", name: t("Blanc", "White"), use: t("Sur nos violets, ou une photo sombre.", "On our violets, or a dark photo."), back: "violet" },
+    { file: "symbole-contour", name: t("Contour", "Outline"), use: t("Broderie, gravure, grand décor.", "Embroidery, engraving, large decor."), back: "dark" },
+  ] },
+  { id: "icones", title: t("Icônes et motif", "Icons and pattern"), logos: [
+    { file: "icone-violette", name: t("Icône violette", "Violet icon"), use: t("Applications et raccourcis.", "Apps and shortcuts."), back: "light" },
+    { file: "icone-nuit", name: t("Icône nuit", "Night icon"), use: t("Pour les thèmes sombres.", "For dark themes."), back: "light" },
+    { file: "icone-ronde", name: t("Icône ronde", "Round icon"), use: t("Photo de profil des réseaux sociaux.", "Social media profile picture."), back: "light" },
+    { file: "motif", name: t("Motif", "Pattern"), use: t("Emballages, sacs, fonds d’écran.", "Packaging, bags, wallpapers."), back: "none", wide: true },
+  ] },
+];
+const colors = [
+  { name: t("Violet Zendaya", "Zendaya violet"), hex: "#9F46F7", ink: "#fff" }, { name: t("Violet profond", "Deep violet"), hex: "#5B32CE", ink: "#fff" },
+  { name: t("Nuit", "Night"), hex: "#110D1E", ink: "#fff" }, { name: t("Lavande", "Lavender"), hex: "#DED5FF", ink: "#110d1e" },
+];
+const rules = [
+  [t("Laissez-lui de l’air", "Give it room"), t("Autour du symbole, gardez un vide égal à la moitié de sa hauteur.", "Keep clear space around the symbol equal to half its height.")],
+  [t("Ne le déformez pas", "Don’t distort it"), t("On l’agrandit en gardant ses proportions, sans l’incliner ni lui ajouter d’ombre.", "Scale it in proportion, with no tilt and no added shadow.")],
+  [t("Restez lisible", "Keep it readable"), t("Violet ou noir sur fond clair, blanc sur fond sombre. Pas moins de 20 pixels de haut.", "Violet or black on light, white on dark. Never smaller than 20 pixels high.")],
+];
+---
+
+<BaseLayout title={t("Logos | Zendaya Technology", "Logos | Zendaya Technology")} description={t("Le logo de Zendaya Technology dans toutes ses versions, à télécharger en SVG et en PNG, avec ses couleurs.", "The Zendaya Technology logo in every version, to download as SVG and PNG, with its colours.")}>
+  <Header />
+  <main class="studio logos">
+    <section class="logos__hero" aria-labelledby="logos-title">
+      <div class="studio-shell">
+        <div>
+          <h1 id="logos-title">{t("Le logo Zendaya, dans toutes ses tenues.", "The Zendaya logo, in every outfit.")}</h1>
+          <p>{t("Quinze versions prêtes à l’emploi. SVG pour l’impression et le web, PNG pour vos documents.", "Fifteen versions, ready to use. SVG for print and web, PNG for your documents.")}</p>
+        </div>
+        <img src="/assets/logos/symbole-blanc.svg" alt="" width="640" height="640" />
+      </div>
+    </section>
+
+    {groups.map(({ id, title, logos }) => (
+      <section class="logos__group" aria-labelledby={id}>
+        <div class="studio-shell">
+          <h2 id={id}>{title}</h2>
+          <ul>
+            {logos.map(({ file, name, use, back, wide }) => (
+              <li class:list={[wide && "is-wide"]}>
+                <div class={`logos__tile logos__tile--${back}`}><img src={`/assets/logos/${file}.svg`} alt={t(`Logo Zendaya : ${name}`, `Zendaya logo: ${name}`)} width="640" height="360" loading="lazy" /></div>
+                <div class="logos__say">
+                  <div><h3>{name}</h3><p>{use}</p></div>
+                  <p class="logos__get">{["svg", "png"].map((type) => <a href={`/assets/logos/${file}.${type}`} download={`zendaya-${file}.${type}`} aria-label={t(`Télécharger ${name} en ${type.toUpperCase()}`, `Download ${name} as ${type.toUpperCase()}`)}>{type.toUpperCase()}</a>)}</p>
+                </div>
+              </li>
+            ))}
+          </ul>
+        </div>
+      </section>
+    ))}
+
+    <section class="logos__group" aria-labelledby="couleurs">
+      <div class="studio-shell">
+        <h2 id="couleurs">{t("Les couleurs", "The colours")}</h2>
+        <div class="logos__colors">
+          {colors.map(({ name, hex, ink }) => <button type="button" style={`background:${hex};color:${ink}`} data-copy={hex} data-done={t("Copié", "Copied")}><strong>{name}</strong><span>{hex}</span></button>)}
+        </div>
+        <p class="studio-sr" role="status" data-copied></p>
+        <dl>{rules.map(([title, text]) => <div><dt>{title}</dt><dd>{text}</dd></div>)}</dl>
+      </div>
+    </section>
+  </main>
+  <Footer />
+</BaseLayout>
+
+<script>
+  // Une couleur se copie d'un clic.
+  const said = document.querySelector("[data-copied]")!;
+  for (const button of document.querySelectorAll<HTMLButtonElement>("[data-copy]")) button.addEventListener("click", async () => {
+    const [code, hex] = [button.querySelector("span")!, button.dataset.copy!];
+    try { await navigator.clipboard.writeText(hex); } catch { return; }
+    code.textContent = said.textContent = button.dataset.done!;
+    setTimeout(() => { code.textContent = hex; said.textContent = ""; }, 1_600);
+  });
+</script>
+
+<style>
+  .logos__hero { padding-block: clamp(120px, 12vw, 190px) clamp(48px, 7vw, 110px); overflow: hidden; background: linear-gradient(125deg, #9f46f7, #5b32ce 60%, #3a1a97); color: #fff; }
+  .logos__hero .studio-shell { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); align-items: center; gap: clamp(24px, 5vw, 80px); }
+  h1 { font-size: clamp(2.5rem, 6vw, 5.8rem); font-weight: 540; line-height: 1.02; letter-spacing: -.055em; }
+  .logos__hero p { max-width: 40ch; margin-top: 24px; font-size: clamp(1.1rem, 1.7vw, 1.45rem); line-height: 1.45; }
+  .logos__hero img { width: 100%; height: auto; }
+  .logos__group { padding-block: clamp(48px, 6vw, 96px) 0; }
+  .logos__group:last-child { padding-bottom: clamp(64px, 8vw, 120px); }
+  h2 { margin-bottom: clamp(20px, 2.6vw, 36px); font-size: clamp(1.8rem, 3vw, 2.8rem); font-weight: 560; letter-spacing: -.04em; }
+  ul { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: clamp(26px, 3vw, 40px) clamp(14px, 1.8vw, 24px); margin: 0; padding: 0; list-style: none; }
+  li { grid-column: span 2; min-width: 0; }
+  li.is-wide { grid-column: span 3; }
+  #complets + ul li:not(.is-wide), #complets + ul .is-wide { grid-column: span 3; }
+  #complets + ul li:nth-child(n + 3) { grid-column: span 2; }
+  #icones + ul .is-wide { grid-column: 1 / -1; }
+  .logos__tile { display: grid; grid-template: minmax(0, 1fr) / minmax(0, 1fr); height: clamp(200px, 21vw, 300px); overflow: hidden; border-radius: 22px; }
+  .logos__tile img { width: 100%; height: 100%; padding: clamp(30px, 4.4vw, 62px); object-fit: contain; }
+  .logos__tile--light { background: #f1edfc; }
+  .logos__tile--dark { background: #17112b; box-shadow: inset 0 0 0 1px #ffffff1f; }
+  .logos__tile--violet { background: #5b32ce; }
+  .logos__tile--none img { padding: 0; object-fit: cover; }
+  .logos__say { display: flex; flex-wrap: wrap; align-items: start; justify-content: space-between; gap: 8px 16px; padding: 14px 4px 0; }
+  .logos__say > div { flex: 1 1 160px; }
+  h3 { font-size: 1.12rem; font-weight: 620; }
+  .logos__say p { margin: 0; color: var(--studio-muted); line-height: 1.45; }
+  .logos__get { display: flex; gap: 8px; }
+  .logos__get a { display: grid; place-items: center; min-width: 56px; min-height: 44px; padding-inline: 12px; border: 1px solid var(--studio-violet); border-radius: 99px; color: var(--studio-ink); font-weight: 600; font-size: .92rem; }
+  .logos__get a:hover { background: var(--studio-cta); border-color: var(--studio-cta); color: #fff; }
+  .logos__colors { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); overflow: hidden; border-radius: 22px; box-shadow: inset 0 0 0 1px #8f7fc255; }
+  .logos__colors button { display: grid; align-content: end; justify-items: start; gap: 2px; min-height: 190px; padding: 20px; text-align: left; cursor: pointer; }
+  .logos__colors button:focus-visible { outline-offset: -6px; outline: 3px solid currentColor; }
+  dl { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 26px clamp(20px, 3vw, 48px); margin: clamp(32px, 4vw, 56px) 0 0; }
+  dt { font-size: 1.15rem; font-weight: 620; }
+  dd { margin: 8px 0 0; color: var(--studio-muted); line-height: 1.55; }
+  @media (max-width: 860px) {
+    .logos__hero .studio-shell, dl { grid-template-columns: minmax(0, 1fr); }
+    .logos__hero img { width: 52%; }
+    ul { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    ul li, #complets + ul li:nth-child(n) { grid-column: 1 / -1; }
+    #symboles + ul li { grid-column: span 1; }
+    .logos__colors { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .logos__colors button { min-height: 130px; }
+  }
+</style>

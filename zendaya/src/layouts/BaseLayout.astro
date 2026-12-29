@@ -1,4 +1,5 @@
 ---
+import Chat from "../components/Chat.astro";
 import "@fontsource-variable/outfit";
 import "../styles/global.css";
 import { language, localizedHref, locales, translate } from "../i18n";
@@ -105,6 +106,7 @@ const organization = {
   </head>
   <body>
     <slot />
+    <Chat />
     <script src="../scripts/visit.ts"></script>
   </body>
 </html>

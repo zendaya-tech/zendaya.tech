@@ -55,7 +55,7 @@ const ideas = [
   .ask__note { margin-top: 20px; color: #dcd1fa; font-size: .92rem; }
 </style>
 <script>
-  import { API_URL } from "../config";
+  import { askZendaya } from "../scripts/ask";
   const form = document.querySelector<HTMLFormElement>("[data-ask]")!;
   const field = form.elements.namedItem("question") as HTMLInputElement;
   const send = form.querySelector("button")!;
@@ -71,18 +71,11 @@ const ideas = [
     box.hidden = false;
     box.querySelector("[data-asked]")!.textContent = question;
     said.textContent = said.dataset.wait!;
-    const lang = document.documentElement.lang.startsWith("en") ? "en" : "fr";
-    try {
-      const response = await fetch(`${API_URL}/api/site/ask`, { method: "POST", body: new URLSearchParams({ question, lang }), signal: AbortSignal.timeout(65_000) });
-      const { answer, message } = await response.json() as { answer?: string; message?: string };
-      // Toujours en texte : la réponse n'est jamais lue comme une page. Les refus de l'API sont en français.
-      said.textContent = answer ?? (lang === "fr" && message ? message : said.dataset.broken!);
-      if (answer) field.value = "";
-    } catch {
-      said.textContent = said.dataset.broken!;
-    } finally {
-      busy = send.disabled = false;
-    }
+    const { answer, reason } = await askZendaya(question);
+    // Toujours en texte : la réponse n'est jamais lue comme une page.
+    said.textContent = answer ?? reason ?? said.dataset.broken!;
+    if (answer) field.value = "";
+    busy = send.disabled = false;
   });
   for (const idea of document.querySelectorAll<HTMLButtonElement>("[data-idea]")) idea.addEventListener("click", () => {
     if (busy) return;

@@ -1,12 +1,15 @@
 import { localizedHref, type Locale } from "./i18n";
 
-export const services = [
+type Mock = "web" | "app" | "auto" | "marketing";
+type Offering = { id: string; title: string; text: string };
+/** `mocks` : les écrans d'exemple (components/ServiceMock.astro), le premier en haut de la page. */
+export const services: { slug: string; label: string; title: string; description: string; mocks: Mock[]; offerings: Offering[]; example?: { name: string; text: string; href: string } }[] = [
   {
     slug: "app-development",
     label: "App Development",
     title: "Des applications pensées pour vos équipes.",
     description: "Nous concevons des applications web et mobiles qui simplifient le travail de terrain et la gestion au bureau.",
-    image: "service-app.webp",
+    mocks: ["app", "auto"],
     offerings: [
       { id: "applications-metier", title: "Applications métier", text: "Centralisez les demandes, les stocks, les plannings ou les interventions dans un outil adapté à vos opérations." },
       { id: "applications-mobiles", title: "Applications mobiles", text: "Donnez à vos équipes et à vos clients une interface conçue pour leurs usages sur téléphone." },
@@ -19,7 +22,7 @@ export const services = [
     label: "Web Development",
     title: "Des sites web qui servent votre activité.",
     description: "Nous créons des vitrines, des boutiques et des plateformes web faciles à utiliser sur ordinateur comme sur mobile.",
-    image: "service-web.webp",
+    mocks: ["web"],
     offerings: [
       { id: "sites-vitrines", title: "Sites vitrines", text: "Présentez clairement vos services et donnez à vos visiteurs un moyen simple de vous contacter." },
       { id: "commerce-en-ligne", title: "Commerce en ligne", text: "Structurez votre catalogue et fluidifiez le parcours, de la découverte du produit à la commande." },
@@ -32,7 +35,7 @@ export const services = [
     label: "Marketing",
     title: "Aidez les bons clients à vous trouver.",
     description: "Nous travaillons sur le référencement, les contenus et les campagnes pour rendre votre offre plus visible et plus claire.",
-    image: "service-marketing.webp",
+    mocks: ["marketing"],
     offerings: [
       { id: "referencement", title: "Référencement naturel", text: "Organisez vos pages autour des recherches de vos clients et corrigez les points techniques qui freinent leur visibilité." },
       { id: "contenu", title: "Contenu et pages de campagne", text: "Expliquez une offre avec des messages clairs et une page qui aide à passer à l’action." },

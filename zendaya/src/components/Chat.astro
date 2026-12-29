@@ -1,0 +1,179 @@
+---
+/** La bulle « Besoin d'aide ? », et la discussion avec l'IA de Zendaya. Sur toutes les pages. */
+import { contactHref } from "../config";
+import { language, localizedHref, translate } from "../i18n";
+const locale = language(Astro.url.pathname);
+const t = translate(locale);
+const team = contactHref(t("Bonjour, j’ai une question sur Zendaya.", "Hello, I have a question about Zendaya."), t("Une question", "A question"));
+---
+
+<button class="chat-bubble" type="button" data-chat-bubble aria-controls="assistant">
+  <span class="chat-bubble__face"><img src="/assets/images/logo.png" alt="" width="34" height="34" />
+    <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="12" fill="#fff" /><path d="M7 7.5h10v7h-6l-3 2.6v-2.6H7Z" fill="#5b32ce" /><path d="M9.3 10h5.4M9.3 12.2h3.4" stroke="#fff" stroke-width="1.1" stroke-linecap="round" /></svg>
+  </span>
+  <span class="chat-bubble__text">{t("Besoin d’aide ?", "Need help?")}<br />{t("Discutons-en", "Let’s talk")}</span>
+</button>
+
+<section class="chat" id="assistant" role="dialog" aria-labelledby="chat-title" data-chat hidden
+  data-wait={t("L’assistant écrit…", "The assistant is typing…")} data-broken={t("L’IA ne répond pas pour le moment. Écrivez à l’équipe, elle vous répondra.", "The AI is not answering right now. Message the team and they will reply.")}
+  data-reduce={t("Réduire la discussion", "Minimise the chat")} data-expand={t("Agrandir la discussion", "Expand the chat")}>
+  <header>
+    <span class="chat__mark"><img src="/assets/images/logo.png" alt="" width="26" height="26" /></span>
+    <h2 id="chat-title">{t("Assistant Zendaya", "Zendaya assistant")}</h2>
+    <button type="button" data-chat-new aria-label={t("Nouvelle discussion", "New chat")} title={t("Nouvelle discussion", "New chat")}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20v-8a8 8 0 1 1 8 8ZM12 8.5v7M8.5 12h7" /></svg></button>
+    <button type="button" data-chat-reduce aria-expanded="true" aria-label={t("Réduire la discussion", "Minimise the chat")}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 9 7 7 7-7" /></svg></button>
+    <button type="button" data-chat-close aria-label={t("Fermer la discussion", "Close the chat")}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5 5 19" /></svg></button>
+  </header>
+  <div class="chat__body" data-chat-body tabindex="0" role="log" aria-label={t("Discussion", "Chat")}>
+    <p class="chat__said">{t("Bonjour, je suis l’assistant de Zendaya, alimenté par l’IA. Je réponds sur Kora, Riizlou, les abonnements, la boutique et nos services. Que puis-je faire pour vous ?", "Hello, I’m the Zendaya assistant, powered by AI. I can answer questions about Kora, Riizlou, the plans, the shop and our services. How can I help?")}</p>
+    <div class="chat__note">
+      <p>{t("L’assistant est une IA : il peut se tromper. N’écrivez rien de personnel.", "The assistant is an AI and can be wrong. Don’t share anything personal.")}</p>
+      <p><a href={localizedHref(locale, "/cgu/")}>{t("Conditions", "Terms")}</a> | <a href={localizedHref(locale, "/cgu/#confidentialite")}>{t("Confidentialité", "Privacy")}</a> | <a href={localizedHref(locale, "/services/#faq")}>FAQ</a> | <a href={team} target="_blank" rel="noopener noreferrer">{t("Parler à l’équipe", "Talk to the team")}</a></p>
+    </div>
+    <div class="chat__lines" data-chat-lines></div>
+  </div>
+  <form data-chat-form>
+    <textarea name="question" rows="2" maxlength="500" required aria-label={t("Votre message", "Your message")} placeholder={t("Écrivez votre message", "Write your message")}></textarea>
+    <div><span data-chat-count>0 / 500</span><button aria-label={t("Envoyer le message", "Send the message")}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4.5 20.5 12 4 19.5 6.6 12ZM6.6 12h7" /></svg></button></div>
+  </form>
+</section>
+
+<style is:global>
+  .chat-bubble, .chat { position: fixed; right: clamp(12px, 1.8vw, 26px); z-index: 60; font-family: var(--font-sans); }
+  .chat-bubble { bottom: clamp(12px, 1.8vw, 24px); display: flex; align-items: center; gap: 14px; padding: 12px 24px 12px 14px; border: 0; border-radius: 18px; background: #5b32ce; color: #fff; box-shadow: 0 14px 38px -10px #1b0b4ab3; font-size: 1.08rem; font-weight: 560; line-height: 1.35; text-align: left; cursor: pointer; transition: background-color .2s, translate .2s; }
+  .chat-bubble:hover { background: #4a26b0; translate: 0 -2px; }
+  .chat-bubble__face { position: relative; display: grid; place-items: center; flex: none; width: 58px; height: 58px; border: 2px solid #5b32ce; border-radius: 50%; background: #fff; box-shadow: 0 0 0 2px #fff; }
+  .chat-bubble__face svg { position: absolute; top: -9px; right: -11px; width: 27px; height: 27px; }
+  .chat {
+    --c-bg: #f7f5fd; --c-ink: #17142a; --c-card: #fff; --c-line: #d9d1ee; --c-soft: #5c576b; --c-link: #5b32ce;
+    bottom: 0; display: flex; flex-direction: column; width: min(430px, calc(100vw - 24px)); height: min(680px, calc(100dvh - 96px));
+    overflow: hidden; border: 1px solid #8d7fc0; border-bottom: 0; border-radius: 18px 18px 0 0; background: var(--c-bg); color: var(--c-ink); box-shadow: 0 20px 70px -18px #1b0b4a99;
+  }
+  [data-theme="dark"] .chat { --c-bg: #141022; --c-ink: #f6f4fb; --c-card: #231c38; --c-line: #3a3056; --c-soft: #b5abcc; --c-link: #c6b1ff; }
+  .chat[hidden], .chat-bubble[hidden], .chat.is-reduced > :not(header) { display: none; }
+  .chat.is-reduced { height: auto; }
+  .chat header { display: flex; align-items: center; gap: 4px; padding: 12px 10px 12px 14px; border-bottom: 1px solid var(--c-line); }
+  .chat.is-reduced header { border: 0; }
+  .chat__mark { display: grid; place-items: center; flex: none; width: 46px; height: 46px; border: 1px solid var(--c-line); border-radius: 10px; background: #fff; }
+  .chat h2 { flex: 1; margin: 0 0 0 10px; font-size: 1.14rem; font-weight: 660; line-height: 1.2; }
+  .chat header button { display: grid; place-items: center; flex: none; width: 44px; height: 44px; border: 0; border-radius: 10px; background: none; color: var(--c-ink); cursor: pointer; }
+  .chat header button:hover { background: #7c5cff2b; }
+  .chat svg { width: 23px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+  .chat.is-reduced [data-chat-reduce] svg { rotate: 180deg; }
+  .chat__body { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 18px 14px; font-size: 1rem; line-height: 1.55; }
+  .chat__said, .chat__asked { width: fit-content; max-width: 92%; margin: 0; padding: 14px 18px; border-radius: 12px; white-space: pre-line; overflow-wrap: anywhere; }
+  .chat__said { border: 1px solid var(--c-line); background: var(--c-card); }
+  .chat__asked { justify-self: end; background: #5b32ce; color: #fff; }
+  .chat__said.is-waiting { color: var(--c-soft); }
+  .chat__note { margin: 16px 0 18px; color: var(--c-soft); font-size: .84rem; text-align: center; }
+  .chat__note p { margin: 0 0 4px; }
+  .chat__note a { display: inline-block; padding-block: 5px; color: var(--c-link); }
+  .chat__note a:hover { text-decoration: underline; }
+  .chat__lines { display: grid; gap: 12px; }
+  .chat form { margin: 0 10px 12px; border: 2px solid #7c5cff; border-radius: 12px; background: var(--c-card); }
+  .chat form:focus-within { border-color: #5b32ce; box-shadow: 0 0 0 2px #7c5cff55; }
+  .chat textarea { display: block; width: 100%; padding: 12px 14px 0; border: 0; outline: 0; background: none; color: inherit; font: inherit; font-size: 1rem; resize: none; }
+  .chat textarea::placeholder { color: var(--c-soft); opacity: 1; }
+  .chat form > div { display: flex; align-items: center; justify-content: space-between; padding-left: 14px; color: var(--c-soft); font-size: .8rem; }
+  .chat form button { display: grid; place-items: center; width: 48px; height: 44px; border: 0; background: none; color: var(--c-link); cursor: pointer; }
+  .chat form button:disabled { opacity: .4; }
+  .chat-bubble:focus-visible, .chat :is(a, button):focus-visible, .chat__body:focus-visible { outline: 2px solid #7c5cff; outline-offset: 2px; }
+  .chat__body:focus-visible { outline-offset: -3px; }
+  @media (max-width: 560px) {
+    .chat-bubble { padding: 0; border-radius: 50%; }
+    .chat-bubble__text { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+    .chat:not(.is-reduced) { inset: 0; width: 100%; height: 100dvh; border: 0; border-radius: 0; }
+  }
+  @media (prefers-reduced-motion: reduce) { .chat-bubble { transition: none; } }
+  @media print { .chat, .chat-bubble { display: none; } }
+</style>
+
+<script>
+  import { askZendaya } from "../scripts/ask";
+  type Line = { who: "moi" | "ia"; text: string };
+  const LINES = "zendaya_discussion";
+  const STATE = "zendaya_discussion_etat";
+  const chat = document.querySelector<HTMLElement>("[data-chat]")!;
+  const find = <T extends HTMLElement>(name: string) => chat.querySelector<T>(`[data-chat-${name}]`)!;
+  const bubble = document.querySelector<HTMLButtonElement>("[data-chat-bubble]")!;
+  const [body, list, form, reduce, count] = [find("body"), find("lines"), find<HTMLFormElement>("form"), find("reduce"), find("count")];
+  const field = form.querySelector("textarea")!;
+  const send = form.querySelector("button")!;
+  const store = (key: string, value: string) => { try { sessionStorage.setItem(key, value); } catch { /* navigation privée */ } };
+  const recall = (key: string) => { try { return sessionStorage.getItem(key); } catch { return null; } };
+  let lines: Line[] = [];
+  try { lines = JSON.parse(recall(LINES) ?? "[]") as Line[]; } catch { /* illisible : on repart de zéro */ }
+  /** Une nouvelle discussion ne reçoit pas la réponse attendue par l'ancienne. */
+  let turn = 0;
+
+  /** Toujours en texte : la réponse n'est jamais lue comme une page. */
+  function add({ who, text }: Line) {
+    const line = document.createElement("p");
+    line.className = who === "moi" ? "chat__asked" : "chat__said";
+    line.textContent = text;
+    list.append(line);
+    body.scrollTop = body.scrollHeight;
+    return line;
+  }
+  const keep = (line: Line) => { lines.push(line); store(LINES, JSON.stringify(lines.slice(-40))); };
+
+  function show(state: "ouverte" | "reduite" | "fermee", focus = true) {
+    chat.hidden = state === "fermee";
+    bubble.hidden = state !== "fermee";
+    chat.classList.toggle("is-reduced", state === "reduite");
+    reduce.setAttribute("aria-expanded", String(state === "ouverte"));
+    reduce.setAttribute("aria-label", state === "ouverte" ? chat.dataset.reduce! : chat.dataset.expand!);
+    store(STATE, state);
+    if (state === "ouverte") body.scrollTop = lines.length > 0 ? body.scrollHeight : 0;
+    if (focus) (state === "ouverte" ? field : state === "reduite" ? reduce : bubble).focus();
+  }
+
+  const measure = () => { count.textContent = `${field.value.length} / 500`; };
+  bubble.addEventListener("click", () => show("ouverte"));
+  for (const opener of document.querySelectorAll("[data-chat-open]")) opener.addEventListener("click", () => show("ouverte"));
+  reduce.addEventListener("click", () => show(chat.classList.contains("is-reduced") ? "ouverte" : "reduite"));
+  find("close").addEventListener("click", () => show("fermee"));
+  chat.addEventListener("keydown", (event) => { if (event.key === "Escape") show("fermee"); });
+  find("new").addEventListener("click", () => {
+    turn += 1;
+    lines = [];
+    store(LINES, "[]");
+    list.replaceChildren();
+    send.disabled = false;
+    show("ouverte");
+  });
+  field.addEventListener("input", measure);
+  field.addEventListener("keydown", (event) => {
+    if (event.key !== "Enter" || event.shiftKey || event.isComposing) return;
+    event.preventDefault();
+    form.requestSubmit();
+  });
+  form.addEventListener("submit", async (event) => {
+    event.preventDefault();
+    const question = field.value.trim();
+    if (send.disabled || !question) return;
+    const mine = turn;
+    const before = lines.slice(-8).map(({ who, text }) => `${who === "moi" ? "Visiteur" : "Assistant"} : ${text}`).join("\n");
+    send.disabled = true;
+    field.value = "";
+    measure();
+    add({ who: "moi", text: question });
+    const line = add({ who: "ia", text: chat.dataset.wait! });
+    line.classList.add("is-waiting");
+    const { answer, reason } = await askZendaya(question, before);
+    if (mine !== turn) return;
+    line.classList.remove("is-waiting");
+    line.textContent = answer ?? reason ?? chat.dataset.broken!;
+    if (answer) {
+      keep({ who: "moi", text: question });
+      keep({ who: "ia", text: answer });
+    }
+    body.scrollTop = Math.min(body.scrollHeight, line.offsetTop - body.offsetTop - 70);
+    send.disabled = false;
+  });
+
+  lines.forEach(add);
+  // La discussion suit d'une page à l'autre, sauf sur téléphone, où elle cacherait la page.
+  const last = recall(STATE);
+  if ((last === "ouverte" || last === "reduite") && matchMedia("(min-width: 561px)").matches) show(last, false);
+</script>

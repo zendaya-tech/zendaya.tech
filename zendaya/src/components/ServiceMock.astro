@@ -1,0 +1,215 @@
+---
+/**
+ * L'écran d'exemple de chaque service, entièrement en code. Les noms et les
+ * chiffres sont inventés. Tout est en `em` : la maquette suit la largeur.
+ */
+import { language, translate } from "../i18n";
+interface Props { kind: "web" | "app" | "auto" | "marketing" }
+const { kind } = Astro.props;
+const t = translate(language(Astro.url.pathname));
+const label = {
+  web: t("Exemple : une boutique en ligne, et la commande sur téléphone.", "Example: an online store, with the order on a phone."),
+  app: t("Exemple : un outil qui suit les interventions, au bureau et sur le terrain.", "Example: a tool that tracks field jobs, in the office and on site."),
+  auto: t("Exemple : un message de client devient une commande, un stock à jour et une facture.", "Example: a customer message becomes an order, updated stock and an invoice."),
+  marketing: t("Exemple : une entreprise en tête d’une recherche, et la courbe de ses visites.", "Example: a business at the top of a search, with its visits chart."),
+}[kind];
+const goods = [
+  { name: t("Vase Ndop", "Ndop vase"), price: t("18 000 F", "€28"), tone: "#d9c3a5", shape: "M42 18h16v10c0 8 16 14 16 32 0 16-10 24-24 24S26 76 26 60c0-18 16-24 16-32Z", ink: "#8a4b2a" },
+  { name: t("Bol en terre", "Clay bowl"), price: t("9 500 F", "€15"), tone: "#c9d3c0", shape: "M18 44h64c0 24-12 36-24 38H42C30 80 18 68 18 44Z", ink: "#3f5a45" },
+  { name: t("Panier tressé", "Woven basket"), price: t("12 000 F", "€19"), tone: "#e6d1c5", shape: "M24 42h52l-7 40H31ZM33 42c0-26 34-26 34 0h-6c0-17-22-17-22 0Z", ink: "#b0643c" },
+];
+const jobs = [
+  [t("Climatisation, Hôtel Rive", "Air conditioning, Rive Hotel"), "Awa N.", "09:00", t("Terminé", "Done"), "ok"],
+  [t("Groupe électrogène, Clinique", "Generator, Clinic"), "Paul E.", "10:30", t("En cours", "In progress"), "now"],
+  [t("Installation réseau, École", "Network setup, School"), "Lina M.", "14:00", t("Prévu", "Planned"), "next"],
+  [t("Panneaux solaires, Dépôt", "Solar panels, Depot"), "Issa B.", "16:15", t("Prévu", "Planned"), "next"],
+];
+const steps = [
+  [t("Commande n° 214 créée", "Order no. 214 created"), t("3 sacs de farine", "3 bags of flour")],
+  [t("Stock mis à jour", "Stock updated"), t("42 restants", "42 left")],
+  [t("Facture envoyée", "Invoice sent"), t("au client, en PDF", "to the customer, as a PDF")],
+];
+const tick = "m5 12.5 4.5 4.5L19 7.5";
+---
+
+<div class="mock" role="img" aria-label={label}>
+  <div class={`mock__stage mock__stage--${kind}`} aria-hidden="true">
+    {kind === "web" && <>
+      <div class="win">
+        <p class="bar"><i></i><i></i><i></i><span>atelier-ndop.example</span></p>
+        <div class="shop__top"><b>Atelier Ndop</b><span>{t("Maison", "Home")}</span><span>{t("Textile", "Textiles")}</span><span>{t("L’atelier", "Studio")}</span><em>{t("Panier (2)", "Cart (2)")}</em></div>
+        <div class="shop__hero"><div><strong>{t("La terre, façonnée à la main.", "Clay, shaped by hand.")}</strong><span>{t("Nouvelle collection de l’atelier", "New from the studio")}</span><b>{t("Voir la collection", "See the collection")}</b></div>
+          <svg viewBox="0 0 100 100"><circle cx="55" cy="50" r="40" fill="#e9a86b" /><path d={goods[0]!.shape} fill="#6e3517" /><path d="M29 54c14 7 28 7 42 0M28 62c14 7 30 7 44 0" fill="none" stroke="#f2cfa8" stroke-width="2.4" /></svg></div>
+        <div class="shop__goods">{goods.map((one) => <div><svg viewBox="0 0 100 100" style={`background:${one.tone}`}><path d={one.shape} fill={one.ink} /></svg><span>{one.name}</span><b>{one.price}</b></div>)}</div>
+      </div>
+      <div class="phone">
+        <b>{t("Votre commande", "Your order")}</b>
+        {goods.slice(0, 2).map((one) => <p><svg viewBox="0 0 100 100" style={`background:${one.tone}`}><path d={one.shape} fill={one.ink} /></svg><span>{one.name}<br /><b>{one.price}</b></span></p>)}
+        <p class="phone__sum"><span>Total</span><b>{t("27 500 F", "€43")}</b></p>
+        <strong>{t("Payer", "Pay")}</strong>
+        <small>Mobile Money · {t("Carte", "Card")}</small>
+      </div>
+    </>}
+
+    {kind === "app" && <>
+      <div class="win desk">
+        <div class="desk__side"><b>{t("Terrain", "Fieldwork")}</b><span class="on">{t("Interventions", "Jobs")}</span><span>{t("Équipes", "Teams")}</span><span>{t("Stock", "Stock")}</span><span>{t("Clients", "Customers")}</span><span>{t("Factures", "Invoices")}</span></div>
+        <div class="desk__main">
+          <p class="desk__head"><strong>{t("Interventions du jour", "Today’s jobs")}</strong><b>{t("Ajouter", "Add")}</b></p>
+          <div class="desk__sums"><p><b>4</b>{t("prévues", "planned")}</p><p><b>1</b>{t("terminée", "done")}</p><p><b>3</b>{t("équipes dehors", "teams out")}</p></div>
+          {jobs.map(([job, who, at, state, tone]) => <p class="desk__row"><span>{job}</span><em class={tone}>{state}</em><span>{who}</span><span>{at}</span></p>)}
+        </div>
+      </div>
+      <div class="phone">
+        <b>{t("Clinique, 10:30", "Clinic, 10:30")}</b>
+        <span class="map"><svg viewBox="0 0 120 70"><path d="M-4 52 38 34l30 12 56-30M30-4l14 78M88-4 76 74" fill="none" stroke="#fff" stroke-width="6" /><path d="M38 34l30 12 20-11" fill="none" stroke="#5b32ce" stroke-width="3.4" /><circle cx="88" cy="35" r="6" fill="#5b32ce" stroke="#fff" stroke-width="2.4" /></svg></span>
+        {[t("Filtre changé", "Filter replaced"), t("Test de démarrage", "Start-up test")].map((one) => <p class="phone__check"><svg viewBox="0 0 24 24"><path d={tick} /></svg>{one}</p>)}
+        <p class="phone__check phone__check--open"><i></i>{t("Photo de fin", "Final photo")}</p>
+        <strong>{t("Terminer", "Finish")}</strong>
+      </div>
+    </>}
+
+    {kind === "auto" && <>
+      <div class="flow__card flow__ask"><b>{t("Message reçu", "Message received")}</b><p>{t("Bonjour, il me faut 3 sacs de farine pour vendredi. Merci !", "Hello, I need 3 bags of flour for Friday. Thanks!")}</p><small>{t("Boulangerie du Marché, 08:12", "Market Bakery, 08:12")}</small></div>
+      <div class="flow__ai">
+        <span><svg viewBox="0 0 24 24"><path d="M12 3l2 6 6 2-6 2-2 6-2-6-6-2 6-2ZM19 16l.8 2.2L22 19l-2.2.8L19 22l-.8-2.2L16 19l2.2-.8Z" /></svg></span>
+        <b>{t("L’IA lit la demande", "The AI reads the request")}</b>
+        <p><em>{t("Client", "Customer")}</em>{t("Boulangerie du Marché", "Market Bakery")}</p><p><em>{t("Article", "Item")}</em>{t("Farine, sac", "Flour, bag")}</p><p><em>{t("Quantité", "Quantity")}</em>3</p><p><em>{t("Pour", "For")}</em>{t("vendredi", "Friday")}</p>
+      </div>
+      <div class="flow__out">{steps.map(([title, text]) => <div class="flow__card"><svg viewBox="0 0 24 24"><path d={tick} /></svg><span><b>{title}</b><br />{text}</span></div>)}</div>
+    </>}
+
+    {kind === "marketing" && <>
+      <div class="win find">
+        <p class="find__box"><svg viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5" /><path d="m15.5 15.5 5 5" /></svg>{t("menuisier à Douala", "carpenter in Douala")}</p>
+        <div class="find__one find__one--first"><small>bois-et-forme.example</small><b>{t("Bois & Forme, menuiserie sur mesure à Douala", "Bois & Forme, custom carpentry in Douala")}</b><span>{t("Portes, cuisines et meubles. Devis gratuit, atelier ouvert du lundi au samedi.", "Doors, kitchens and furniture. Free quotes, workshop open Monday to Saturday.")}</span></div>
+        {[86, 64].map((size) => <div class="find__one"><i style="width:30%"></i><i class="wide" style={`width:${size}%`}></i><i style="width:92%"></i></div>)}
+      </div>
+      <div class="win trend">
+        <p><b>{t("Visites du site", "Site visits")}</b><small>{t("6 mois", "6 months")}</small></p>
+        <svg viewBox="0 0 220 96" preserveAspectRatio="none"><path d="M0 24H220M0 52H220M0 80H220" stroke="#e4e2ea" /><path d="M0 84C26 80 34 74 52 72S86 66 104 54s34-6 52-20 40-16 64-26V96H0Z" fill="#5b32ce1f" /><path d="M0 84C26 80 34 74 52 72S86 66 104 54s34-6 52-20 40-16 64-26" fill="none" stroke="#5b32ce" stroke-width="3" vector-effect="non-scaling-stroke" /><path d="M0 88C40 86 70 80 104 72s70-8 116-24" fill="none" stroke="#e58a3c" stroke-width="2.4" vector-effect="non-scaling-stroke" /><path d="M0 91C50 91 80 90 110 84s60-22 110-22" fill="none" stroke="#2f8f6b" stroke-width="2.4" vector-effect="non-scaling-stroke" /></svg>
+        <p class="trend__from"><span><i style="background:#5b32ce"></i>{t("Recherche", "Search")}</span><span><i style="background:#e58a3c"></i>{t("Réseaux", "Social")}</span><span><i style="background:#2f8f6b"></i>{t("Campagne", "Campaign")}</span></p>
+      </div>
+    </>}
+  </div>
+</div>
+
+<style>
+  .mock { width: 100%; container-type: inline-size; }
+  .mock__stage { position: relative; height: 33em; overflow: hidden; border-radius: 1.4em; background: #d3d3d9; color: #23212c; font-size: clamp(9.4px, 1.72cqi, 15px); line-height: 1.4; text-align: left; }
+  :is(p, b, strong, small, span, em) { margin: 0; font-style: normal; }
+  .win { position: absolute; overflow: hidden; border-radius: .9em; background: #fff; box-shadow: 0 1.8em 3.6em -1.6em #23212c8c; }
+  .phone { position: absolute; display: grid; align-content: start; gap: .8em; width: 15.5em; padding: 1.7em 1.1em 1.2em; border: .42em solid #23212c; border-radius: 2em; background: #fff; box-shadow: 0 1.8em 3.4em -1.2em #23212ca6; font-size: .96em; }
+  .phone > strong { padding: .7em; border-radius: 9em; background: #5b32ce; color: #fff; font-weight: 600; text-align: center; }
+  .phone small { color: #6a6675; text-align: center; }
+
+  .mock__stage--web .win { inset: 2.4em 9em -2em 2.4em; }
+  .mock__stage--web .phone { right: 2em; bottom: 2em; }
+  .bar { display: flex; align-items: center; gap: .5em; padding: .7em 1em; background: #ececf0; }
+  .bar i { width: .72em; height: .72em; border-radius: 50%; background: #c0bec8; }
+  .bar span { margin-left: .8em; padding: .15em 1.2em; border-radius: 9em; background: #fff; color: #6a6675; font-size: .88em; }
+  .shop__top { display: flex; align-items: center; gap: 1.5em; padding: 1em 1.6em; white-space: nowrap; }
+  .shop__top b { margin-right: auto; font-size: 1.2em; font-weight: 680; }
+  .shop__hero { display: grid; grid-template-columns: 1.3fr 1fr; align-items: center; margin-inline: 1.6em; padding-left: 1.8em; border-radius: .7em; background: #f3dfca; color: #4a2412; }
+  .shop__hero > div { display: grid; justify-items: start; gap: .6em; }
+  .shop__hero strong { font-size: 1.75em; font-weight: 620; line-height: 1.08; letter-spacing: -.03em; }
+  .shop__hero b { padding: .45em 1.1em; border-radius: 9em; background: #4a2412; color: #fff; font-weight: 560; }
+  .shop__hero svg { height: 12.4em; }
+  .shop__goods { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1.2em; padding: 1.3em 1.6em; }
+  .shop__goods > div { display: grid; }
+  .shop__goods svg { width: 100%; height: 6.8em; margin-bottom: .5em; padding: .6em; border-radius: .6em; }
+  .mock__stage--web .phone p { display: flex; align-items: center; gap: .8em; }
+  .mock__stage--web .phone p svg { width: 3.6em; border-radius: .5em; }
+  .phone .phone__sum { justify-content: space-between; padding-top: .7em; border-top: 1px solid #dddbe3; }
+
+  .mock__stage--app .win { inset: 2.4em 6em 3em 2.4em; }
+  .mock__stage--app .phone { right: 2em; bottom: -3.4em; padding-bottom: 4.4em; }
+  .desk { display: grid; grid-template-columns: 9.5em 1fr; }
+  .desk__side { display: grid; align-content: start; gap: .25em; padding: 1.4em .8em; background: #241a45; color: #cfc6e8; }
+  .desk__side b { margin: 0 .7em .8em; color: #fff; font-size: 1.15em; }
+  .desk__side span { padding: .5em .7em; border-radius: .5em; }
+  .desk__side .on { background: #ffffff24; color: #fff; }
+  .desk__main { padding: 1.5em 1.6em; }
+  .desk__head { display: flex; justify-content: space-between; align-items: center; }
+  .desk__head strong { font-size: 1.4em; font-weight: 640; }
+  .desk__head b { padding: .4em 1.1em; border-radius: 9em; background: #5b32ce; color: #fff; font-weight: 560; }
+  .desk__sums { display: grid; grid-template-columns: repeat(3, 1fr); gap: .8em; margin: 1.3em 0; }
+  .desk__sums p { padding: .7em 1em; border-radius: .7em; background: #f2f1f6; color: #56525f; }
+  .desk__sums b { display: block; color: #23212c; font-size: 1.6em; font-weight: 620; line-height: 1.2; }
+  .desk__row { display: grid; grid-template-columns: 14em 6.4em 4.6em 1fr; align-items: center; gap: .8em; padding: .85em 0; border-top: 1px solid #e7e5ec; }
+  .desk__row span:first-child { overflow: hidden; font-weight: 560; text-overflow: ellipsis; white-space: nowrap; }
+  .desk__row em { width: fit-content; padding: .15em .8em; border-radius: 9em; background: #e9e7ef; font-size: .9em; }
+  .desk__row .ok { background: #d8efe4; color: #14583d; }
+  .desk__row .now { background: #fde8cd; color: #7a4204; }
+  .map { display: block; height: 7em; overflow: hidden; border-radius: .7em; background: #cfdccf; }
+  .map svg { width: 100%; height: 100%; }
+  .phone__check { display: flex; align-items: center; gap: .6em; }
+  .phone__check :is(svg, i) { width: 1.5em; height: 1.5em; flex: none; border-radius: .4em; }
+  .phone__check svg { padding: .15em; background: #2f8f6b; }
+  .phone__check i { border: 1.5px solid #8d8998; }
+  svg path { stroke-linecap: round; stroke-linejoin: round; }
+  :is(.phone__check, .flow__card) svg path { fill: none; stroke: #fff; stroke-width: 2.8; }
+
+  .mock__stage--auto { display: grid; grid-template-columns: 1fr 1.08fr 1fr; align-items: center; gap: 3.2em; padding: 2.4em; }
+  .flow__card { position: relative; padding: 1.1em 1.2em; border-radius: .9em; background: #fff; box-shadow: 0 1.4em 2.6em -1.5em #23212c80; }
+  .flow__ask b { color: #56525f; font-weight: 560; }
+  .flow__ask p { margin: .7em 0; padding: .9em 1em; border-radius: .9em .9em .9em .2em; background: #e0f3e6; font-size: 1.1em; }
+  .flow__ask small { color: #6a6675; }
+  .flow__ai { position: relative; display: grid; gap: .5em; padding: 1.6em 1.4em; border-radius: 1.1em; background: #2b1c5c; color: #fff; }
+  .flow__ai > span { display: grid; place-items: center; width: 3.6em; height: 3.6em; border-radius: 1em; background: #7c5cff; }
+  .flow__ai svg { width: 2.2em; fill: #fff; }
+  .flow__ai > b { margin-bottom: .3em; font-size: 1.2em; font-weight: 600; }
+  .flow__ai p { display: grid; gap: .1em; padding-top: .45em; border-top: 1px solid #ffffff2e; }
+  .flow__ai em { color: #c8bbf2; font-size: .88em; }
+  .flow__ai::before, .flow__ai::after { content: ""; position: absolute; top: 50%; width: 3.2em; border-top: .2em dashed #7a7685; }
+  .flow__ai::before { right: 100%; }
+  .flow__ai::after { left: 100%; }
+  .flow__out { display: grid; gap: 1.2em; }
+  .flow__out .flow__card { display: flex; align-items: center; gap: .9em; color: #56525f; }
+  .flow__out b { color: #23212c; font-weight: 620; }
+  .flow__out svg { flex: none; width: 2em; padding: .25em; border-radius: 50%; background: #2f8f6b; }
+
+  .find { inset: 2.4em 7em 4em 2.4em; padding: 1.8em; }
+  .find__box { display: flex; align-items: center; gap: .8em; padding: .75em 1.2em; border: 1px solid #c8c5d1; border-radius: 9em; font-size: 1.12em; }
+  .find__box svg { width: 1.3em; fill: none; stroke: #5b32ce; stroke-width: 2.4; }
+  .find__one { display: grid; gap: .5em; margin-top: 1.5em; }
+  .find__one--first { gap: .25em; max-width: 38em; padding: 1.1em 1.2em; border-left: .3em solid #5b32ce; border-radius: .3em .8em .8em .3em; background: #f3f0fd; }
+  .find__one b { color: #3a1fa0; font-size: 1.25em; font-weight: 600; }
+  .find__one small { color: #14583d; }
+  .find__one i { height: .7em; border-radius: 1em; background: #e6e4eb; }
+  .find__one .wide { height: 1em; background: #d5d0e6; }
+  .trend { right: 2em; bottom: 2em; width: 23em; padding: 1.4em; }
+  .trend p { display: flex; justify-content: space-between; }
+  .trend svg { width: 100%; height: 8em; margin-block: .8em; }
+  .trend small { color: #6a6675; }
+  .trend__from span { display: flex; align-items: center; gap: .45em; }
+  .trend__from i { width: .75em; height: .75em; border-radius: 50%; }
+
+  @media (prefers-reduced-motion: no-preference) {
+    :global(.studio-deck.is-active) .trend > svg { animation: trace 1.1s ease-out both; }
+    :global(.studio-deck.is-active) .flow__out .flow__card { animation: arrive .45s ease-out both; }
+    .flow__out .flow__card:nth-child(1) { animation-delay: .35s !important; }
+    .flow__out .flow__card:nth-child(2) { animation-delay: .7s !important; }
+    .flow__out .flow__card:nth-child(3) { animation-delay: 1.05s !important; }
+  }
+  @keyframes trace { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0); } }
+  @keyframes arrive { from { opacity: 0; translate: -1em 0; } }
+
+  /* Téléphone : une seule scène à la fois, lisible. */
+  @container (max-width: 520px) {
+    .mock__stage { font-size: 10.5px; }
+    .mock__stage--web .win, .mock__stage--app .win { inset: 1.4em 1.4em -2em 1.4em; }
+    .mock__stage--web .phone, .mock__stage--app .phone { right: .8em; font-size: .84em; }
+    .shop__top span, .desk__side, .desk__row span:nth-child(n + 3) { display: none; }
+    .shop__hero strong { font-size: 1.4em; }
+    .desk { grid-template-columns: minmax(0, 1fr); }
+    .desk__row { grid-template-columns: minmax(0, 1fr) auto; }
+    .mock__stage--auto { height: auto; grid-template-columns: minmax(0, 1fr); gap: 2em; padding: 1.6em; }
+    .flow__ai::before, .flow__ai::after { left: 50%; right: auto; width: 0; height: 2em; border: 0; border-left: .2em dashed #7a7685; }
+    .flow__ai::before { top: auto; bottom: 100%; }
+    .flow__ai::after { top: 100%; }
+    .find { inset: 1.4em 1.4em 9em; padding: 1.3em; }
+    .find__one:last-child { display: none; }
+    .trend { right: .8em; bottom: 1em; width: 21em; }
+  }
+</style>

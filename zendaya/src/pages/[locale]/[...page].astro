@@ -1,6 +1,7 @@
 ---
 import Home from "../index.astro";
 import About from "../about.astro";
+import Logos from "../logos.astro";
 import Terms from "../cgu.astro";
 import Projects from "../projets/index.astro";
 import Ujamora from "../projets/ujamora.astro";
@@ -28,6 +29,7 @@ const page = Astro.params.page;
 
 {service ? <Service service={service} /> :
   page === "about" ? <About /> :
+  page === "logos" ? <Logos /> :
   page === "cgu" ? <Terms /> :
   page === "projets" ? <Projects /> :
   page === "services" ? <Services /> :

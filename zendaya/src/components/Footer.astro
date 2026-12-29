@@ -1,101 +1,104 @@
 ---
-import { EMAIL, SOCIALS, contactHref, hasWhatsapp } from "../config";
+import { ACCOUNT_URL, EMAIL, KORA_DOWNLOAD_URL, SOCIALS, contactHref, hasWhatsapp, signInHref, signUpHref } from "../config";
 import { localizedService, services, serviceHref } from "../services";
-import { language, localizedHref, translate } from "../i18n";
+import { language, localizedHref, locales, translate } from "../i18n";
 
 const year = new Date().getFullYear();
 const locale = language(Astro.url.pathname);
 const t = translate(locale);
 const href = (path: string) => localizedHref(locale, path);
-const explore = [
-  { label: t("Nos produits", "Our products"), href: "/projets/" },
-  { label: "Kora Browser", href: "/kora/" },
-  { label: t("Abonnements", "Plans"), href: "/abonnements/" },
-  { label: t("Boutique", "Shop"), href: "/boutique/" },
-  { label: t("À propos", "About us"), href: "/about/" },
-  { label: t("Jeux", "Games"), href: "/projets/#jeux" },
-  { label: t("Questions fréquentes", "Frequently asked questions"), href: "/services/#faq" },
-  { label: "Contact", href: "/services/#contact" },
-];
 const whatsapp = contactHref(t("Bonjour, je viens du site Zendaya Technology.", "Hello, I’m contacting you from the Zendaya Technology website."));
+type Link = { label: string; href: string; out?: boolean };
+const columns: { title: string; links: Link[]; assistant?: boolean }[] = [
+  { title: t("Produits", "Products"), links: [
+    { label: "Kora Browser", href: href("/kora/") },
+    { label: "Riizlou", href: "https://riizlou.com/" },
+    { label: "Forge", href: "https://forge.domilix.com" },
+    { label: "Ujamora", href: href("/projets/ujamora/") },
+    { label: t("Jeux", "Games"), href: href("/projets/#jeux") },
+    { label: t("Tous nos produits", "All our products"), href: href("/projets/") },
+  ] },
+  { title: t("Boutique et offres", "Shop and plans"), links: [
+    { label: t("Boutique Zendaya", "Zendaya shop"), href: href("/boutique/") },
+    { label: t("Votre panier", "Your cart"), href: href("/panier/") },
+    { label: t("Abonnements", "Plans"), href: href("/abonnements/") },
+    { label: t("Télécharger Kora", "Download Kora"), href: KORA_DOWNLOAD_URL },
+  ] },
+  { title: t("Votre compte", "Your account"), links: [
+    { label: t("Se connecter", "Sign in"), href: signInHref },
+    { label: t("Créer un compte", "Create an account"), href: signUpHref },
+    { label: t("Mes achats", "My purchases"), href: `${ACCOUNT_URL}/achats` },
+    { label: t("Gérer mon abonnement", "Manage my plan"), href: `${ACCOUNT_URL}/abonnements` },
+  ] },
+  { title: t("Entreprises", "Business"), links: [
+    ...services.map((service) => ({ label: localizedService(service, locale).label, href: serviceHref(service.slug, locale) })),
+    { label: t("Tous nos services", "All our services"), href: href("/services/") },
+    { label: t("Parler de votre projet", "Discuss your project"), href: href("/services/#contact") },
+  ] },
+  { title: t("Aide", "Help"), assistant: true, links: [
+    { label: t("Questions fréquentes", "Frequently asked questions"), href: href("/services/#faq") },
+    ...(hasWhatsapp ? [{ label: "WhatsApp", href: whatsapp, out: true }] : []),
+    { label: EMAIL, href: `mailto:${EMAIL}` },
+  ] },
+  { title: t("Société", "Company"), links: [
+    { label: t("À propos de nous", "About us"), href: href("/about/") },
+    { label: t("Nos dirigeants", "Our leadership"), href: href("/about/#team-title") },
+    { label: "Logos", href: href("/logos/") },
+    ...SOCIALS.map((one) => ({ ...one, out: true })),
+  ] },
+];
 ---
 
 <footer class="site-footer">
   <div class="site-footer__shell">
     <div class="site-footer__grid">
-      <div class="site-footer__brand">
-        <a class="site-footer__wordmark" href={href("/")} aria-label={t("Zendaya Technology, accueil", "Zendaya Technology, home")}>
-          <img src="/assets/images/logo.png" alt="" width="42" height="42" loading="lazy" decoding="async" />
-          <span><strong>Zendaya</strong> Technology</span>
-        </a>
-        <p>{t("Des produits numériques nés au Cameroun, pensés pour le monde.", "Digital products born in Cameroon, built for the world.")}</p>
-      </div>
-
-      <nav aria-labelledby="footer-services">
-        <h2 id="footer-services">Services</h2>
-        <ul>
-          {services.map((service) => (
-            <li><a href={serviceHref(service.slug, locale)}>{localizedService(service, locale).label}</a></li>
-          ))}
-        </ul>
-      </nav>
-
-      <nav aria-labelledby="footer-explore">
-        <h2 id="footer-explore">{t("Explorer", "Explore")}</h2>
-        <ul>
-          {explore.map((item) => <li><a href={href(item.href)}>{item.label}</a></li>)}
-        </ul>
-      </nav>
-
-      <div class="site-footer__contact">
-        <h2>Contact</h2>
-        <a href={`mailto:${EMAIL}`}>{EMAIL}</a>
-        {hasWhatsapp && <a class="site-footer__whatsapp" href={whatsapp} target="_blank" rel="noopener noreferrer">{t("Écrire sur WhatsApp", "Message us on WhatsApp")}</a>}
-        <ul class="site-footer__socials" aria-label={t("Réseaux sociaux", "Social media")}>
-          {SOCIALS.map(({ label, href }) => <li><a href={href} target="_blank" rel="noopener noreferrer">{label}</a></li>)}
-        </ul>
-      </div>
+      {columns.map(({ title, links, assistant }, index) => (
+        <nav aria-labelledby={`pied-${index}`}>
+          <h2 id={`pied-${index}`}>{title}</h2>
+          <ul>
+            {assistant && <li><button type="button" data-chat-open>{t("Demander à l’assistant", "Ask the assistant")}</button></li>}
+            {links.map((link) => <li><a href={link.href} {...link.out ? { target: "_blank", rel: "noopener noreferrer" } : {}}>{link.label}</a></li>)}
+          </ul>
+        </nav>
+      ))}
     </div>
 
     <div class="site-footer__bottom">
-      <p>© {year} Zendaya Technology. {t("Tous droits réservés.", "All rights reserved.")}</p>
-      <nav aria-label={t("Informations légales", "Legal information")}>
-        <a href={href("/cgu/")}>{t("Conditions d’utilisation et de prestation", "Terms of use and service")}</a>
+      <a class="site-footer__wordmark" href={href("/")} aria-label={t("Zendaya Technology, accueil", "Zendaya Technology, home")}>
+        <img src="/assets/images/logo.png" alt="" width="30" height="30" loading="lazy" decoding="async" />
+        <span><strong>Zendaya</strong> Technology</span>
+      </a>
+      <nav aria-label={t("Langue et informations légales", "Language and legal information")}>
+        {locales.filter((option) => option !== locale).map((option) => (
+          <a href={localizedHref(option, Astro.url.pathname)} hreflang={option} lang={option}>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18ZM3 12h18M12 3c5 5 5 13 0 18M12 3c-5 5-5 13 0 18" /></svg>
+            {option === "fr" ? "Français" : "English"}
+          </a>
+        ))}
+        <a href={href("/cgu/#confidentialite")}>{t("Confidentialité", "Privacy")}</a>
+        <a href={href("/cgu/")}>{t("Conditions d’utilisation", "Terms of use")}</a>
         <a href="#">{t("Retour en haut", "Back to top")}</a>
       </nav>
+      <p>© {year} Zendaya Technology</p>
     </div>
   </div>
 </footer>
 
 <style>
-  .site-footer {
-    padding-block: clamp(46px, 6vw, 88px) 24px;
-    color: #f6f4fb;
-    background: #151022;
-    border-top: 1px solid #ffffff26;
-  }
-  .site-footer__shell { width: min(100% - clamp(36px, 9vw, 144px), 1320px); margin-inline: auto; }
-  .site-footer__grid { display: grid; grid-template-columns: minmax(0, 1.3fr) repeat(2, minmax(0, 1fr)) minmax(0, 1.15fr); gap: clamp(24px, 4vw, 52px); }
-  .site-footer__wordmark { display: inline-flex; align-items: center; gap: 7px; color: #fff; font-size: clamp(1rem, 1.55vw, 1.2rem); white-space: nowrap; }
-  .site-footer__wordmark img { filter: brightness(0) invert(1); }
-  .site-footer__brand p { max-width: 30ch; margin-top: 14px; color: #c3b9d4; }
-  .site-footer h2 { margin-bottom: 11px; font-size: 1rem; font-weight: 650; }
-  .site-footer ul { list-style: none; padding: 0; margin: 0; }
-  .site-footer :is(li, .site-footer__contact) a { display: inline-flex; align-items: center; gap: 7px; min-height: 40px; }
-  .site-footer a { color: #d9cee9; }
-  .site-footer a:hover { color: #fff; text-decoration: underline; text-underline-offset: .25em; }
-  .site-footer a:focus-visible { outline: 2px solid #d7bfff; outline-offset: 3px; }
-  .site-footer .site-footer__contact > a { display: flex; width: fit-content; overflow-wrap: anywhere; }
-  .site-footer__contact .site-footer__whatsapp { color: #e2ccff; font-weight: 620; }
-  .site-footer__socials { display: flex; flex-wrap: wrap; gap: 0 16px; }
-  .site-footer__bottom { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px 24px; margin-top: clamp(28px, 5vw, 60px); padding-top: 14px; border-top: 1px solid #ffffff26; color: #c3b9d4; font-size: .88rem; }
-  .site-footer__bottom nav { display: flex; flex-wrap: wrap; gap: 0 22px; }
-  .site-footer__bottom a { display: inline-flex; align-items: center; gap: 6px; min-height: 40px; }
-  @media (max-width: 950px) {
-    .site-footer__grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  }
-  @media (max-width: 520px) {
-    .site-footer__brand, .site-footer__contact { grid-column: 1 / -1; }
-    .site-footer__grid { gap: 22px 14px; }
-  }
+  .site-footer { --f-ink: #f1eff6; --f-soft: #bdb7cb; --f-line: #ffffff26; padding-block: clamp(40px, 4.4vw, 64px) 108px; background: #1c1c21; color: var(--f-soft); }
+  :global([data-theme="light"]) .site-footer { --f-ink: #3b3846; --f-soft: #56525f; --f-line: #d6d4da; background: #f2f2f3; }
+  .site-footer__shell { width: min(100% - clamp(36px, 6vw, 108px), 1480px); margin-inline: auto; }
+  .site-footer__grid { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 34px clamp(18px, 2.4vw, 40px); }
+  h2 { margin-bottom: 8px; color: var(--f-ink); font-size: 1.08rem; font-weight: 640; }
+  ul { margin: 0; padding: 0; list-style: none; }
+  li :is(a, button) { display: inline-flex; align-items: center; min-height: 40px; padding-block: 5px; border: 0; background: none; color: inherit; font: inherit; font-size: .92rem; line-height: 1.35; text-align: left; overflow-wrap: anywhere; cursor: pointer; }
+  a:hover, li button:hover { color: var(--f-ink); text-decoration: underline; text-underline-offset: .25em; }
+  :is(a, button):focus-visible { outline: 2px solid #7c5cff; outline-offset: 3px; }
+  .site-footer__bottom { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 34px; margin-top: clamp(28px, 3.6vw, 52px); padding-top: 18px; border-top: 1px solid var(--f-line); font-size: .9rem; }
+  .site-footer__wordmark { display: inline-flex; align-items: center; gap: 7px; min-height: 44px; color: var(--f-ink); font-size: 1.05rem; white-space: nowrap; }
+  .site-footer__bottom nav { display: flex; flex: 1; flex-wrap: wrap; gap: 0 26px; }
+  .site-footer__bottom nav a { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; }
+  svg { width: 20px; fill: none; stroke: currentColor; stroke-width: 1.4; }
+  @media (max-width: 1100px) { .site-footer__grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+  @media (max-width: 640px) { .site-footer__grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } .site-footer__bottom nav { flex-basis: 100%; } }
 </style>

@@ -49,6 +49,15 @@ export const prices = ({ price, world }: { price: number; world: number }, local
   ["xaf", "world", francs(francsOf(world), locale)], ["eur", "world", world === 0 ? free(locale) : showEuros(world, locale)],
 ] as const).map(([currency, market, text]) => ({ currency, market, text: monthly(text, price, locale) }));
 
+/** Une année se paie dix mois. Le dashboard et l'API comptent pareil. */
+export const share = (months: number, people: number) => people * (months === 12 ? 10 : months);
+
+/** Le total de `count` mois, dans la monnaie et au tarif montrés sur la page. */
+export function total({ price, world }: { price: number; world: number }, count: number, currency: string, market: string, locale: Locale): string {
+  if (market === "world") return currency === "xaf" ? francs(francsOf(world * count), locale) : showEuros(world * count, locale);
+  return currency === "xaf" ? francs(price * count, locale) : showEuros(euroCents(price) * count, locale);
+}
+
 /** Le message déjà écrit pour prendre une offre, et son sujet. */
 export const request = (name: string, locale: Locale): [string, string] => (locale === "en"
   ? [`Hello, I’d like to take the ${name} plan.`, "Zendaya plan"]

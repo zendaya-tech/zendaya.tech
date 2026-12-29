@@ -3,6 +3,7 @@ import BaseLayout from "../../layouts/BaseLayout.astro";
 import Header from "../../components/Header.astro";
 import Footer from "../../components/Footer.astro";
 import ContactCta from "../../components/ContactCta.astro";
+import ServiceMock from "../../components/ServiceMock.astro";
 import Faq from "../../components/Faq.astro";
 import { serviceHref } from "../../services";
 import { language, localizedHref, translate } from "../../i18n";
@@ -13,11 +14,11 @@ const t = translate(locale);
 const href = (path: string) => localizedHref(locale, path);
 
 const services = [
-  { title: t("Sites et e-commerce", "Websites and e-commerce"), text: t("Sites vitrines et boutiques rapides, simples à mettre à jour.", "Fast business websites and online stores that are easy to update."), href: serviceHref("web-development", locale) },
-  { title: t("Applications métier", "Business applications"), text: t("Des outils adaptés à vos équipes, du bureau jusqu’au terrain.", "Tools for your teams, from the office to the field."), href: serviceHref("app-development", locale) },
-  { title: t("Automatisation et IA", "Automation and AI"), text: t("Des outils connectés pour réduire les ressaisies et les tâches répétitives.", "Connect tools to cut down on duplicate data entry and repetitive tasks."), href: serviceHref("app-development", locale) },
-  { title: t("Marketing digital", "Digital marketing"), text: t("Référencement, contenus et campagnes pour aider vos clients à vous trouver.", "Search, content and campaigns to help customers find you."), href: serviceHref("marketing", locale) },
-];
+  { title: t("Sites et e-commerce", "Websites and e-commerce"), text: t("Sites vitrines et boutiques rapides, simples à mettre à jour.", "Fast business websites and online stores that are easy to update."), mock: "web", href: serviceHref("web-development", locale) },
+  { title: t("Applications métier", "Business applications"), text: t("Des outils adaptés à vos équipes, du bureau jusqu’au terrain.", "Tools for your teams, from the office to the field."), mock: "app", href: serviceHref("app-development", locale) },
+  { title: t("Automatisation et IA", "Automation and AI"), text: t("Des outils connectés pour réduire les ressaisies et les tâches répétitives.", "Connect tools to cut down on duplicate data entry and repetitive tasks."), mock: "auto", href: serviceHref("app-development", locale) },
+  { title: t("Marketing digital", "Digital marketing"), text: t("Référencement, contenus et campagnes pour aider vos clients à vous trouver.", "Search, content and campaigns to help customers find you."), mock: "marketing", href: serviceHref("marketing", locale) },
+] as const;
 ---
 
 <BaseLayout title={t("Nos services | Zendaya Technology", "Our services | Zendaya Technology")} description={t("Sites, applications, automatisation et marketing : Zendaya Technology construit le produit dont votre entreprise a besoin.", "Websites, applications, automation and marketing: Zendaya Technology builds what your business needs.")}>
@@ -37,35 +38,26 @@ const services = [
     <section id="expertises" class="studio-services" aria-labelledby="studio-services-title" data-services>
       <div class="studio-services__scroll" style={`--panels:${services.length}`}>
         <div class="studio-services__stage">
-          <canvas class="studio-stars" data-stars aria-hidden="true"></canvas>
           <div class="studio-shell studio-services__inner">
-            <header class="studio-heading">
-              <p class="studio-label">Services</p>
-              <h2 id="studio-services-title">{t("Ce qu'on sait faire.", "What we do.")}</h2>
-            </header>
-
-            <div class="studio-services__body">
+            <div class="studio-services__side">
+              <h2 id="studio-services-title">{t("Ce que nous savons faire.", "What we do.")}</h2>
               <ol class="studio-rail">
                 {services.map((service, index) => (
-                  <li class="studio-rail__item" data-rail={index}>
-                    <span class="studio-rail__num">{String(index + 1).padStart(2, "0")}</span>
-                    <span>{service.title}</span>
-                  </li>
+                  <li><button type="button" class="studio-rail__item" data-rail={index}>{service.title}</button></li>
                 ))}
               </ol>
+            </div>
 
-              <div class="studio-decks">
-                {services.map((service, index) => (
-                  <article class="studio-deck" data-deck={index}>
-                    <p class="studio-label">{String(index + 1).padStart(2, "0")} / {services.length}</p>
-                    <h3>{service.title}</h3>
-                    <p>{service.text}</p>
-                    <a class="studio-button studio-button--outline" href={service.href}>
-                      {t("En savoir plus", "Learn more")}
-                    </a>
-                  </article>
-                ))}
-              </div>
+            <div class="studio-decks">
+              {services.map((service, index) => (
+                <article class="studio-deck" data-deck={index}>
+                  <ServiceMock kind={service.mock} />
+                  <div class="studio-deck__copy">
+                    <div><h3>{service.title}</h3><p>{service.text}</p></div>
+                    <a class="studio-button studio-button--outline" href={service.href} aria-label={t(`En savoir plus : ${service.title}`, `Learn more: ${service.title}`)}>{t("En savoir plus", "Learn more")}</a>
+                  </div>
+                </article>
+              ))}
             </div>
           </div>
         </div>
@@ -92,5 +84,4 @@ const services = [
   </main>
   <Footer />
   <script src="../../scripts/services.ts"></script>
-  <script src="../../scripts/stars.ts"></script>
 </BaseLayout>

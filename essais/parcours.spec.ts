@@ -39,6 +39,16 @@ test("le site : les offres, le formulaire de projet, le plan du site", async ({ 
   await expect(plans.getByText("3,99 € / mois")).toBeVisible();
   await plans.getByRole("button", { name: "FCFA" }).click();
   await expect(plans.getByText("3,99 € / mois")).toBeHidden();
+  // « Choisir » ouvre la fenêtre : la durée, les personnes, le total, puis le compte.
+  await plans.getByRole("link", { name: "Choisir Caracal" }).click();
+  const order = page.getByRole("dialog", { name: "Zendaya Caracal" });
+  await expect(order.locator("[data-order-total]")).toHaveText(/^5\s000\sFCFA$/);
+  await order.getByLabel(/^12 mois/).check();
+  await order.getByRole("button", { name: "Une personne de plus" }).click();
+  await expect(order.locator("[data-order-total]")).toHaveText(/^100\s000\sFCFA$/);
+  await expect(order.getByRole("link", { name: "Continuer vers le paiement" })).toHaveAttribute("href", /\/acheter#offre=caracal&mois=12&personnes=2$/);
+  await order.getByRole("button", { name: "Fermer" }).click();
+  await expect(order).toBeHidden();
 
   let sent = "";
   await page.route("https://api.zendaya.tech/api/leads", async (route) => {
@@ -46,12 +56,14 @@ test("le site : les offres, le formulaire de projet, le plan du site", async ({ 
     await route.fulfill({ json: { ok: true }, headers: { "access-control-allow-origin": "*" } });
   });
   await page.goto(`${SITE}/fr/services/`);
-  await page.getByLabel("Votre besoin").fill("Une boutique en ligne");
+  await page.getByLabel("Votre besoin").selectOption("Une boutique en ligne");
+  await page.getByLabel("Votre projet en quelques mots").fill("mes tissus");
   await page.getByLabel("Votre nom").fill("Awa");
   await page.getByLabel("Téléphone ou e-mail").fill("600000000");
-  await page.getByLabel("Dès que possible").check();
-  await page.getByRole("button", { name: "Envoyer ma demande" }).click();
-  await expect(page.getByText("C’est envoyé.")).toBeVisible();
+  await page.getByLabel("Pour quand ?").selectOption("Dès que possible");
+  await page.locator("#contact").getByRole("button", { name: "Envoyer" }).click();
+  await expect(page.getByText("C’est envoyé, Awa.")).toBeVisible();
+  expect(new URLSearchParams(sent).get("need")).toBe("Une boutique en ligne pour mes tissus");
   // Ce que le navigateur a envoyé, l'API d'ici doit l'accepter.
   expect(new URLSearchParams(sent).get("deadline")).toBe("Dès que possible");
   const answer = await request.post(`${API}/api/leads`, { headers: { "content-type": "application/x-www-form-urlencoded" }, data: sent });
@@ -64,7 +76,7 @@ test("le site : les offres, le formulaire de projet, le plan du site", async ({ 
 
 test("le site tient sur un téléphone", async ({ page }) => {
   await page.setViewportSize(phone);
-  for (const path of ["/fr/", "/en/", "/fr/projets/", "/fr/services/", "/fr/abonnements/", "/fr/boutique/", "/fr/panier/", "/fr/about/", "/fr/cgu/", "/fr/kora/"]) {
+  for (const path of ["/fr/", "/en/", "/fr/projets/", "/fr/services/", "/fr/services/app-development/", "/fr/logos/", "/fr/abonnements/", "/fr/boutique/", "/fr/panier/", "/fr/about/", "/fr/cgu/", "/fr/kora/"]) {
     await page.goto(SITE + path);
     expect(await wide(page), path).toBeLessThanOrEqual(0);
   }
@@ -301,11 +313,60 @@ test("l'IA du site : la réponse s'affiche en texte, une panne laisse l'équipe 
   await expect(ask.getByRole("link", { name: "Écrire à l’équipe" })).toBeVisible();
 });
 
+test("la bulle : une discussion qui se suit, se garde d'une page à l'autre et s'efface", async ({ page }) => {
+  const sent: URLSearchParams[] = [];
+  await page.route("https://api.zendaya.tech/**", (route) => {
+    if (!route.request().url().endsWith("/api/site/ask")) return route.abort();
+    sent.push(new URLSearchParams(route.request().postData() ?? ""));
+    return route.fulfill({ json: { answer: sent.length === 1 ? "<b>Kora</b> est un navigateur." : "Il est gratuit." }, headers: { "access-control-allow-origin": "*" } });
+  });
+  await page.goto(`${SITE}/fr/`);
+  await page.getByRole("button", { name: /Besoin d’aide/ }).click();
+  const chat = page.getByRole("dialog", { name: "Assistant Zendaya" });
+  await chat.getByLabel("Votre message").fill("Kora ?");
+  await expect(chat.getByText("6 / 500")).toBeVisible();
+  await chat.getByLabel("Votre message").press("Enter");
+  await expect(chat.getByText("<b>Kora</b> est un navigateur.")).toBeVisible();
+  await page.goto(`${SITE}/fr/services/`);
+  await expect(chat.getByText("<b>Kora</b> est un navigateur.")).toBeVisible();
+  await chat.getByLabel("Votre message").fill("Combien ?");
+  await chat.getByRole("button", { name: "Envoyer le message" }).click();
+  await expect(chat.getByText("Il est gratuit.")).toBeVisible();
+  expect(sent[1]!.get("before")).toContain("Visiteur : Kora ?");
+  await chat.getByRole("button", { name: "Réduire la discussion" }).click();
+  await expect(chat.getByLabel("Votre message")).toBeHidden();
+  await chat.getByRole("button", { name: "Agrandir la discussion" }).click();
+  await chat.getByRole("button", { name: "Nouvelle discussion" }).click();
+  await expect(chat.getByText("Il est gratuit.")).toHaveCount(0);
+  await page.keyboard.press("Escape");
+  await expect(chat).toBeHidden();
+  await page.getByRole("button", { name: "Demander à l’assistant" }).click();
+  await expect(chat).toBeVisible();
+});
+
 test("le compte : le message reçu, le moyen de paiement, le portrait pour le site", async ({ page, request }) => {
   await signUp(page, "Lina", "lina@exemple.com");
   await page.goto(`${DASHBOARD}/abonnements`);
-  await expect(page.getByText("Orange Money", { exact: true }).first()).toBeVisible();
-  await expect(page.getByText("MTN MoMo", { exact: true })).toHaveCount(0);
+  await page.waitForLoadState("networkidle");
+  await page.getByRole("button", { name: "Choisir Zendaya Serval" }).click();
+  const pay = page.getByRole("dialog", { name: "Zendaya Serval" });
+  await expect(pay.getByText("Orange Money", { exact: true })).toBeVisible();
+  await expect(pay.getByText("MTN MoMo", { exact: true })).toHaveCount(0);
+  await page.keyboard.press("Escape");
+  await expect(pay).toBeHidden();
+  // Une offre choisie sur le site arrive ici, la fenêtre ouverte avec ses choix.
+  await page.goto(`${DASHBOARD}/acheter#offre=lion&mois=12&personnes=2`);
+  const lion = page.getByRole("dialog", { name: "Zendaya Lion" });
+  await expect(lion.getByLabel("Durée")).toHaveValue("12");
+  await expect(lion.getByText(/^200\s000\sFCFA$/)).toBeVisible();
+  // Sans être connecté : on se connecte d'abord, et la fenêtre s'ouvre ensuite.
+  const session = await page.context().cookies();
+  await page.context().clearCookies();
+  await page.goto(`${DASHBOARD}/acheter#offre=caracal&mois=3&personnes=1`);
+  await expect(page).toHaveURL(`${DASHBOARD}/connexion`);
+  await signIn(page, DASHBOARD, "lina@exemple.com");
+  await expect(page.getByRole("dialog", { name: "Zendaya Caracal" }).getByLabel("Durée")).toHaveValue("3");
+  await page.context().addCookies(session);
   await page.goto(`${DASHBOARD}/paiements`);
   await expect(page.getByText("Vous n’avez encore rien payé.")).toBeVisible();
 

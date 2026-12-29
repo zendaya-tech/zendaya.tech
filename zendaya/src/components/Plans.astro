@@ -1,6 +1,6 @@
 ---
-/** Les abonnements en cartes. `short` : sans la liste des avantages, pour l'accueil. */
-import { contactHref, hasWhatsapp } from "../config";
+/** Les abonnements en cartes, et la fenêtre pour en prendre un. `short` : sans la liste des avantages, pour l'accueil. */
+import { ACCOUNT_URL, contactHref, hasAccounts, hasWhatsapp } from "../config";
 import { offres, prices, request } from "../data/offres";
 import { language, translate } from "../i18n";
 import Currency from "./Currency.astro";
@@ -10,58 +10,110 @@ interface Props { short?: boolean; heading?: "h2" | "h3" }
 const { short = false, heading: Title = "h2" } = Astro.props;
 const locale = language(Astro.url.pathname);
 const t = translate(locale);
-
-/** Ce que chaque offre ajoute : synchronisation ; retouches ; domaine et réponse prioritaire. */
-const sync = "M4 12a8 8 0 0 1 14-5l2 2M20 4v5h-5M20 12a8 8 0 0 1-14 5l-2-2M4 20v-5h5";
-const pencil = "m4 20 1-5L16 4l4 4L9 19ZM14 6l4 4";
-const globe = "M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18ZM3 12h18M12 3c5 5 5 13 0 18M12 3c-5 5-5 13 0 18";
-const chat = "M4 5h16v11H11l-5 4v-4H4Z";
-const glyphs: Record<string, string[]> = { serval: [sync], caracal: [sync, pencil], lion: [sync, pencil, globe, chat] };
+/** Sans script, le bouton mène au compte, avec l'offre choisie. */
+const order = (slug: string, name: string) => (hasAccounts ? `${ACCOUNT_URL}/acheter#offre=${slug}` : contactHref(...request(name, locale)));
+const durations = [[1, t("1 mois", "1 month")], [3, t("3 mois", "3 months")], [6, t("6 mois", "6 months")], [12, t("12 mois", "12 months")]] as const;
 ---
 
 <div class="cards">
   <Currency />
   <div class="cards__grid" data-plans>
     {offres(locale).map((offre) => (
-      <article class={`card plan plan--${offre.slug}`} data-plan={offre.slug}>
-        <div class="card__art plan__art" aria-hidden="true">
-          <span><img src="/assets/kora.svg" alt="" width="40" height="40" loading="lazy" /></span>
-          <span class="plan__riizlou"><img src="/assets/images/projects/riizlou.png" alt="" width="40" height="40" loading="lazy" /></span>
-          {glyphs[offre.slug]!.map((path) => <span class="plan__glyph"><svg viewBox="0 0 24 24"><path d={path} /></svg></span>)}
-        </div>
+      <article class={`card plan plan--${offre.slug}`} data-plan={offre.slug} data-amount={offre.price} data-world={offre.world}>
+        <div class="card__art plan__art" aria-hidden="true"><img src={`/assets/images/felins/${offre.slug}.svg`} alt="" width="240" height="240" loading="lazy" data-animal /></div>
         <div class="card__body">
           <p class="card__flag" data-flag hidden={!offre.featured}>{t("Notre conseil", "Our pick")}</p>
           <Title class="card__name" data-name>{offre.name}</Title>
           <p class="card__text" data-summary>{offre.summary}</p>
           {!short && <ul data-benefits>{offre.benefits.map((avantage) => <li>{avantage}</li>)}</ul>}
           <p class="card__price">{prices(offre, locale).map(({ currency, market, text }) => <span data-price={currency} data-for={market}>{text}</span>)}</p>
-          <a class="card__button" data-choose href={contactHref(...request(offre.name, locale))} {...hasWhatsapp ? { target: "_blank", rel: "noopener noreferrer" } : {}}>
+          <a class="card__button" data-choose href={order(offre.slug, offre.name)}>
             {t("Choisir", "Choose")} {offre.name.replace("Zendaya ", "")}
           </a>
         </div>
       </article>
     ))}
   </div>
+
+  {hasAccounts && (
+    <dialog class="order" aria-labelledby="order-name" data-order data-account={`${ACCOUNT_URL}/acheter`}>
+      <form method="dialog">
+        <header>
+          <span class="order__art" data-order-art><img src="/assets/images/felins/serval.svg" alt="" width="72" height="72" loading="lazy" /></span>
+          <span><h2 id="order-name" data-order-name>Zendaya</h2><small data-order-price></small></span>
+          <button class="order__close" value="close" aria-label={t("Fermer", "Close")}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg></button>
+        </header>
+        <fieldset>
+          <legend>{t("Durée", "Duration")}</legend>
+          <div class="order__months">
+            {durations.map(([months, text], index) => <label><input type="radio" name="months" value={months} checked={index === 0} /><span>{text}{months === 12 && <small>{t("2 mois offerts", "2 months free")}</small>}</span></label>)}
+          </div>
+        </fieldset>
+        <div class="order__people">
+          <label for="order-people">{t("Nombre de personnes", "Number of people")}</label>
+          <span>
+            <button type="button" data-less aria-label={t("Une personne de moins", "One person fewer")}>−</button>
+            <input id="order-people" name="people" type="number" min="1" max="50" value="1" inputmode="numeric" />
+            <button type="button" data-more aria-label={t("Une personne de plus", "One more person")}>+</button>
+          </span>
+        </div>
+        <p class="order__total"><span>Total</span><output data-order-total></output></p>
+        <a class="card__button order__pay" href={ACCOUNT_URL} data-order-pay>{t("Continuer vers le paiement", "Continue to payment")}</a>
+        <p class="order__note">{t("Vous vous connectez, puis vous payez sur une page sécurisée. Rien n’est prélevé automatiquement.", "Sign in, then pay on a secure page. Nothing is charged automatically.")}{" "}
+          {hasWhatsapp && <a href={contactHref(...request("Zendaya", locale))} target="_blank" rel="noopener noreferrer" data-order-ask>{t("Une question ? WhatsApp", "A question? WhatsApp")}</a>}
+        </p>
+      </form>
+    </dialog>
+  )}
 </div>
 
 <style>
-  .plan__art { background: linear-gradient(135deg, #ece5ff, #cfc0ff); }
-  .plan--caracal .plan__art { background: radial-gradient(circle at 78% 12%, #8a5cff, #3b1a8f 52%, #1d0d4d); }
-  .plan--lion .plan__art { background: linear-gradient(135deg, #ffe9c7, #ffb65c 60%, #f08a3c); }
-  .plan__art span { position: absolute; display: grid; place-items: center; width: 14%; aspect-ratio: 1; border-radius: 24%; background: #fff; box-shadow: 0 10px 18px -8px #17142a80; }
-  .plan__art img { width: 64%; height: 64%; object-fit: contain; }
-  .plan__art .plan__riizlou { background: #0d120b; }
-  .plan__riizlou img { width: 100%; height: 100%; }
-  .plan__glyph { color: #5b32ce; }
-  .plan__glyph svg { width: 50%; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
-  .plan__art span:nth-child(1) { left: 31%; top: 27%; rotate: -8deg; }
-  .plan__art span:nth-child(2) { left: 50%; top: 45%; rotate: 6deg; }
-  .plan__art span:nth-child(3) { left: 71%; top: 24%; width: 9.5%; rotate: 10deg; }
-  .plan__art span:nth-child(4) { left: 20%; top: 62%; width: 9.5%; rotate: 8deg; }
-  .plan__art span:nth-child(5) { left: 77%; top: 60%; width: 9.5%; rotate: -8deg; }
-  .plan__art span:nth-child(6) { left: 53%; top: 13%; width: 9.5%; rotate: -6deg; }
+  .plan__art { background: radial-gradient(circle at 50% 60%, #f6f1ff, #cdbcff 72%); }
+  .plan--caracal .plan__art { background: radial-gradient(circle at 50% 58%, #b99cff, #6a3fe0 58%, #3f1f9c); }
+  .plan--lion .plan__art { background: radial-gradient(circle at 50% 58%, #fff1d2, #ffc875 62%, #f7a63f); }
+  /* Le félin dépasse du bas de l'image, et se redresse quand on approche. */
+  .plan__art img { position: absolute; left: 50%; bottom: -7%; width: auto; height: 104%; translate: -50% 0; transform-origin: 50% 100%; transition: transform .45s cubic-bezier(.3, 1.4, .5, 1); }
+  .plan__art .is-logo { bottom: 25%; height: 50%; }
+  @media (prefers-reduced-motion: no-preference) { .plan:is(:hover, :focus-within) .plan__art img { transform: translateY(-3%) scale(1.06); } }
   .plan ul { display: grid; gap: 10px; margin: 18px 0 0; padding: 0; list-style: none; }
   .plan li { position: relative; padding-left: 20px; line-height: 1.5; }
   .plan li::before { content: ""; position: absolute; left: 2px; top: .6em; width: 7px; height: 7px; border-radius: 50%; background: var(--studio-violet); }
+
+  .order { width: min(100% - 28px, 480px); max-height: calc(100dvh - 28px); margin: auto; padding: 0; border: 0; border-radius: 28px; background: var(--card); color: var(--studio-ink); box-shadow: 0 40px 100px -20px #05020fb3; }
+  .order::backdrop { background: #0c081ab8; }
+  .order form { display: grid; gap: 24px; padding: clamp(20px, 5vw, 30px); }
+  .order header { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 16px; }
+  .order__art { display: block; width: 72px; height: 72px; overflow: hidden; border-radius: 20px; background: #d9ccff; }
+  .order__art[data-order-art="caracal"] { background: #7a52e8; }
+  .order__art[data-order-art="lion"] { background: #ffcf8a; }
+  .order__art img { width: 100%; height: 100%; }
+  .order h2 { font-size: 1.45rem; font-weight: 640; line-height: 1.2; letter-spacing: -.02em; }
+  .order header small { color: var(--studio-muted); font-size: 1rem; }
+  .order__close { align-self: start; display: grid; place-items: center; width: 44px; height: 44px; margin: -8px -8px 0 0; border-radius: 50%; cursor: pointer; }
+  .order__close:hover, .order__people button:hover { background: color-mix(in srgb, var(--studio-violet) 16%, transparent); }
+  .order__close svg { width: 22px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
+  .order fieldset { min-width: 0; margin: 0; padding: 0; border: 0; }
+  .order legend, .order__people label { padding: 0; font-weight: 600; }
+  .order__months { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-top: 12px; }
+  .order__months label { position: relative; cursor: pointer; }
+  .order__months input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+  .order__months span { display: grid; place-content: center; height: 100%; min-height: 62px; padding: 8px 4px; border: 1px solid var(--edge); border-radius: 14px; font-weight: 560; text-align: center; transition: background-color .2s, border-color .2s; }
+  .order__months small { font-size: .76rem; font-weight: 500; line-height: 1.2; }
+  .order__months label:hover span { border-color: var(--studio-violet); }
+  .order__months input:checked + span { border-color: var(--studio-cta); background: var(--studio-cta); color: #fff; }
+  .order__months input:focus-visible + span { outline: 3px solid var(--studio-violet); outline-offset: 2px; }
+  .order__people { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+  .order__people > span { display: flex; align-items: center; border: 1px solid var(--edge); border-radius: 99px; }
+  .order__people button { width: 46px; height: 46px; border-radius: 50%; font-size: 1.4rem; cursor: pointer; }
+  .order__people input { width: 44px; border: 0; background: none; color: inherit; font: inherit; font-weight: 620; text-align: center; appearance: textfield; }
+  .order__people input::-webkit-inner-spin-button { appearance: none; margin: 0; }
+  .order__total { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; margin: 0; padding-top: 20px; border-top: 1px solid var(--edge); }
+  .order__total output { font-size: 1.7rem; font-weight: 660; letter-spacing: -.02em; }
+  .order__pay { min-height: 56px; border-radius: 99px; }
+  .order__note { margin: -8px 0 0; color: var(--studio-muted); font-size: .95rem; line-height: 1.5; }
+  .order__note a { color: var(--studio-violet); font-weight: 560; text-decoration: underline; text-underline-offset: .2em; }
+  @media (prefers-reduced-motion: no-preference) { .order[open] { animation: order-in .28s cubic-bezier(.2, .9, .3, 1); } }
+  @keyframes order-in { from { opacity: 0; transform: translateY(24px); } }
+  @media (max-width: 420px) { .order__months { grid-template-columns: repeat(2, 1fr); } }
 </style>
 <script src="../scripts/plans.ts"></script>

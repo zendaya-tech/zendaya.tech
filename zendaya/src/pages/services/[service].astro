@@ -2,6 +2,7 @@
 import BaseLayout from "../../layouts/BaseLayout.astro";
 import Header from "../../components/Header.astro";
 import ContactCta from "../../components/ContactCta.astro";
+import ServiceMock from "../../components/ServiceMock.astro";
 import Footer from "../../components/Footer.astro";
 import { localizedService, serviceHref, services } from "../../services";
 import { language, localizedHref, translate } from "../../i18n";
@@ -21,27 +22,37 @@ const service = localizedService(Astro.props.service, locale);
   <Header />
   <main class="studio">
     <section class="studio-detail-hero" aria-labelledby="service-title">
-      <div class="studio-shell studio-detail-grid">
-        <div>
-          <p class="studio-label">{service.label}</p>
-          <h1 id="service-title">{service.title}</h1>
-          <p class="studio-lead">{service.description}</p>
-          <div class="studio-actions">
-            <a class="studio-button" href="#contact">{t("Parler de votre projet", "Discuss your project")}</a>
-          </div>
+      <div class="studio-shell">
+        <p class="studio-label">{service.label}</p>
+        <h1 id="service-title">{service.title}</h1>
+        <p class="studio-lead">{service.description}</p>
+        <div class="studio-actions">
+          <a class="studio-button" href="#contact">{t("Parler de votre projet", "Discuss your project")}</a>
         </div>
-        <img class="studio-detail-art" src={`/assets/images/${service.image}`} alt="" width="880" height="880" fetchpriority="high" />
+        <div class="studio-detail-mock"><ServiceMock kind={service.mocks[0]!} /></div>
       </div>
     </section>
 
     <section class="studio-services" aria-labelledby="offerings-title">
       <div class="studio-shell studio-services__grid">
-        <header class="studio-heading"><h2 id="offerings-title">{t("Ce qu’on sait faire.", "What we do.")}</h2></header>
+        <header class="studio-heading"><h2 id="offerings-title">{t("Ce que nous savons faire.", "What we do.")}</h2></header>
         <dl>
           {service.offerings.map((offering) => <div id={offering.id}><dt>{offering.title}</dt><dd>{offering.text}</dd></div>)}
         </dl>
       </div>
     </section>
+
+    {service.mocks.includes("auto") && (
+      <section class="studio-about" aria-labelledby="auto-title">
+        <div class="studio-shell">
+          <header class="studio-heading">
+            <h2 id="auto-title">{t("Un message arrive, le travail est fait.", "A message comes in, the work gets done.")}</h2>
+            <p class="studio-detail-text">{t("L’automatisation relie vos outils : la demande d’un client devient une commande, un stock à jour et une facture, sans ressaisie.", "Automation connects your tools: a customer’s request becomes an order, updated stock and an invoice, with nothing to retype.")}</p>
+          </header>
+          <div class="studio-detail-mock"><ServiceMock kind="auto" /></div>
+        </div>
+      </section>
+    )}
 
     {service.example && (
       <section class="studio-about" aria-labelledby="example-title">

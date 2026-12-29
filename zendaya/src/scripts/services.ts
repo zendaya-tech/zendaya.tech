@@ -5,7 +5,7 @@
 const section = document.querySelector<HTMLElement>("[data-services]");
 const scroller = section?.querySelector<HTMLElement>(".studio-services__scroll");
 const decks = section ? Array.from(section.querySelectorAll<HTMLElement>("[data-deck]")) : [];
-const rails = section ? Array.from(section.querySelectorAll<HTMLElement>("[data-rail]")) : [];
+const rails = section ? Array.from(section.querySelectorAll<HTMLButtonElement>("[data-rail]")) : [];
 
 if (section && scroller && decks.length > 0) {
   const wide = window.matchMedia("(min-width: 901px)");
@@ -16,7 +16,10 @@ if (section && scroller && decks.length > 0) {
     if (index === active) return;
     active = index;
     decks.forEach((deck, i) => deck.classList.toggle("is-active", i === index));
-    rails.forEach((rail, i) => rail.classList.toggle("is-active", i === index));
+    rails.forEach((rail, i) => {
+      rail.classList.toggle("is-active", i === index);
+      rail.setAttribute("aria-pressed", String(i === index));
+    });
   };
 
   const update = (): void => {
@@ -48,6 +51,13 @@ if (section && scroller && decks.length > 0) {
     for (const deck of decks) deck.classList.remove("is-active");
     for (const rail of rails) rail.classList.remove("is-active");
   };
+
+  // Un onglet choisi : on défile jusqu'au milieu de sa part de la course.
+  rails.forEach((rail, i) => rail.addEventListener("click", () => {
+    const rect = scroller.getBoundingClientRect();
+    const travel = rect.height - window.innerHeight;
+    window.scrollTo({ top: window.scrollY + rect.top + (travel * (i + 0.5)) / decks.length, behavior: "smooth" });
+  }));
 
   apply();
   window.addEventListener("scroll", update, { passive: true });

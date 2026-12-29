@@ -210,6 +210,13 @@ test("zendaya.tech pose une question sans compte : règles à part, limite par j
   assert.deepEqual([system.role, user], ["system", { role: "user", content: question }]);
   assert.equal(asked[0]!.body.max_tokens, 2_000);
 
+  // La suite d'une discussion : une donnée du visiteur, jamais une règle.
+  await call("PUT", "/api/admin/ai", { provider: "deepseek", free: 500_000, site: 3 }, boss);
+  assert.equal((await ask({ question: "Et son prix ?", before: "Visiteur : Kora ?\nAssistant : Un navigateur." }, "9.9.9.2")).status, 200);
+  const [rules, next] = asked.at(-1)!.body.messages;
+  assert.ok(!rules.content.includes("Un navigateur."));
+  assert.match(next.content, /^Discussion jusqu'ici :\nVisiteur : Kora \?[\s\S]*Nouvelle question : Et son prix \?$/);
+
   assert.equal((await ask({ question: "" })).status, 400);
   assert.equal((await ask({ question: "a".repeat(501) })).status, 400);
   // Trois à la fois, une seule place : la limite tient.
@@ -217,11 +224,11 @@ test("zendaya.tech pose une question sans compte : règles à part, limite par j
   assert.deepEqual(crowd.map(({ status }) => status).sort(), [200, 429, 429]);
   assert.equal(crowd.find(({ status }) => status === 429)!.headers.get("access-control-allow-origin"), "*");
   const { site } = (await call("GET", "/api/admin/ai", undefined, boss)).body;
-  assert.deepEqual([site.limit, site.asked, site.tokens > 0], [2, 2, true]);
+  assert.deepEqual([site.limit, site.asked, site.tokens > 0], [3, 3, true]);
 
   // Ne pas parler du site ne change pas sa limite ; zéro ferme.
   await limits(500_000);
-  assert.equal((await call("GET", "/api/admin/ai", undefined, boss)).body.site.limit, 2);
+  assert.equal((await call("GET", "/api/admin/ai", undefined, boss)).body.site.limit, 3);
   await call("PUT", "/api/admin/ai", { provider: "deepseek", free: 500_000, site: 0 }, boss);
   assert.equal((await ask({ question }, "9.9.7.1")).status, 403);
 });

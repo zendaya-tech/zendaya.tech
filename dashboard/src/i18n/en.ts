@@ -96,6 +96,7 @@ export const english: Record<string, string> = {
   "Vous ne payez rien maintenant. L'équipe vous contacte pour le paiement ; vos fichiers s'ouvrent dès qu'elle confirme.": "You pay nothing now. The team contacts you about payment; your files open as soon as they confirm.",
 
   // --- Abonnements ---
+  "Choisir": "Choose", "Fermer": "Close", "Continuer sur WhatsApp": "Continue on WhatsApp", "Ouverture de la page sécurisée…": "Opening the secure page…", "Vous payez sur une page sécurisée. Rien n'est prélevé automatiquement.": "You pay on a secure page. Nothing is charged automatically.", "Le paiement en ligne arrive. En attendant, l'équipe ouvre votre abonnement avec vous.": "Online payment is coming. Until then, the team sets up your plan with you.",
   "Vos offres Zendaya.": "Your Zendaya plans.", "Vous avez {name}": "You have {name}", "Vous essayez {name}": "You are trying {name}", "Aucune offre active": "No active plan",
   "Vous profitez de {name}": "You have access to {name}", "Une place offerte par {name}": "A seat offered by {name}", "Rendre la place": "Give up the seat", "Rendre cette place ?": "Give up this seat?",
   "Essayez {name} pendant {days} jours": "Try {name} for {days} days", "Gratuit, une seule fois, sans carte ni paiement. Rien ne se prolonge tout seul.": "Free, once only, with no card or payment. Nothing renews by itself.", "Commencer l'essai": "Start the trial",
@@ -106,7 +107,7 @@ export const english: Record<string, string> = {
   "Le paiement en ligne arrive. En attendant, on s'abonne avec nous sur WhatsApp.": "Online payment is coming. Until then, subscribe with us on WhatsApp.",
   "Actif": "Active", "Essai": "Trial", "Échue": "Expired", "Gratuit": "Free", "/ mois et par personne": "/ month per person", "Échéance le {date}": "Due on {date}", "Échéance dépassée depuis le {date}": "Expired on {date}",
   "Durée": "Duration", "Personnes": "People", "1 mois": "1 month", "{count} mois": "{count} months", "12 mois, au prix de 10": "12 months for the price of 10", "{count} personnes": "{count} people",
-  "Payer": "Pay", "Prolonger": "Extend", "Souscrire": "Subscribe", "réf.": "ref.", "Reçu": "Receipt", "Payé": "Paid", "En attente": "Pending", "Refusé": "Declined",
+  "Payer": "Pay", "Prolonger": "Extend", "réf.": "ref.", "Reçu": "Receipt", "Payé": "Paid", "En attente": "Pending", "Refusé": "Declined",
   "Votre équipe : {used} places sur {count}": "Your team: {used} of {count} seats", "Invitation envoyée": "Invitation sent", "Sans accès : votre abonnement compte moins de places": "No access: your subscription has fewer seats",
   "Adresse e-mail de la personne": "The person's email address", "Inviter": "Invite", "Envoyez-lui aussi ce lien. Il ne sert qu'une fois.": "Send them this link too. It works only once.",
   "Parrainage": "Referrals", "Partagez ce lien. Au premier abonnement payé par la personne, vous recevez chacun un mois offert.": "Share this link. When the person pays for their first subscription, you each get a free month.",

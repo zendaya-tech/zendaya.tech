@@ -1,64 +1,109 @@
 ---
+/** « Parlons de votre projet » : une lettre à trous. On complète la phrase, on l'envoie. */
 import { API_URL, EMAIL, contactHref, hasWhatsapp } from "../config";
 import { language, translate } from "../i18n";
 
 const t = translate(language(Astro.url.pathname));
 const message = t("Bonjour, je souhaite discuter d’un projet avec Zendaya Technology.", "Hello, I’d like to discuss a project with Zendaya Technology.");
-/** Les euros sont arrondis. Le premier choix ne dit rien à l'équipe : sa valeur reste vide. */
-const choices = [
-  { name: "budget", title: t("Votre budget", "Your budget"), options: [
-    t("Je ne sais pas encore", "I don’t know yet"), t("Moins de 300 000 FCFA (450 €)", "Under €450 (300,000 FCFA)"),
-    t("300 000 à 1 000 000 FCFA (450 à 1 500 €)", "€450 to €1,500 (300,000 to 1,000,000 FCFA)"), t("Plus de 1 000 000 FCFA (1 500 €)", "Over €1,500 (1,000,000 FCFA)"),
-  ] },
-  { name: "deadline", title: t("Pour quand ?", "When?"), options: [
-    t("Pas de date précise", "No set date"), t("Dès que possible", "As soon as possible"), t("Dans les trois mois", "Within three months"), t("Plus tard", "Later"),
-  ] },
+/** Ce que l'équipe reçoit, puis ce que la phrase montre. */
+const kinds = [
+  [t("Un site web", "A website"), t("un site web", "a website")], [t("Une boutique en ligne", "An online store"), t("une boutique en ligne", "an online store")],
+  [t("Une application", "An app"), t("une application", "an app")], [t("Une automatisation avec l’IA", "Automation with AI"), t("une automatisation avec l’IA", "automation with AI")],
+  [t("Plus de visibilité", "More visibility"), t("plus de visibilité", "more visibility")], [t("Autre chose", "Something else"), t("autre chose", "something else")],
+];
+const deadlines = [
+  ["", t("sans date précise", "with no set date")], [t("Dès que possible", "As soon as possible"), t("dès que possible", "as soon as possible")],
+  [t("Dans les trois mois", "Within three months"), t("dans les trois mois", "within three months")], [t("Plus tard", "Later"), t("plus tard", "later on")],
+];
+const budgets = [
+  ["", t("à définir", "to be decided")],
+  [t("Moins de 300 000 FCFA (450 €)", "Under €450 (300,000 FCFA)"), t("de moins de 300 000 FCFA (450 €)", "under €450 (300,000 FCFA)")],
+  [t("300 000 à 1 000 000 FCFA (450 à 1 500 €)", "€450 to €1,500 (300,000 to 1,000,000 FCFA)"), t("de 300 000 à 1 million FCFA (450 à 1 500 €)", "of €450 to €1,500 (300,000 to 1 million FCFA)")],
+  [t("Plus de 1 000 000 FCFA (1 500 €)", "Over €1,500 (1,000,000 FCFA)"), t("de plus de 1 million FCFA (1 500 €)", "over €1,500 (1 million FCFA)")],
 ];
 ---
 
-<section id="contact" class="studio-contact" aria-labelledby="contact-title">
-  <div class="studio-shell studio-contact__grid">
-    <header class="studio-heading">
-      <p class="studio-label">Contact</p>
-      <h2 id="contact-title">{t("Parlons de votre projet.", "Let’s talk about your project.")}</h2>
-      <p class="studio-contact__lead">{t("Décrivez votre besoin en quelques mots. On vous répond avec une première piste, sans engagement.", "Tell us what you need in a few words. We’ll suggest an initial direction, with no obligation.")}</p>
-      <ul class="studio-contact__ways">
-        {hasWhatsapp && (
-          <li><a href={contactHref(message)} target="_blank" rel="noopener noreferrer">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l1.2-4A8.2 8.2 0 1 1 8.3 19Z" /><path d="M9 8.6c0 3.2 3 6 6.2 6.2l.9-1.6-2-1.1-.9.9a5 5 0 0 1-2.4-2.4l.9-.9-1.1-2Z" /></svg>
-            <span><strong>WhatsApp</strong>{t("Écrire à l’équipe", "Message the team")}</span>
-          </a></li>
-        )}
-        <li><a href={`mailto:${EMAIL}`}>
-          <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5.5" width="17" height="13" rx="2.5" /><path d="m4.5 7.5 7.5 6 7.5-6" /></svg>
-          <span><strong>{t("E-mail", "Email")}</strong>{EMAIL}</span>
-        </a></li>
-      </ul>
-    </header>
+<section id="contact" class="letter" aria-labelledby="contact-title">
+  <div class="studio-shell">
+    <h2 id="contact-title">{t("Parlons de votre projet.", "Let’s talk about your project.")}</h2>
 
-    <form class="studio-form" method="post" action={`${API_URL}/api/leads`} data-project
-      data-sent={t("C’est envoyé. Nous revenons vers vous très vite.", "Sent. We’ll get back to you shortly.")}
+    <form class="letter__sheet" method="post" action={`${API_URL}/api/leads`} data-project
+      data-sent={t("C’est envoyé, {name}. Nous revenons vers vous très vite.", "Sent, {name}. We’ll get back to you shortly.")}
       data-failed={t("L’envoi n’a pas marché. Écrivez-nous sur WhatsApp ou par e-mail.", "It could not be sent. Message us on WhatsApp or by email.")}>
-      <label class="studio-form__wide">{t("Votre besoin", "What you need")}
-        <textarea name="need" rows="4" required maxlength="2000" placeholder={t("Un site pour mon restaurant, avec la carte et les réservations.", "A website for my restaurant, with the menu and bookings.")}></textarea>
-      </label>
-      {choices.map(({ name, title, options }) => (
-        <fieldset class="studio-form__wide">
-          <legend>{title}</legend>
-          <div class="studio-form__chips">
-            {options.map((one, index) => <label><input type="radio" name={name} value={index === 0 ? "" : one} checked={index === 0} /><span>{one}</span></label>)}
-          </div>
-        </fieldset>
-      ))}
-      <label>{t("Votre nom", "Your name")}<input name="name" autocomplete="name" required maxlength="80" /></label>
-      <label>{t("Téléphone ou e-mail", "Phone or email")}<input name="contact" required maxlength="120" /></label>
-      {/* Personne ne le voit : seul un robot le remplit. */}
-      <input class="studio-form__trap" name="site" tabindex="-1" autocomplete="off" aria-hidden="true" />
-      <div class="studio-form__wide studio-form__send">
-        <button class="studio-button">{t("Envoyer ma demande", "Send my request")}</button>
-        <p role="status"></p>
+      <div class="letter__stamp" aria-hidden="true">
+        <span><img src="/assets/logos/symbole-blanc.svg" alt="" width="64" height="64" loading="lazy" /></span>
+        <svg viewBox="0 0 150 90"><circle cx="45" cy="45" r="36" /><circle cx="45" cy="45" r="27" /><path d="M84 25c12-7 18 7 30 0s18 7 30 0M88 40c11-7 17 7 28 0s17 7 28 0M88 55c11-7 17 7 28 0s17 7 28 0M84 70c12-7 18 7 30 0s18 7 30 0" /></svg>
       </div>
+
+      <div class="letter__text" data-letter>
+        <p>{t("Bonjour, je m’appelle", "Hello, my name is")} <input name="name" autocomplete="name" required maxlength="80" size="10" aria-label={t("Votre nom", "Your name")} placeholder={t("votre nom", "your name")} />.</p>
+        <p>{t("J’aimerais", "I’d like")} <select name="kind" aria-label={t("Votre besoin", "What you need")}>{kinds.map(([value, text]) => <option value={value}>{text}</option>)}</select>{" "}{t("pour", "for")} <textarea name="need" rows="1" required maxlength="1900" aria-label={t("Votre projet en quelques mots", "Your project in a few words")} placeholder={t("mon restaurant, avec la carte et les réservations", "my restaurant, with the menu and bookings")}></textarea></p>
+        <p>{t("Ce serait", "I’m hoping for it")} <select name="deadline" aria-label={t("Pour quand ?", "When?")}>{deadlines.map(([value, text]) => <option value={value}>{text}</option>)}</select>{t(", avec un budget", ", with a budget")} <select name="budget" aria-label={t("Votre budget", "Your budget")}>{budgets.map(([value, text]) => <option value={value}>{text}</option>)}</select>.</p>
+        <p>{t("Répondez-moi au", "You can reach me at")} <input name="contact" required maxlength="120" size="16" aria-label={t("Téléphone ou e-mail", "Phone or email")} placeholder={t("téléphone ou e-mail", "phone or email")} />.</p>
+      </div>
+      {/* Personne ne le voit : seul un robot le remplit. */}
+      <input class="letter__trap" name="site" tabindex="-1" autocomplete="off" aria-hidden="true" />
+
+      <div class="letter__foot">
+        <button>{t("Envoyer", "Send")}</button>
+        <p class="letter__or">{t("ou écrivez-nous directement :", "or write to us directly:")}{" "}
+          {hasWhatsapp && <><a href={contactHref(message)} target="_blank" rel="noopener noreferrer">WhatsApp</a>, </>}<a href={`mailto:${EMAIL}`}>{EMAIL}</a>
+        </p>
+      </div>
+      <p class="letter__said" role="status"></p>
     </form>
   </div>
 </section>
 <script src="../scripts/project.ts"></script>
+
+<style>
+  .letter { --back: #1d1636; --sheet: #2a2148; --blank: #bda6ff; --soft: #a99fc6; padding-block: clamp(64px, 8vw, 124px); background: var(--back); }
+  :global([data-theme="light"]) .letter { --back: #ded5ff; --sheet: #fff; --blank: #5b32ce; --soft: #6b6480; }
+  h2 { margin-bottom: clamp(26px, 3.4vw, 48px); font-size: clamp(2.2rem, 4.6vw, 4.2rem); font-weight: 560; line-height: 1.04; letter-spacing: -.05em; }
+  .letter__sheet { position: relative; padding: clamp(24px, 4.6vw, 72px); border-radius: 10px; background: var(--sheet); box-shadow: 0 50px 90px -56px #2a165fa6; }
+
+  .letter__text { max-width: 27em; font-size: clamp(1.3rem, 2.5vw, 2.15rem); font-weight: 420; line-height: 1.75; letter-spacing: -.02em; transition: opacity .3s; }
+  .letter__text p { margin: 0 0 .35em; }
+  /* Un blanc de la phrase : la taille du texte qu'il porte, et un trait dessous. */
+  .letter__text :is(input, select, textarea) {
+    max-width: calc(100% - .4em); min-height: 44px; margin: 0; padding: 0 .12em; border: 0; border-bottom: 2px solid var(--blank); border-radius: 0; background: transparent;
+    color: var(--blank); font: inherit; font-weight: 560; letter-spacing: inherit; line-height: 1.35; vertical-align: baseline; field-sizing: content; transition: background-color .2s;
+  }
+  .letter__text select { padding-right: 1em; appearance: none; cursor: pointer; text-overflow: ellipsis; background: linear-gradient(45deg, #0000 50%, var(--blank) 50%) right .36em center / .3em .3em no-repeat, linear-gradient(-45deg, #0000 50%, var(--blank) 50%) right .08em center / .3em .3em no-repeat; }
+  .letter__text option { background: var(--sheet); color: var(--studio-ink); font-size: 1rem; }
+  .letter__text textarea { overflow: hidden; min-width: min(100%, 12em); resize: none; vertical-align: top; }
+  .letter__text ::placeholder { color: var(--soft); font-weight: 420; opacity: 1; }
+  .letter__text :is(input, select, textarea):hover { background-color: color-mix(in srgb, var(--blank) 9%, transparent); }
+  .letter__text :is(input, select, textarea):focus-visible { outline: 3px solid var(--blank); outline-offset: 2px; border-radius: 6px; }
+  .letter__trap { position: absolute; left: -9999px; width: 1px; }
+
+  .letter__foot { display: flex; flex-wrap: wrap; align-items: center; gap: 16px 24px; margin-top: clamp(24px, 3vw, 44px); }
+  button { min-height: 56px; padding: 10px 34px; border-radius: 99px; background: var(--studio-cta); color: #fff; font-size: 1.1rem; font-weight: 620; cursor: pointer; transition: background-color .2s; }
+  button:hover { background: #4826a8; }
+  button:disabled { opacity: .6; cursor: progress; }
+  .letter__or { margin: 0; color: var(--soft); }
+  .letter__or a { color: var(--studio-ink); font-weight: 560; text-decoration: underline; text-underline-offset: .25em; }
+  .letter__said { margin: 0; font-size: 1.1rem; font-weight: 560; }
+  .letter__said:not(:empty) { margin-top: 20px; }
+
+  /* Le timbre, et le cachet qui tombe dessus quand la lettre part. */
+  .letter__stamp { position: absolute; top: clamp(20px, 3.4vw, 48px); right: clamp(20px, 3.4vw, 48px); width: clamp(84px, 9vw, 128px); }
+  .letter__stamp span { display: grid; place-items: center; aspect-ratio: 5 / 6; padding: 8%; background: #ece5ff; rotate: 4deg;
+    mask: radial-gradient(circle at center, #0000 3.4px, #000 3.9px) -6px -6px / 12px 12px, linear-gradient(#000 0 0) center / calc(100% - 12px) calc(100% - 12px) no-repeat; }
+  .letter__stamp img { width: 100%; height: 100%; padding: 14%; object-fit: contain; background: linear-gradient(150deg, #9f46f7, #4a23b8); }
+  .letter__stamp svg { position: absolute; left: -46%; bottom: -12%; width: 130%; fill: none; stroke: var(--studio-ink); stroke-width: 2.4; opacity: 0; scale: 1.7; rotate: -14deg; }
+  .letter__sheet.is-sent .letter__stamp svg { opacity: .8; scale: 1; }
+  .letter__sheet.is-sent { display: grid; align-items: center; }
+  .letter__sheet.is-sent :is(.letter__foot, .letter__text) { display: none; }
+  .letter__sheet.is-sent .letter__said { max-width: 17em; margin: 0; padding-block: clamp(20px, 5vw, 70px); font-size: clamp(1.7rem, 3.4vw, 3rem); font-weight: 540; line-height: 1.2; letter-spacing: -.035em; }
+  @media (prefers-reduced-motion: no-preference) { .letter__stamp svg { transition: opacity .12s, scale .28s cubic-bezier(.3, 1.5, .6, 1); } }
+
+  @media (min-width: 761px) { .letter__text p:first-child, .letter__text p:nth-child(2) { padding-right: 3em; } }
+  @media (max-width: 760px) {
+    .letter__stamp { width: 66px; }
+    .letter__text p:first-child { padding-right: 62px; }
+    .letter__text { line-height: 1.65; }
+    button { width: 100%; }
+    .letter__sheet.is-sent .letter__said { padding: 84px 0 10px; }
+  }
+</style>
