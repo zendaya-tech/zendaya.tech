@@ -1,5 +1,7 @@
 ---
 import BaseLayout from "../layouts/BaseLayout.astro";
+import Starfield from "../components/Starfield.astro";
+import ProjectInvitation from "../components/ProjectInvitation.astro";
 import Header from "../components/Header.astro";
 import Faq from "../components/Faq.astro";
 import ContactCta from "../components/ContactCta.astro";
@@ -72,13 +74,11 @@ const whooitemUrl = "https://zendaya.tech/projets/whooitem/play/";
 <BaseLayout>
   <Header />
   <main id="accueil" class="studio">
-    <canvas class="studio-globe" data-globe aria-hidden="true"></canvas>
-
-    <section class="studio-hero" aria-labelledby="hero-title">
+    <section class="studio-hero space-hero" aria-labelledby="hero-title">
+      <Starfield />
       <div class="studio-shell">
-        <p class="studio-label">{t("Studio de produits numériques", "Digital product studio")}</p>
-        <h1 id="hero-title">{t("Des produits numériques nés au Cameroun, pensés pour le monde.", "Digital products born in Cameroon, built for the world.")}</h1>
-        <p class="studio-lead">{t("Un ERP métier, une plateforme communautaire, un créateur de sites par l’IA : nos propres produits tournent en production. Nous construisons les vôtres avec la même exigence.", "From an ERP and a community platform to an AI website builder, we run our own products in production. We bring the same care to yours.")}</p>
+        <h1 id="hero-title">{t("Des sites et des applications pour votre entreprise.", "Websites and apps for your business.")}</h1>
+        <p class="studio-lead">{t("Nous créons des outils pour vendre en ligne, gérer votre activité et automatiser vos tâches avec l’IA.", "We build tools to sell online, manage your business and automate everyday tasks with AI.")}</p>
         <div class="studio-actions">
           <a class="studio-button" href="#contact">{t("Parler de votre projet", "Discuss your project")} <span aria-hidden="true">→</span></a>
           <a class="studio-button studio-button--outline" href="#projets">{t("Voir nos réalisations", "View our work")} <span aria-hidden="true">→</span></a>
@@ -255,10 +255,11 @@ const whooitemUrl = "https://zendaya.tech/projets/whooitem/play/";
     </section>
 
     <Faq />
+    <ProjectInvitation contact="#contact" services="#expertises" />
     <ContactCta />
   </main>
   <Footer />
-  <script src="../scripts/globe.ts"></script>
+
   <script src="../scripts/services.ts"></script>
   <script src="../scripts/stars.ts"></script>
   <script src="../scripts/plans.ts"></script>
