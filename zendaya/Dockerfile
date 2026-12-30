@@ -23,6 +23,8 @@ FROM nginx:1.28-alpine AS runtime
 
 COPY zendaya/docker/nginx.conf /etc/nginx/conf.d/default.conf
 COPY --from=build /app/zendaya/dist /usr/share/nginx/html
+# Une configuration fausse arrête la construction, pas le site en ligne.
+RUN nginx -t
 
 EXPOSE 80
 

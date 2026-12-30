@@ -15,7 +15,7 @@ let db: PrismaService;
 let [boss, awa] = ["", ""];
 
 /** CamPay et Stripe, comme leur documentation les décrit. Rien ne sort de cette machine. */
-const campay = { status: "", amount: "0", calls: [] as { url: string; token: string; body: Any }[], order: "" };
+const campay = { status: "", mute: false, amount: "0", calls: [] as { url: string; token: string; body: Any }[], order: "" };
 const stripe = { paid: false, calls: [] as { url: string; token: string; body: URLSearchParams }[] };
 const real = globalThis.fetch;
 globalThis.fetch = async (input, init) => {
@@ -26,6 +26,12 @@ globalThis.fetch = async (input, init) => {
   if (/^https:\/\/(www|demo)\.campay\.net\/api\//.test(url)) {
     if (!token.startsWith("Token bonne-cle")) return answer({ detail: "Invalid token." }, 401);
     campay.calls.push({ url, token, body: init?.body ? JSON.parse(String(init.body)) : null });
+    if (url.endsWith("/collect/")) {
+      campay.order = campay.calls.at(-1)!.body.external_reference;
+      if (campay.mute) throw new Error("coupure");
+      if (campay.calls.at(-1)!.body.from.startsWith("23766")) return answer({ message: "Unsupported Carrier phone number", error_code: "ER102" }, 400);
+      return answer({ reference: "ref-directe", ussd_code: "*126#", operator: "mtn" });
+    }
     if (url.endsWith("/balance/")) return answer({ total_balance: 0 });
     if (url.endsWith("/get_payment_link/")) {
       campay.order = campay.calls.at(-1)!.body.external_reference;
@@ -123,6 +129,45 @@ test("CamPay encaisse : on lui redemande toujours, et un refus peut devenir un p
   assert.match(notices[0].title, /^Paiement reçu/);
 });
 
+test("le Mobile Money se paie sans quitter Zendaya", async () => {
+  const lea = await signUp("lea");
+  const buy = (phone: string, more: object = {}) => call("POST", MINE, { plan: "serval", method: "orange", phone, ...more }, lea);
+  assert.equal((await call("GET", MINE, undefined, lea)).body.methods[0].direct, true);
+  for (const phone of ["12", "222005934", "33612345678"]) assert.equal((await buy(phone)).status, 400, phone);
+  assert.equal((await buy("660000000")).status, 400, "ni Orange ni MTN");
+  assert.equal(await db.payment.count({ where: { user: { name: "lea" } } }), 0, "un refus ne laisse rien");
+
+  Object.assign(campay, { status: "PENDING", amount: "2500" });
+  const { body } = await buy("+237 6 72 00 59 34");
+  assert.deepEqual([body.url, body.ussd], [null, "*126#"]);
+  assert.deepEqual([campay.calls.at(-1)!.body.from, campay.calls.at(-1)!.body.amount], ["237672005934", "2500"]);
+  const state = async (id: string, who = lea) => call("GET", `${MINE}/${id}/state`, undefined, who);
+  assert.equal((await state(body.payment)).body.status, "attente");
+  assert.equal((await state(body.payment, awa)).status, 404, "pas celui d'un autre");
+  campay.status = "SUCCESSFUL";
+  assert.equal((await state(body.payment)).body.status, "payee");
+  assert.equal((await plan(lea)).plan, "serval");
+  assert.equal((await db.payment.findUniqueOrThrow({ where: { id: body.payment } })).method, "mtn", "l'opérateur du numéro, pas celui coché");
+
+  // La réponse se perd, mais la demande est partie : le message de CamPay donne la référence, et on la vérifie.
+  campay.mute = true;
+  const lost = (await buy("672005934")).body.payment;
+  assert.equal((await state(lost)).body.status, "attente");
+  const notify = (order: string) => call("POST", "/payments/paid", { external_reference: order, reference: "ref-directe" });
+  const other = campay.order;
+  campay.order = "une-autre-commande";
+  await notify(other);
+  assert.equal((await state(lost)).body.status, "attente", "la référence d'une autre commande ne paie rien, et ne refuse rien");
+  campay.order = other;
+  await notify(other);
+  assert.equal((await state(lost)).body.status, "payee");
+  campay.mute = false;
+
+  const codes = [];
+  for (let n = 0; n < 6; n += 1) codes.push((await buy("672005934")).status);
+  assert.equal(codes.at(-1), 429, "on ne fait pas sonner un téléphone sans fin");
+});
+
 test("un compte d'essai ne sert qu'à l'équipe", async () => {
   assert.equal((await call("PUT", "/admin/pay/providers/stripe", { keys: { secret: "sk_test_0123456789abc" }, test: false }, boss)).status, 200);
   await call("PUT", "/admin/pay", { carte: "stripe" }, boss);
@@ -130,7 +175,7 @@ test("un compte d'essai ne sert qu'à l'équipe", async () => {
   assert.equal((await call("POST", MINE, { plan: "serval", method: "carte" }, awa)).status, 503);
 
   const member = (await call("POST", "/browser/auth/sign-in", { email: "boss@exemple.com", password: PASSWORD })).body.access;
-  assert.deepEqual((await call("GET", MINE, undefined, member)).body.methods.at(-1), { id: "carte", test: true, euros: true });
+  assert.deepEqual((await call("GET", MINE, undefined, member)).body.methods.at(-1), { id: "carte", test: true, euros: true, direct: false });
   const bought = await call("POST", MINE, { plan: "serval", method: "carte" }, member);
   assert.equal(bought.body.url, "https://checkout.stripe.com/c/pay/cs_1");
   const { body: asked } = stripe.calls.at(-1)!;

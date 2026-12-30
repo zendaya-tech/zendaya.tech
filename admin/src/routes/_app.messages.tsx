@@ -2,6 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import type { FormEvent } from "react";
 import { useAction, Wrong } from "../components/action";
 import { Field, Lines, text } from "../components/form";
+import { Select } from "../components/Select";
 import { getMessages, sendMessage, withdrawMessage } from "../server/settings";
 import * as ui from "../ui";
 
@@ -39,10 +40,7 @@ function Messages() {
       <form className={`${ui.card} gap-5`} onSubmit={submit}>
         <Field label="Titre" name="title" maxLength={100} required />
         <Lines label="Message" name="text" maxLength={2000} rows={5} required hint="Il arrive sous la cloche du tableau de bord de chacun, tout de suite." />
-        <label className={`${ui.field} sm:max-w-[280px]`}>
-          <span className={ui.fieldLabel}>Bouton vers une page</span>
-          <select name="path" className={ui.input}>{LINKS.map(([path, name]) => <option key={path} value={path}>{name}</option>)}</select>
-        </label>
+        <div className="sm:max-w-[280px]"><Select label="Bouton vers une page" name="path" options={LINKS.map(([value, name]) => ({ value, name }))} /></div>
         <Wrong>{error}</Wrong>
         <button className={`${ui.btn} justify-self-start`} disabled={busy}>Envoyer à tous</button>
       </form>

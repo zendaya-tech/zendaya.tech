@@ -191,12 +191,20 @@ export const tab =
 export const tabIcon =
   "grid h-7 w-13 place-items-center rounded-full transition-colors group-[.is-active]:bg-z-violet/12 [&_svg]:stroke-current";
 
-/** Menu du compte, sous le portrait. */
-export const menu =
-  "fixed inset-auto top-[58px] right-3 m-0 w-[min(300px,calc(100vw-24px))] rounded-[24px] border border-z-line bg-z-surface p-2 text-z-ink shadow-[0_8px_30px_rgba(32,33,36,0.18)] md:top-[68px] md:right-5";
+/** Ce qui s'ouvre par-dessus la page : listes déroulantes et menus (Headless UI). */
+export const floating =
+  "z-50 origin-top overflow-y-auto rounded-[20px] border border-z-line bg-z-surface p-1.5 text-z-ink shadow-[0_12px_40px_rgba(32,33,36,0.2)] outline-none transition duration-150 ease-out data-closed:scale-[0.97] data-closed:opacity-0 motion-reduce:transition-none";
+export const floatingItem =
+  "flex min-h-11 w-full cursor-pointer items-center gap-3 rounded-[14px] border-0 bg-transparent px-3 py-2 text-left text-[14.5px] text-z-ink no-underline select-none hover:text-z-ink data-focus:bg-z-surface-2 data-disabled:opacity-40";
 
-export const menuItem =
-  "flex min-h-11 w-full cursor-pointer items-center gap-3 rounded-[16px] border-0 bg-transparent px-3 text-left text-[14.5px] text-z-ink no-underline transition-colors hover:bg-z-surface-2 hover:text-z-ink [&_svg]:stroke-current";
+/** Une fenêtre au-dessus de la page, et le voile derrière elle. */
+export const veil = "fixed inset-0 bg-[#0c081ab8] transition duration-200 data-closed:opacity-0 motion-reduce:transition-none";
+export const dialog =
+  "w-full rounded-[28px] bg-z-surface text-z-ink shadow-[0_24px_80px_rgba(10,6,30,0.45)] transition duration-200 ease-out data-closed:translate-y-3 data-closed:scale-[0.98] data-closed:opacity-0 motion-reduce:transition-none";
+
+/** Le menu du compte et ses lignes. */
+export const menu = `${floating} w-[min(300px,calc(100vw-24px))] p-2`;
+export const menuItem = `${floatingItem} [&_svg]:stroke-current`;
 
 export const avatar =
   "grid size-9 flex-none place-items-center rounded-full bg-z-surface-2 object-cover text-[13px] font-[640] text-z-violet";

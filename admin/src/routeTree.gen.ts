@@ -18,6 +18,7 @@ import { Route as AppApplicationsRouteImport } from './routes/_app.applications'
 import { Route as AppArticlesRouteImport } from './routes/_app.articles'
 import { Route as AppBoutiqueRouteImport } from './routes/_app.boutique'
 import { Route as AppDemandesRouteImport } from './routes/_app.demandes'
+import { Route as AppEquipeRouteImport } from './routes/_app.equipe'
 import { Route as AppIaRouteImport } from './routes/_app.ia'
 import { Route as AppJournalRouteImport } from './routes/_app.journal'
 import { Route as AppKoraRouteImport } from './routes/_app.kora'
@@ -25,6 +26,7 @@ import { Route as AppMessagesRouteImport } from './routes/_app.messages'
 import { Route as AppOffresRouteImport } from './routes/_app.offres'
 import { Route as AppPaiementsRouteImport } from './routes/_app.paiements'
 import { Route as AppReglagesRouteImport } from './routes/_app.reglages'
+import { Route as AppRevendeursRouteImport } from './routes/_app.revendeurs'
 import { Route as AppUtilisateursRouteImport } from './routes/_app.utilisateurs'
 import { Route as AppUtilisateursIdRouteImport } from './routes/_app.utilisateurs_.$id'
 
@@ -72,6 +74,11 @@ const AppDemandesRoute = AppDemandesRouteImport.update({
   path: '/demandes',
   getParentRoute: () => AppRoute,
 } as any)
+const AppEquipeRoute = AppEquipeRouteImport.update({
+  id: '/equipe',
+  path: '/equipe',
+  getParentRoute: () => AppRoute,
+} as any)
 const AppIaRoute = AppIaRouteImport.update({
   id: '/ia',
   path: '/ia',
@@ -107,6 +114,11 @@ const AppReglagesRoute = AppReglagesRouteImport.update({
   path: '/reglages',
   getParentRoute: () => AppRoute,
 } as any)
+const AppRevendeursRoute = AppRevendeursRouteImport.update({
+  id: '/revendeurs',
+  path: '/revendeurs',
+  getParentRoute: () => AppRoute,
+} as any)
 const AppUtilisateursRoute = AppUtilisateursRouteImport.update({
   id: '/utilisateurs',
   path: '/utilisateurs',
@@ -127,6 +139,7 @@ export interface FileRoutesByFullPath {
   '/articles': typeof AppArticlesRoute
   '/boutique': typeof AppBoutiqueRoute
   '/demandes': typeof AppDemandesRoute
+  '/equipe': typeof AppEquipeRoute
   '/ia': typeof AppIaRoute
   '/journal': typeof AppJournalRoute
   '/kora': typeof AppKoraRoute
@@ -134,6 +147,7 @@ export interface FileRoutesByFullPath {
   '/offres': typeof AppOffresRoute
   '/paiements': typeof AppPaiementsRoute
   '/reglages': typeof AppReglagesRoute
+  '/revendeurs': typeof AppRevendeursRoute
   '/utilisateurs': typeof AppUtilisateursRoute
   '/utilisateurs/$id': typeof AppUtilisateursIdRoute
 }
@@ -145,6 +159,7 @@ export interface FileRoutesByTo {
   '/articles': typeof AppArticlesRoute
   '/boutique': typeof AppBoutiqueRoute
   '/demandes': typeof AppDemandesRoute
+  '/equipe': typeof AppEquipeRoute
   '/ia': typeof AppIaRoute
   '/journal': typeof AppJournalRoute
   '/kora': typeof AppKoraRoute
@@ -152,6 +167,7 @@ export interface FileRoutesByTo {
   '/offres': typeof AppOffresRoute
   '/paiements': typeof AppPaiementsRoute
   '/reglages': typeof AppReglagesRoute
+  '/revendeurs': typeof AppRevendeursRoute
   '/utilisateurs': typeof AppUtilisateursRoute
   '/': typeof AppIndexRoute
   '/utilisateurs/$id': typeof AppUtilisateursIdRoute
@@ -166,6 +182,7 @@ export interface FileRoutesById {
   '/_app/articles': typeof AppArticlesRoute
   '/_app/boutique': typeof AppBoutiqueRoute
   '/_app/demandes': typeof AppDemandesRoute
+  '/_app/equipe': typeof AppEquipeRoute
   '/_app/ia': typeof AppIaRoute
   '/_app/journal': typeof AppJournalRoute
   '/_app/kora': typeof AppKoraRoute
@@ -173,6 +190,7 @@ export interface FileRoutesById {
   '/_app/offres': typeof AppOffresRoute
   '/_app/paiements': typeof AppPaiementsRoute
   '/_app/reglages': typeof AppReglagesRoute
+  '/_app/revendeurs': typeof AppRevendeursRoute
   '/_app/utilisateurs': typeof AppUtilisateursRoute
   '/_app/': typeof AppIndexRoute
   '/_app/utilisateurs_/$id': typeof AppUtilisateursIdRoute
@@ -188,6 +206,7 @@ export interface FileRouteTypes {
     | '/articles'
     | '/boutique'
     | '/demandes'
+    | '/equipe'
     | '/ia'
     | '/journal'
     | '/kora'
@@ -195,6 +214,7 @@ export interface FileRouteTypes {
     | '/offres'
     | '/paiements'
     | '/reglages'
+    | '/revendeurs'
     | '/utilisateurs'
     | '/utilisateurs/$id'
   fileRoutesByTo: FileRoutesByTo
@@ -206,6 +226,7 @@ export interface FileRouteTypes {
     | '/articles'
     | '/boutique'
     | '/demandes'
+    | '/equipe'
     | '/ia'
     | '/journal'
     | '/kora'
@@ -213,6 +234,7 @@ export interface FileRouteTypes {
     | '/offres'
     | '/paiements'
     | '/reglages'
+    | '/revendeurs'
     | '/utilisateurs'
     | '/'
     | '/utilisateurs/$id'
@@ -226,6 +248,7 @@ export interface FileRouteTypes {
     | '/_app/articles'
     | '/_app/boutique'
     | '/_app/demandes'
+    | '/_app/equipe'
     | '/_app/ia'
     | '/_app/journal'
     | '/_app/kora'
@@ -233,6 +256,7 @@ export interface FileRouteTypes {
     | '/_app/offres'
     | '/_app/paiements'
     | '/_app/reglages'
+    | '/_app/revendeurs'
     | '/_app/utilisateurs'
     | '/_app/'
     | '/_app/utilisateurs_/$id'
@@ -308,6 +332,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppDemandesRouteImport
       parentRoute: typeof AppRoute
     }
+    '/_app/equipe': {
+      id: '/_app/equipe'
+      path: '/equipe'
+      fullPath: '/equipe'
+      preLoaderRoute: typeof AppEquipeRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/_app/ia': {
       id: '/_app/ia'
       path: '/ia'
@@ -357,6 +388,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppReglagesRouteImport
       parentRoute: typeof AppRoute
     }
+    '/_app/revendeurs': {
+      id: '/_app/revendeurs'
+      path: '/revendeurs'
+      fullPath: '/revendeurs'
+      preLoaderRoute: typeof AppRevendeursRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/_app/utilisateurs': {
       id: '/_app/utilisateurs'
       path: '/utilisateurs'
@@ -381,6 +419,7 @@ interface AppRouteChildren {
   AppArticlesRoute: typeof AppArticlesRoute
   AppBoutiqueRoute: typeof AppBoutiqueRoute
   AppDemandesRoute: typeof AppDemandesRoute
+  AppEquipeRoute: typeof AppEquipeRoute
   AppIaRoute: typeof AppIaRoute
   AppJournalRoute: typeof AppJournalRoute
   AppKoraRoute: typeof AppKoraRoute
@@ -388,6 +427,7 @@ interface AppRouteChildren {
   AppOffresRoute: typeof AppOffresRoute
   AppPaiementsRoute: typeof AppPaiementsRoute
   AppReglagesRoute: typeof AppReglagesRoute
+  AppRevendeursRoute: typeof AppRevendeursRoute
   AppUtilisateursRoute: typeof AppUtilisateursRoute
   AppIndexRoute: typeof AppIndexRoute
   AppUtilisateursIdRoute: typeof AppUtilisateursIdRoute
@@ -400,6 +440,7 @@ const AppRouteChildren: AppRouteChildren = {
   AppArticlesRoute: AppArticlesRoute,
   AppBoutiqueRoute: AppBoutiqueRoute,
   AppDemandesRoute: AppDemandesRoute,
+  AppEquipeRoute: AppEquipeRoute,
   AppIaRoute: AppIaRoute,
   AppJournalRoute: AppJournalRoute,
   AppKoraRoute: AppKoraRoute,
@@ -407,6 +448,7 @@ const AppRouteChildren: AppRouteChildren = {
   AppOffresRoute: AppOffresRoute,
   AppPaiementsRoute: AppPaiementsRoute,
   AppReglagesRoute: AppReglagesRoute,
+  AppRevendeursRoute: AppRevendeursRoute,
   AppUtilisateursRoute: AppUtilisateursRoute,
   AppIndexRoute: AppIndexRoute,
   AppUtilisateursIdRoute: AppUtilisateursIdRoute,

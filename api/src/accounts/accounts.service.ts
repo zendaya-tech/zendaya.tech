@@ -3,9 +3,10 @@ import { checkPassword, hashPassword } from "../common/crypto.js";
 import { Limit } from "../common/limit.js";
 import { Refusal } from "../common/refusal.js";
 import { AppConfig } from "../config/config.js";
-import type { Role, User } from "../generated/prisma/client.js";
+import type { TeamRole, User } from "../generated/prisma/client.js";
 import { type Db, isDuplicate, PrismaService } from "../prisma/prisma.service.js";
 import type { SignedIn } from "./session.guard.js";
+import { type Rights, withImplied } from "./team.js";
 import { TwoFactorService } from "./two-factor.service.js";
 
 export const MIN_PASSWORD = 10;
@@ -69,11 +70,22 @@ export class AccountsService {
   }
 
   isAdmin(user: Pick<User, "id" | "role">) {
-    return this.roleOf(user) === "admin";
+    return this.isOwner(user.id) || user.role === "admin";
   }
 
-  roleOf(user: Pick<User, "id" | "role">): Role {
-    return this.isOwner(user.id) ? "admin" : user.role;
+  /** Ce que ce compte peut faire dans la console : ses rôles, et ce qu'on lui a donné en plus. */
+  rightsOf(user: Pick<User, "id" | "role" | "permissions"> & { teamRoles: Pick<TeamRole, "permissions">[] }): Rights {
+    return this.isAdmin(user) ? "tout" : withImplied([...user.permissions, ...user.teamRoles.flatMap(({ permissions }) => permissions)]);
+  }
+
+  async rights(id: number, db: Db = this.prisma): Promise<Rights> {
+    const user = await db.user.findUnique({ where: { id }, select: { id: true, role: true, permissions: true, teamRoles: { select: { permissions: true } } } });
+    if (!user) throw new Refusal(401, "Ce compte n'existe plus.");
+    return this.rightsOf(user);
+  }
+
+  async inTeam(id: number) {
+    return (await this.rights(id)).length > 0;
   }
 
   /** Les conditions d'utilisation sont déjà acceptées : le formulaire ou SignUpDto l'exigent. */

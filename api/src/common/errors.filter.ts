@@ -1,5 +1,6 @@
 import { type ArgumentsHost, Catch, type ExceptionFilter, HttpException, Logger, NotFoundException } from "@nestjs/common";
-import type { Response } from "express";
+import type { Request, Response } from "express";
+import { errorPage, sendPage } from "../accounts/pages.js";
 import { Refusal } from "./refusal.js";
 
 /** Ce que l'appelant verra, quelle que soit l'erreur. Rien d'interne ne sort d'ici. */
@@ -27,6 +28,9 @@ export class ErrorsFilter implements ExceptionFilter {
     const refusal = explain(error);
     const { message, code } = refusal;
     if (response.headersSent) return void response.end();
+    // Un lien ouvert dans un navigateur (un téléchargement expiré…) : une page, pas du JSON.
+    const request = host.switchToHttp().getRequest<Request>();
+    if (request.method === "GET" && /^text\/html\b/.test(request.headers.accept ?? "")) return void sendPage(response, errorPage(message, refusal.getStatus()));
     response.status(refusal.getStatus()).json({ error: message, message, code });
   }
 }

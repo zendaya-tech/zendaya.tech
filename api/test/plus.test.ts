@@ -201,7 +201,7 @@ test("une connexion depuis un nouvel appareil prévient", async () => {
   assert.equal(sent(), 1);
 });
 
-test("la console veut un second facteur, et chaque rôle n'ouvre que sa partie", async () => {
+test("la console veut un second facteur, et chaque permission n'ouvre que sa partie", async () => {
   assert.deepEqual([(await signIn("boss", {}, "admin")).status, (await signIn("boss", {}, "admin")).body.code], [403, "strong"]);
   const plain = (await signIn("boss")).body.access;
   assert.equal((await call("GET", "/admin/me", undefined, plain)).status, 403, "la session du tableau de bord ne passe pas non plus");
@@ -210,22 +210,57 @@ test("la console veut un second facteur, et chaque rôle n'ouvre que sa partie",
     return (await signIn(name, { otp: totp(secret, step + 1) }, "admin")).body.access as string;
   };
   const boss = await code("boss");
-  assert.equal((await call("GET", "/admin/me", undefined, boss)).body.areas, "tout");
+  assert.equal((await call("GET", "/admin/me", undefined, boss)).body.rights, "tout");
   const opened: Record<string, string[]> = {
-    support: ["/me", "/inbox", "/metrics", "/users", "/tickets", "/leads"], comptable: ["/me", "/inbox", "/metrics", "/users", "/payments", "/plans", "/months", "/audience", "/export/payments"],
-    boutique: ["/me", "/inbox", "/metrics", "/shop"],
+    Support: ["/me", "/inbox", "/metrics", "/users", "/tickets", "/leads"], Comptabilité: ["/me", "/inbox", "/metrics", "/users", "/payments", "/plans", "/months", "/audience", "/export/payments"],
+    Boutique: ["/me", "/inbox", "/metrics", "/shop", "/store"],
   };
-  const all = ["/me", "/inbox", "/metrics", "/users", "/tickets", "/leads", "/payments", "/plans", "/months", "/audience", "/export/payments", "/shop", "/audit", "/clients", "/ai", "/export/users", "/export/audit"];
-  for (const [role, mine] of Object.entries(opened)) {
+  const all = ["/me", "/inbox", "/metrics", "/users", "/tickets", "/leads", "/payments", "/plans", "/months", "/audience", "/export/payments", "/shop", "/store", "/team", "/pay", "/news", "/notices", "/kora", "/audit", "/clients", "/ai", "/export/users", "/export/audit"];
+  const team = async () => (await call("GET", "/admin/team", undefined, boss)).body;
+  const give = (id: number, body: object, by = boss) => call("PUT", `/admin/users/${id}/access`, { admin: false, roles: [], permissions: [], ...body }, by);
+  for (const [name, mine] of Object.entries(opened)) {
+    const role = name.normalize("NFD").replace(/[^a-z]/gi, "").toLowerCase();
     await signUp(role);
     const id = await idOf(role);
-    assert.equal((await call("PATCH", `/admin/users/${id}`, { role }, boss)).body.role, role);
+    const known = (await team()).roles.find((one: Any) => one.name === name);
+    assert.deepEqual((await give(id, { roles: [known.id] })).body.roles, [{ id: known.id, name }]);
     const access = await code(role);
     for (const path of all) assert.equal((await call("GET", `/admin${path}`, undefined, access)).status, mine.includes(path) ? 200 : 403, `${role} ${path}`);
-    assert.equal((await call("PATCH", `/admin/users/${id}`, { role: "admin" }, access)).status, 403, "personne ne se nomme soi-même");
+    assert.equal((await give(id, { admin: true }, access)).status, 403, "personne ne se nomme soi-même");
     assert.equal((await call("PATCH", "/admin/users/2", { suspended: true }, access)).status, 403);
   }
-  assert.equal((await call("PATCH", "/admin/users/2", { role: "roi" }, boss)).status, 400);
+  assert.equal((await give(2, { permissions: ["tout"] })).status, 400);
+  assert.equal((await give(2, { roles: [999] })).status, 400);
+
+  // Une personne qui gère l'équipe ne donne, ne retire et ne touche que ce qu'elle a elle-même.
+  await signUp("rh");
+  await signUp("stagiaire");
+  const [rh, stagiaire] = [await idOf("rh"), await idOf("stagiaire")];
+  await give(rh, { permissions: ["equipe.gerer", "aide.repondre"] });
+  const hers = await code("rh");
+  const role = (body: object, by = hers, id = "") => call(id ? "PUT" : "POST", `/admin/team/roles${id}`, { name: "Accueil", about: "", permissions: ["aide.repondre"], ...body }, by);
+  assert.deepEqual((await call("GET", "/admin/me", undefined, hers)).body.rights.sort(), ["aide.repondre", "comptes.voir", "equipe.gerer"], "gérer l'équipe laisse voir les comptes");
+  assert.equal((await role({ permissions: [] })).status, 400);
+  assert.equal((await role({ permissions: ["reglages.gerer"] })).status, 403, "un rôle plus fort que soi");
+  const made = (await role({})).body.id;
+  assert.equal((await role({})).status, 409, "un nom, un rôle");
+  const comptable = (await team()).roles.find((one: Any) => one.name === "Comptabilité").id;
+  assert.equal((await role({ permissions: ["aide.repondre"], name: "Vidé" }, hers, `/${comptable}`)).status, 403, "ni affaiblir un rôle plus fort");
+  assert.equal((await call("DELETE", `/admin/team/roles/${comptable}`, undefined, hers)).status, 403);
+  assert.equal((await give(stagiaire, { roles: [made] }, hers)).status, 200);
+  assert.equal((await give(stagiaire, { roles: [made, comptable] }, hers)).status, 403);
+  assert.equal((await give(stagiaire, { permissions: ["ia.gerer"] }, hers)).status, 403);
+  assert.equal((await give(stagiaire, { admin: true }, hers)).status, 403);
+  assert.equal((await give(rh, { permissions: ["ia.gerer"] }, hers)).status, 409, "ni son propre compte");
+  assert.equal((await give(await idOf("comptabilite"), {}, hers)).status, 403, "ni quelqu'un qui a plus de droits");
+  assert.equal((await give(await idOf("boss"), {}, hers)).status, 409, "ni le propriétaire");
+  const his = await code("stagiaire");
+  assert.equal((await call("GET", "/admin/tickets", undefined, his)).status, 200);
+  assert.equal((await call("GET", "/admin/metrics", undefined, his)).body.accounts, 0, "un chiffre d'une partie fermée ne sort pas");
+  await call("DELETE", `/admin/team/roles/${made}`, undefined, hers);
+  assert.equal((await call("GET", "/admin/tickets", undefined, his)).status, 403, "le rôle supprimé se ferme tout de suite");
+  assert.ok((await call("GET", "/admin/audit?q=R%C3%B4le%20supprim%C3%A9", undefined, boss)).body.entries.length === 1);
+  await give(rh, {});
 
   // Un tableur exécuterait ce nom.
   await signUp("mal");

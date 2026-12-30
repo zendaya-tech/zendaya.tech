@@ -25,27 +25,33 @@ export const removeNews = createServerFn({ method: "POST" })
 
 // --- La boutique de Zendaya ---
 
+/** En vente ; montré avant sa sortie ; montré sans stock. */
+export type ProductState = "vente" | "bientot" | "fini";
 export type ProductFields = {
   name: string; name_en: string; about: string; about_en: string; category: string;
-  price: number; options: string[]; stock: number | null; hidden: boolean;
+  price: number; options: string[]; stock: number | null; hidden: boolean; state: ProductState;
+  /** Avec un code de revendeur : la réduction du client et la commission, en pour cent. */
+  resale_off: number; resale_cut: number;
 };
 /** `file` : ce qui se télécharge après l'achat. */
-export type Product = ProductFields & { id: number; photo: string; file: { type: string; size: number } | null };
+export type Product = ProductFields & { id: number; photo: string; file: { type: string; size: number } | null; prices: { price: number; date: string }[] };
 export type PurchaseStatus = "nouvelle" | "confirmee" | "livree" | "annulee";
 export type Purchase = {
   id: number; name: string; contact: string; place: string; note: string; total: number; euros: number | null; status: PurchaseStatus; date: string;
   /** Payée en ligne ; `test` : sur un compte d'essai. `account` : le numéro du compte, s'il y en a un. */
   paid: boolean; test: boolean; account: number | null;
   lines: { name: string; option: string; count: number; price: number }[];
+  /** Le compte du revendeur, ce que son code a fait gagner au client, et sa commission. */
+  reseller: number | null; saved: number; commission: number;
 };
 
 /** Les photos sont publiques : le navigateur les prend chez l'API. */
 const PUBLIC = process.env.ZENDAYA_API_PUBLIC_URL || (process.env.NODE_ENV === "production" ? "https://api.zendaya.tech" : "http://127.0.0.1:3003");
 
 export const getStore = createServerFn({ method: "GET" }).handler(async () => {
-  const { products, purchases } = await api<{ products: Product[]; purchases: (Omit<Purchase, "date"> & { at: number })[] }>("/admin/store");
+  const { products, purchases } = await api<{ products: (Omit<Product, "prices"> & { prices: { price: number; at: number }[] })[]; purchases: (Omit<Purchase, "date"> & { at: number })[] }>("/admin/store");
   return {
-    products: products.map((one) => ({ ...one, photo: one.photo && PUBLIC + one.photo })),
+    products: products.map((one): Product => ({ ...one, photo: one.photo && PUBLIC + one.photo, prices: one.prices.map(({ price, at }) => ({ price, date: moment(at) })) })),
     purchases: purchases.map(({ at, ...one }): Purchase => ({ ...one, date: moment(at) })),
   };
 });

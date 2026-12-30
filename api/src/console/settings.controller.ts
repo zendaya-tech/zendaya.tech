@@ -1,6 +1,7 @@
 import { Body, Controller, Delete, Get, HttpCode, Param, Post, Put, UseGuards } from "@nestjs/common";
 import { AccountsService } from "../accounts/accounts.service.js";
 import { AdminGuard, Me, type SignedIn } from "../accounts/session.guard.js";
+import { Needs } from "../accounts/team.js";
 import { Id, Slug } from "../common/params.js";
 import { MailService } from "../mail/mail.service.js";
 import { NoticesService } from "../notices/notices.service.js";
@@ -14,8 +15,7 @@ const done = { ok: true };
 /**
  * Les moyens de paiement, le service d'e-mails, les messages à tous et la
  * bande d'actualités du site.
- * Sans `@Needs` : réservé à l'administrateur. Le journal dit qu'une clé a
- * changé, jamais laquelle.
+ * Le journal dit qu'une clé a changé, jamais laquelle.
  */
 @Controller("api/admin")
 @UseGuards(AdminGuard)
@@ -29,11 +29,13 @@ export class SettingsController {
   // --- Paiement ---
 
   @Get("pay")
+  @Needs("reglages.gerer")
   pay() {
     return this.cash.console();
   }
 
   @Put("pay")
+  @Needs("reglages.gerer")
   routes(@Me() me: SignedIn, @Body() body: PayRoutesDto) {
     return this.audit.record(me.userId, async (db, note) => {
       await this.cash.setRoutes(body, db);
@@ -43,6 +45,7 @@ export class SettingsController {
   }
 
   @Put("pay/providers/:id")
+  @Needs("reglages.gerer")
   keys(@Me() me: SignedIn, @Param("id", Slug) id: string, @Body() { keys, test }: PayKeysDto) {
     return this.audit.record(me.userId, async (db, note) => {
       const made = await this.cash.setKeys(id, keys, test, db);
@@ -52,6 +55,7 @@ export class SettingsController {
   }
 
   @Delete("pay/providers/:id")
+  @Needs("reglages.gerer")
   forget(@Me() me: SignedIn, @Param("id", Slug) id: string) {
     return this.audit.record(me.userId, async (db, note) => {
       await this.cash.forget(id, db);
@@ -61,6 +65,7 @@ export class SettingsController {
   }
 
   @Post("pay/providers/:id/try")
+  @Needs("reglages.gerer")
   @HttpCode(200)
   async tryKeys(@Param("id", Slug) id: string) {
     await this.cash.probe(id);
@@ -70,11 +75,13 @@ export class SettingsController {
   // --- E-mails ---
 
   @Get("mail")
+  @Needs("reglages.gerer")
   mailState() {
     return this.mail.console();
   }
 
   @Put("mail")
+  @Needs("reglages.gerer")
   async setMail(@Me() me: SignedIn, @Body() body: MailServerDto) {
     await this.audit.record(me.userId, async (db, note) => {
       await this.mail.set(body, db);
@@ -85,6 +92,7 @@ export class SettingsController {
   }
 
   @Delete("mail")
+  @Needs("reglages.gerer")
   async forgetMail(@Me() me: SignedIn) {
     await this.audit.record(me.userId, async (db, note) => {
       await this.mail.forget(db);
@@ -95,6 +103,7 @@ export class SettingsController {
   }
 
   @Post("mail/try")
+  @Needs("reglages.gerer")
   @HttpCode(200)
   async tryMail(@Me() me: SignedIn) {
     const { email } = await this.accounts.user(me.userId);
@@ -105,11 +114,13 @@ export class SettingsController {
   // --- Messages à tous les comptes ---
 
   @Get("notices")
+  @Needs("messages.envoyer")
   sent() {
     return this.notices.sent();
   }
 
   @Post("notices")
+  @Needs("messages.envoyer")
   @HttpCode(200)
   send(@Me() me: SignedIn, @Body() { title, text, path }: NoticeDto) {
     return this.audit.record(me.userId, async (db, note) => {
@@ -120,6 +131,7 @@ export class SettingsController {
   }
 
   @Delete("notices/:id")
+  @Needs("messages.envoyer")
   withdraw(@Me() me: SignedIn, @Param("id", Id) id: number) {
     return this.audit.record(me.userId, async (db, note) => {
       await note("Message retiré", await this.notices.withdraw(id, db));
@@ -130,11 +142,13 @@ export class SettingsController {
   // --- La bande de zendaya.tech ---
 
   @Get("news")
+  @Needs("actualites.gerer")
   news() {
     return this.site.all();
   }
 
   @Post("news")
+  @Needs("actualites.gerer")
   @HttpCode(200)
   addNews(@Me() me: SignedIn, @Body() body: NewsDto) {
     return this.audit.record(me.userId, async (db, note) => {
@@ -145,6 +159,7 @@ export class SettingsController {
   }
 
   @Put("news/:id")
+  @Needs("actualites.gerer")
   editNews(@Me() me: SignedIn, @Param("id", Id) id: number, @Body() body: NewsDto) {
     return this.audit.record(me.userId, async (db, note) => {
       await this.site.edit(id, body, db);
@@ -154,6 +169,7 @@ export class SettingsController {
   }
 
   @Delete("news/:id")
+  @Needs("actualites.gerer")
   removeNews(@Me() me: SignedIn, @Param("id", Id) id: number) {
     return this.audit.record(me.userId, async (db, note) => {
       await note("Actualité retirée", await this.site.remove(id, db));

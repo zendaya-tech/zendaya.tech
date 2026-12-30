@@ -1,7 +1,8 @@
 import logo from "@zendaya/theme/logo.png";
 import { Link } from "@tanstack/react-router";
 import { signOut } from "../server/auth";
-import { useId, useRef, useState } from "react";
+import { Menu, MenuButton, MenuItem, MenuItems } from "@headlessui/react";
+import { useId, useState } from "react";
 import { usePrefs, useSetPref, useT } from "../i18n";
 import * as ui from "../ui";
 import type { CSSProperties, ReactNode } from "react";
@@ -109,6 +110,18 @@ const nav = [
       <>
         <rect x="2.6" y="4.6" width="14.8" height="10.8" rx="2" />
         <path d="M2.6 8.4h14.8M5.8 12.2h3" />
+      </>
+    ),
+  },
+  {
+    to: "/revendeur",
+    label: "Revendeur",
+    tint: "#0f7a6c",
+    keywords: "revendre commission code lien gagner argent parrain client",
+    icon: (
+      <>
+        <path d="M3 9.2V4.6A1.6 1.6 0 0 1 4.6 3h4.6a2 2 0 0 1 1.4.6l5.8 5.8a2 2 0 0 1 0 2.8l-4.2 4.2a2 2 0 0 1-2.8 0L3.6 10.6A2 2 0 0 1 3 9.2Z" />
+        <path d="M6.8 6.8h.01" strokeWidth="2.6" />
       </>
     ),
   },
@@ -251,50 +264,59 @@ export function Brand({ label }: { label: string }) {
   );
 }
 
-/** Portrait, et le menu qu'il ouvre. Le navigateur le ferme d'un clic dehors ou avec Échap. */
+/** Portrait, et le menu qu'il ouvre. */
 function Compte({ account }: { account: Account }) {
   const t = useT();
   const { language, dark } = usePrefs();
   const setPref = useSetPref();
-  const menu = useRef<HTMLDivElement>(null);
   return (
-    <>
-      <button type="button" className={ui.iconBtn} popoverTarget="menu-compte" aria-label={t("Votre compte")}>
+    <Menu>
+      <MenuButton className={ui.iconBtn} aria-label={t("Votre compte")}>
         {account.avatarUrl ? (
           <img className={ui.avatar} src={account.avatarUrl} alt="" width={36} height={36} />
         ) : (
           <span className={ui.avatar}>{account.initials}</span>
         )}
-      </button>
-      <div ref={menu} id="menu-compte" popover="auto" className={ui.menu}>
+      </MenuButton>
+      <MenuItems transition anchor={{ to: "bottom end", gap: 6, padding: 12 }} className={ui.menu}>
         <div className="mb-1 grid gap-0.5 border-b border-z-line px-3 pt-2 pb-3">
           <strong className={`${ui.truncate} text-[15px] font-[560]`}>{account.name}</strong>
           <span className={`${ui.truncate} text-[13px] text-z-muted`}>{account.email}</span>
         </div>
-        <Link to="/profil" className={ui.menuItem} onClick={() => menu.current?.hidePopover()}>
-          <Icon>{nav[1].icon}</Icon>
-          {t("Gérer mon profil")}
-        </Link>
-        {nav.slice(TABS).map((item) => (
-          <Link key={item.to} to={item.to} className={ui.menuItem} onClick={() => menu.current?.hidePopover()}>
-            <Icon>{item.icon}</Icon>
-            {t(item.label)}
+        <MenuItem>
+          <Link to="/profil" className={ui.menuItem}>
+            <Icon>{nav[1].icon}</Icon>
+            {t("Gérer mon profil")}
           </Link>
+        </MenuItem>
+        {nav.slice(TABS).map((item) => (
+          <MenuItem key={item.to}>
+            <Link to={item.to} className={ui.menuItem}>
+              <Icon>{item.icon}</Icon>
+              {t(item.label)}
+            </Link>
+          </MenuItem>
         ))}
-        <button type="button" className={ui.menuItem} onClick={() => void setPref("theme", dark ? "light" : "dark")}>
-          <Icon>{dark ? sun : moon}</Icon>
-          {t(dark ? "Thème clair" : "Thème sombre")}
-        </button>
-        <button type="button" className={ui.menuItem} onClick={() => void setPref("langue", language === "en" ? "fr" : "en")}>
-          <Icon>{globe}</Icon>
-          {language === "en" ? "Français" : "English"}
-        </button>
-        <button type="button" className={ui.menuItem} onClick={() => void leave()}>
-          <Icon>{exit}</Icon>
-          {t("Se déconnecter")}
-        </button>
-      </div>
-    </>
+        <MenuItem>
+          <button type="button" className={ui.menuItem} onClick={() => void setPref("theme", dark ? "light" : "dark")}>
+            <Icon>{dark ? sun : moon}</Icon>
+            {t(dark ? "Thème clair" : "Thème sombre")}
+          </button>
+        </MenuItem>
+        <MenuItem>
+          <button type="button" className={ui.menuItem} onClick={() => void setPref("langue", language === "en" ? "fr" : "en")}>
+            <Icon>{globe}</Icon>
+            {language === "en" ? "Français" : "English"}
+          </button>
+        </MenuItem>
+        <MenuItem>
+          <button type="button" className={ui.menuItem} onClick={() => void leave()}>
+            <Icon>{exit}</Icon>
+            {t("Se déconnecter")}
+          </button>
+        </MenuItem>
+      </MenuItems>
+    </Menu>
   );
 }
 

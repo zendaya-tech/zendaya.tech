@@ -28,10 +28,19 @@ const t = translate(locale);
               <Currency />
               <ul class="cart__lines" data-lines></ul>
               <p class="cart__total"><span>{t("Total", "Total")}<span data-delivery>{t(", sans la livraison", ", before delivery")}</span></span> <strong data-total><span data-price="xaf"></span><span data-price="eur"></span></strong></p>
+              <p class="store__code" data-code hidden><span></span> <button type="button" class="studio-link">{t("Retirer le code", "Remove the code")}</button></p>
+              <details class="cart__code" data-ask>
+                <summary>{t("J’ai un code de revendeur", "I have a reseller code")}</summary>
+                <form data-code-form>
+                  <label><span>{t("Code de revendeur", "Reseller code")}</span><input name="code" required maxlength="16" autocomplete="off" autocapitalize="characters" spellcheck="false" /></label>
+                  <button class="card__button">{t("Appliquer", "Apply")}</button>
+                  <p class="cart__error" role="alert"></p>
+                </form>
+              </details>
             </div>
             <div class="cart__form" data-digital hidden>
               <h2>{t("Commander", "Place your order")}</h2>
-              <p>{t("Votre panier contient un fichier à télécharger. Avec votre compte Zendaya, vous le retrouvez à tout moment dans Mes achats.", "Your cart contains a file to download. With your Zendaya account, you can find it any time in My purchases.")}</p>
+              <p data-why>{t("Votre panier contient un fichier à télécharger. Avec votre compte Zendaya, vous le retrouvez à tout moment dans Mes achats.", "Your cart contains a file to download. With your Zendaya account, you can find it any time in My purchases.")}</p>
               <a class="card__button" data-account>{t("Continuer avec mon compte", "Continue with my account")}</a>
             </div>
             <form class="cart__form" data-order>
@@ -51,9 +60,9 @@ const t = translate(locale);
         <template data-line>
           <li>
             <img alt="" width="96" height="72" />
-            <div><strong></strong><span data-option></span><span data-gone hidden>{t("N’est plus en vente", "No longer available")}</span></div>
+            <div><strong></strong><span data-option></span><span data-kept hidden></span><span data-gone hidden>{t("N’est plus en vente", "No longer available")}</span></div>
             <input type="number" min="1" inputmode="numeric" />
-            <p><span data-price="xaf"></span><span data-price="eur"></span></p>
+            <p data-line-price><span data-price="xaf"></span><span data-price="eur"></span></p>
             <button type="button" class="studio-link">{t("Retirer", "Remove")}</button>
           </li>
         </template>
@@ -63,7 +72,7 @@ const t = translate(locale);
   <Footer />
   <script>
     import { API_URL } from "../config";
-    import { accountHref, fillPrice, MOST, nameOf, photoOf, products, readCart, sizeOf, t, writeCart, type Product } from "../scripts/store";
+    import { accountHref, cleanCode, fillPrice, keptPrice, locale, MOST, nameOf, photoOf, products, readCart, reduced, sizeOf, t, validCode, writeCart, writeCode, type Line, type Product } from "../scripts/store";
     const state = document.querySelector<HTMLElement>("[data-state]")!;
     const full = document.querySelector<HTMLElement>("[data-full]")!;
     const member = document.querySelector<HTMLElement>("[data-digital]")!;
@@ -73,6 +82,7 @@ const t = translate(locale);
     const error = form.querySelector<HTMLElement>("[data-error]")!;
     const send = form.querySelector("button")!;
     let known = new Map<number, Product>();
+    let ready = false;
     // Le même envoi, répété après une coupure, ne fait qu'une commande ; un panier changé en fait une autre.
     let key = crypto.randomUUID();
 
@@ -82,42 +92,62 @@ const t = translate(locale);
       state.querySelector("p")!.textContent = text;
       state.querySelector("a")!.hidden = !shop;
     }
-    // Le compte rend le panier par ici, pour le changer. Il part avec la personne : il ne reste pas en double.
+    // Le compte rend le panier par ici, pour le changer.
     const back = new URLSearchParams(location.hash.slice(1)).get("panier");
     if (back) {
       try { localStorage.setItem("panier", back); } catch { /* navigation privée */ }
       writeCart(readCart());
       history.replaceState(null, "", location.pathname);
     }
-    for (const link of document.querySelectorAll<HTMLAnchorElement>("[data-account]")) link.addEventListener("click", (event) => {
+    let code = "";
+    const priceOf = (line: Line, one: Product) => { const { price } = keptPrice(line, one); return code ? reduced(price, one.resale_off) : price; };
+    const total = () => fillPrice(document.querySelector("[data-total]")!, readCart().flatMap((line) => { const one = known.get(line.id); return one ? [{ price: priceOf(line, one), count: line.count }] : []; }));
+
+    const applied = document.querySelector<HTMLElement>("[data-code]")!;
+    const asking = document.querySelector<HTMLElement>("[data-ask]")!;
+    const codeForm = document.querySelector<HTMLFormElement>("[data-code-form]")!;
+    applied.querySelector("button")!.addEventListener("click", () => { writeCode(""); code = ""; draw(); });
+    codeForm.addEventListener("submit", async (event) => {
       event.preventDefault();
-      const href = accountHref(readCart());
-      writeCart([]);
-      location.assign(href);
+      writeCode(cleanCode(codeForm.querySelector("input")!.value));
+      code = await validCode();
+      codeForm.querySelector("[role=alert]")!.textContent = code ? "" : t("Ce code n’existe pas, ou il ne sert plus.", "This code does not exist, or no longer works.");
+      if (code) codeForm.reset();
+      draw();
     });
-    const total = () => fillPrice(document.querySelector("[data-total]")!, readCart().flatMap(({ id, count }) => { const one = known.get(id); return one ? [{ price: one.price, count }] : []; }));
 
     function draw() {
       const cart = readCart();
-      if (cart.length === 0) return say(t("Votre panier est vide.", "Your cart is empty."));
+      // Sans article en vente, le dire : sinon on cherche ce qu'on a mal fait.
+      if (cart.length === 0) return known.size === 0 && ready
+        ? say(t("Votre panier est vide : la boutique n’a pas encore d’article en vente. Les premiers arrivent bientôt.", "Your cart is empty: the shop has nothing on sale yet. The first ones are coming soon."), false)
+        : say(t("Votre panier est vide. Choisissez un article dans la boutique, il s’affichera ici.", "Your cart is empty. Pick an item in the shop and it will show up here."));
       state.hidden = true;
       full.hidden = false;
       const digital = cart.some(({ id }) => known.get(id)?.file);
-      member.hidden = !digital;
-      form.hidden = digital;
+      // Un code se compte par compte : sans compte, il ne peut pas servir.
+      member.hidden = !digital && !code;
+      form.hidden = digital || code !== "";
+      member.querySelector("[data-why]")!.textContent = digital
+        ? t("Votre panier contient un fichier à télécharger. Avec votre compte Zendaya, vous le retrouvez à tout moment dans Mes achats.", "Your cart contains a file to download. With your Zendaya account, you can find it any time in My purchases.")
+        : t("Votre code de revendeur sert avec un compte Zendaya, trois achats au plus.", "Your reseller code works with a Zendaya account, for three purchases at most.");
+      applied.hidden = !code;
+      asking.hidden = code !== "";
+      applied.querySelector("span")!.textContent = t(`Code revendeur ${code} appliqué.`, `Reseller code ${code} applied.`);
       document.querySelector<HTMLElement>("[data-delivery]")!.hidden = cart.every(({ id }) => known.get(id)?.file);
       for (const link of document.querySelectorAll<HTMLAnchorElement>("[data-account]")) link.href = accountHref(cart);
-      list.replaceChildren(...cart.map(({ id, option, count }) => {
+      list.replaceChildren(...cart.map((line) => {
+        const { id, option, count } = line;
         const row = (model.content.cloneNode(true) as DocumentFragment).firstElementChild as HTMLElement;
         const one = known.get(id);
-        const same = (line: { id: number; option: string }) => line.id === id && line.option === option;
+        const same = (other: Line) => other.id === id && other.option === option;
         const name = one ? nameOf(one) : t("Article", "Item");
         row.querySelector("strong")!.textContent = name;
         row.querySelector("[data-option]")!.textContent = one?.file ? `${one.file.type} · ${sizeOf(one.file.size)}` : option;
         const field = row.querySelector("input")!;
         const remove = row.querySelector("button")!;
         remove.setAttribute("aria-label", t(`Retirer ${name} ${option}`, `Remove ${name} ${option}`));
-        remove.addEventListener("click", () => { key = crypto.randomUUID(); writeCart(readCart().filter((line) => !same(line))); draw(); });
+        remove.addEventListener("click", () => { key = crypto.randomUUID(); writeCart(readCart().filter((other) => !same(other))); draw(); });
         if (!one) {
           row.querySelector<HTMLElement>("[data-gone]")!.hidden = false;
           row.querySelector("img")!.style.visibility = "hidden";
@@ -125,7 +155,15 @@ const t = translate(locale);
           return row;
         }
         row.querySelector("img")!.src = photoOf(one);
-        fillPrice(row, [{ price: one.price, count }]);
+        const priced = row.querySelector("[data-line-price]")!;
+        fillPrice(priced, [{ price: priceOf(line, one), count }]);
+        const { since } = keptPrice(line, one);
+        const kept = row.querySelector<HTMLElement>("[data-kept]")!;
+        kept.hidden = since === null;
+        if (since) {
+          const day = since.toLocaleDateString(locale, { day: "numeric", month: "long" });
+          kept.textContent = t(`Prix du ${day} gardé : l’article a augmenté depuis.`, `Price of ${day} kept: the item has gone up since.`);
+        }
         field.hidden = one.file !== null;
         field.value = String(count);
         field.max = String(Math.max(1, Math.min(MOST, one.stock ?? MOST)));
@@ -134,8 +172,8 @@ const t = translate(locale);
           const wanted = Math.min(Number(field.max), Math.max(1, Math.trunc(Number(field.value)) || 1));
           field.value = String(wanted);
           key = crypto.randomUUID();
-          writeCart(readCart().map((line) => (same(line) ? { ...line, count: wanted } : line)));
-          fillPrice(row, [{ price: one.price, count: wanted }]);
+          writeCart(readCart().map((other) => (same(other) ? { ...other, count: wanted } : other)));
+          fillPrice(priced, [{ price: priceOf(line, one), count: wanted }]);
           total();
         });
         return row;
@@ -169,8 +207,7 @@ const t = translate(locale);
       }
     });
 
-    if (readCart().length === 0) draw();
-    else products().then((all) => { known = new Map(all.map((one) => [one.id, one])); draw(); })
-      .catch(() => say(t("La boutique ne répond pas. Votre panier est gardé : rechargez la page dans un instant.", "The shop is not responding. Your cart is saved: reload the page in a moment."), false));
+    Promise.all([products(), validCode()]).then(([all, valid]) => { known = new Map(all.filter((one) => one.state === "vente").map((one) => [one.id, one])); code = valid; ready = true; draw(); })
+      .catch(() => readCart().length === 0 ? draw() : say(t("La boutique ne répond pas. Votre panier est gardé : rechargez la page dans un instant.", "The shop is not responding. Your cart is saved: reload the page in a moment."), false));
   </script>
 </BaseLayout>

@@ -10,6 +10,7 @@ import Plans from "../abonnements.astro";
 import Store from "../boutique.astro";
 import Cart from "../panier.astro";
 import Services from "../services/index.astro";
+import Missing from "../404.astro";
 import Service from "../services/[service].astro";
 import { locales } from "../../i18n";
 import { pages, servicePages } from "../../pages";
@@ -19,6 +20,8 @@ export function getStaticPaths() {
   return locales.flatMap((locale) => [
     ...pages.map((page) => ({ params: { locale, page }, props: { service: null } })),
     ...servicePages.map(({ page, service }) => ({ params: { locale, page }, props: { service } })),
+    // Servie par nginx quand rien ne répond à l'adresse demandée. Elle n'est pas dans le plan du site.
+    { params: { locale, page: "404" }, props: { service: null } },
   ]);
 }
 
@@ -28,6 +31,7 @@ const page = Astro.params.page;
 ---
 
 {service ? <Service service={service} /> :
+  page === "404" ? <Missing /> :
   page === "about" ? <About /> :
   page === "logos" ? <Logos /> :
   page === "cgu" ? <Terms /> :

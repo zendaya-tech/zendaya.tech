@@ -27,6 +27,7 @@ import { Route as AppCommandeRouteImport } from './routes/_app.commande'
 import { Route as AppNotificationsRouteImport } from './routes/_app.notifications'
 import { Route as AppPaiementsRouteImport } from './routes/_app.paiements'
 import { Route as AppProfilRouteImport } from './routes/_app.profil'
+import { Route as AppRevendeurRouteImport } from './routes/_app.revendeur'
 import { Route as AppSecuriteRouteImport } from './routes/_app.securite'
 
 const AppRoute = AppRouteImport.update({
@@ -118,6 +119,11 @@ const AppProfilRoute = AppProfilRouteImport.update({
   path: '/profil',
   getParentRoute: () => AppRoute,
 } as any)
+const AppRevendeurRoute = AppRevendeurRouteImport.update({
+  id: '/revendeur',
+  path: '/revendeur',
+  getParentRoute: () => AppRoute,
+} as any)
 const AppSecuriteRoute = AppSecuriteRouteImport.update({
   id: '/securite',
   path: '/securite',
@@ -142,6 +148,7 @@ export interface FileRoutesByFullPath {
   '/notifications': typeof AppNotificationsRoute
   '/paiements': typeof AppPaiementsRoute
   '/profil': typeof AppProfilRoute
+  '/revendeur': typeof AppRevendeurRoute
   '/securite': typeof AppSecuriteRoute
 }
 export interface FileRoutesByTo {
@@ -161,6 +168,7 @@ export interface FileRoutesByTo {
   '/notifications': typeof AppNotificationsRoute
   '/paiements': typeof AppPaiementsRoute
   '/profil': typeof AppProfilRoute
+  '/revendeur': typeof AppRevendeurRoute
   '/securite': typeof AppSecuriteRoute
   '/': typeof AppIndexRoute
 }
@@ -183,6 +191,7 @@ export interface FileRoutesById {
   '/_app/notifications': typeof AppNotificationsRoute
   '/_app/paiements': typeof AppPaiementsRoute
   '/_app/profil': typeof AppProfilRoute
+  '/_app/revendeur': typeof AppRevendeurRoute
   '/_app/securite': typeof AppSecuriteRoute
   '/_app/': typeof AppIndexRoute
 }
@@ -206,6 +215,7 @@ export interface FileRouteTypes {
     | '/notifications'
     | '/paiements'
     | '/profil'
+    | '/revendeur'
     | '/securite'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -225,6 +235,7 @@ export interface FileRouteTypes {
     | '/notifications'
     | '/paiements'
     | '/profil'
+    | '/revendeur'
     | '/securite'
     | '/'
   id:
@@ -246,6 +257,7 @@ export interface FileRouteTypes {
     | '/_app/notifications'
     | '/_app/paiements'
     | '/_app/profil'
+    | '/_app/revendeur'
     | '/_app/securite'
     | '/_app/'
   fileRoutesById: FileRoutesById
@@ -390,6 +402,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppProfilRouteImport
       parentRoute: typeof AppRoute
     }
+    '/_app/revendeur': {
+      id: '/_app/revendeur'
+      path: '/revendeur'
+      fullPath: '/revendeur'
+      preLoaderRoute: typeof AppRevendeurRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/_app/securite': {
       id: '/_app/securite'
       path: '/securite'
@@ -409,6 +428,7 @@ interface AppRouteChildren {
   AppNotificationsRoute: typeof AppNotificationsRoute
   AppPaiementsRoute: typeof AppPaiementsRoute
   AppProfilRoute: typeof AppProfilRoute
+  AppRevendeurRoute: typeof AppRevendeurRoute
   AppSecuriteRoute: typeof AppSecuriteRoute
   AppIndexRoute: typeof AppIndexRoute
 }
@@ -422,6 +442,7 @@ const AppRouteChildren: AppRouteChildren = {
   AppNotificationsRoute: AppNotificationsRoute,
   AppPaiementsRoute: AppPaiementsRoute,
   AppProfilRoute: AppProfilRoute,
+  AppRevendeurRoute: AppRevendeurRoute,
   AppSecuriteRoute: AppSecuriteRoute,
   AppIndexRoute: AppIndexRoute,
 }

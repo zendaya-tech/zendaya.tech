@@ -79,13 +79,8 @@ export class PaymentsService {
     return db.subscription.findUnique({ where: { userId }, include: { plan: true } });
   }
 
-  /** L'équipe peut payer sur un compte d'essai ; les autres ne le voient pas. */
-  private async inTeam(userId: number) {
-    return this.accounts.roleOf(await this.accounts.user(userId)) !== "member";
-  }
-
-  async buy(userId: number, slug: string, months: number, seats: number, method: Method | undefined, zone: Zone) {
-    const [plan, mine, team] = await Promise.all([this.plans.get(slug), this.mine(userId), this.inTeam(userId)]);
+  async buy(userId: number, slug: string, months: number, seats: number, method: Method | undefined, zone: Zone, phone = "") {
+    const [plan, mine, team] = await Promise.all([this.plans.get(slug), this.mine(userId), this.accounts.inTeam(userId)]);
     const same = mine?.planSlug === slug;
     if (plan.price === 0) throw new Refusal(409, "Cette offre est gratuite : écrivez-nous pour l'activer.");
     if (plan.retiredAt && !same) throw new Refusal(409, "Cette offre n'est plus au catalogue.");
@@ -99,24 +94,31 @@ export class PaymentsService {
     const price = quote(plan, zone, months, seats);
     // Écrit avant d'ouvrir la page : un paiement ne peut pas arriver sans que l'on sache pour qui.
     await this.prisma.payment.create({ data: { id, userId, planSlug: slug, months, seats, amount: price.amount, zone } });
-    const { url, ...trace } = await this.cash.start({
+    const bill = {
       order: id, ...price, ...(method ? { method } : {}), what: `${plan.name} ${months} mois${seats > 1 ? ` ${seats} personnes` : ""}`,
       notify: `${this.config.host}/api/payments/paid`, back: `${this.config.host}/api/payments/back`,
-    }, team).catch(async (error: unknown) => {
+    };
+    const { url, ussd, ...trace } = await (phone ? this.cash.collect(bill, phone, userId, team) : this.cash.start(bill, team).then((made) => ({ ...made, ussd: "" }))).catch(async (error: unknown) => {
       await this.prisma.payment.deleteMany({ where: { id } });
       throw error;
     });
     await this.prisma.payment.update({ where: { id }, data: trace });
-    return { payment: id, url };
+    return { payment: id, url, ussd };
+  }
+
+  /** Où en est ce paiement, pour la page qui attend. Une panne du service n'est pas un refus. */
+  async state(userId: number, id: string): Promise<{ status: Paid }> {
+    if (await this.prisma.payment.count({ where: { id, userId } }) === 0) throw new Refusal(404, "Ce paiement n'existe pas.");
+    return { status: await this.settle(id).catch(() => "attente" as const) };
   }
 
   /** On redemande toujours au fournisseur : n'importe qui peut nous écrire. */
-  async settle(id: string, insist = false): Promise<Paid> {
+  async settle(id: string, insist = false, hint = ""): Promise<Paid> {
     const payment = await this.prisma.payment.findUnique({ where: { id }, include: { plan: true, user: true } });
     if (!payment) throw new Refusal(404, "Ce paiement n'existe pas.");
     // Refusé une fois, on peut avoir réessayé sur la même page : le service nous le redit.
     if (payment.status === "payee" || (payment.status === "refusee" && !insist)) return payment.status;
-    const status = await this.cash.check(id, payment.amount, payment);
+    const status = await this.cash.check(id, payment.amount, payment, hint);
     if (status === "attente" || status === payment.status) return status;
 
     const now = new Date();
@@ -193,7 +195,7 @@ export class PaymentsService {
       where: { userId, OR: [{ status: { not: "attente" } }, { at: { gt: new Date(Date.now() - PENDING) } }] },
       orderBy: { at: "desc" }, take: 100, include: { plan: true },
     });
-    const methods = await this.cash.methods(await this.inTeam(userId));
+    const methods = await this.cash.methods(await this.accounts.inTeam(userId));
     return { open: methods.length > 0, methods, payments: rows.map((row) => ({ ...told(row), name: row.plan.name })) };
   }
 

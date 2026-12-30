@@ -1,8 +1,11 @@
 import * as ui from "../ui";
-import { useEffect, useRef, useState, type FormEvent } from "react";
+import { Dialog, DialogBackdrop, DialogPanel, DialogTitle } from "@headlessui/react";
+import { useEffect, useState, type FormEvent } from "react";
 import { createFileRoute, getRouteApi, Link } from "@tanstack/react-router";
 import { useAction, Wrong } from "../components/action";
 import { Field, read } from "../components/form";
+import { Done, localPhone, PayMethods, PayPhone, Waiting } from "../components/Pay";
+import { Select } from "../components/Select";
 import { UsageCard } from "../components/UsageCard";
 import { useT } from "../i18n";
 import { METHODS } from "../methods";
@@ -10,7 +13,7 @@ import { DURATIONS, takeChoice, type Choice } from "../plan";
 import { felines, iconOf } from "../products";
 import { priceIn, useZone, type Zone } from "../zone";
 import {
-  buyPlan, getPayments, getReferral, getSubscription, getTeam, getUsage, inviteMember, leaveTeam, removeMember, startTrial,
+  buyPlan, getPayments, getPayState, getReferral, getSubscription, getTeam, getUsage, inviteMember, leaveTeam, removeMember, startTrial,
   type Offer, type OpenMethod, type Referral, type Subscription, type Team,
 } from "../server/account";
 
@@ -41,63 +44,67 @@ function Check() {
 /** Une année se paie dix mois. */
 const share = (months: number, seats: number) => seats * (months === 12 ? 10 : months);
 
-/** Choisir une durée et un nombre de personnes, un moyen de paiement, puis payer sur la page du service ; ou nous écrire. */
-function Buy({ offer, methods, months: wanted, seats: held, zone }: { offer: Offer; methods: OpenMethod[]; months: number; seats: number; zone: Zone }) {
+/** Choisir une durée, un moyen de paiement, puis payer ici avec son téléphone ; la carte s'ouvre sur la page du service. */
+function Buy({ offer, methods, months: wanted, seats: held, zone, onClose }: { offer: Offer; methods: OpenMethod[]; months: number; seats: number; zone: Zone; onClose: () => void }) {
   const t = useT();
-  const { email } = getRouteApi("/_app").useLoaderData();
+  const { email, phone: known } = getRouteApi("/_app").useLoaderData();
   const [months, setMonths] = useState(wanted);
   const [seats, setSeats] = useState(held);
+  // La plupart des gens paient pour eux seuls : les places en plus se demandent.
+  const [shared, setShared] = useState(held > 1);
   const [method, setMethod] = useState(methods[0]?.id);
+  const [phone, setPhone] = useState(localPhone(known));
+  const [asked, setAsked] = useState<{ id: string; ussd: string } | null>(null);
+  const [paid, setPaid] = useState(false);
   const { busy, error, run } = useAction();
+  const picked = methods.find(({ id }) => id === method);
   const people = Math.min(50, Math.max(1, Math.trunc(seats) || 1));
-  const total = priceIn(zone, offer, share(months, people), methods.length > 0 && !methods.find(({ id }) => id === method)?.euros);
-  const look = `${ui.input} min-h-11 w-full text-[14.5px] max-sm:px-2.5`;
+  const total = priceIn(zone, offer, share(months, people), methods.length > 0 && !picked?.euros);
+
+  if (paid) return (
+    <Done title={t("{name} est à vous", { name: offer.name })}>
+      <p className={ui.note}>{t("Votre paiement est confirmé. Le reçu vous attend dans Paiements.")}</p>
+      <button type="button" className={`${ui.btn} min-h-13 w-full`} onClick={onClose}>{t("Terminer")}</button>
+    </Done>
+  );
+  if (asked && method) return (
+    <Waiting phone={phone} method={method} ussd={asked.ussd} total={total} check={() => getPayState({ data: { id: asked.id } })}
+      onPaid={() => void run(async () => setPaid(true))} onBack={() => setAsked(null)} />
+  );
   return (
-    <div className="grid gap-5">
-      {methods.length > 0 ? (
-        <fieldset className="m-0 grid gap-2 border-0 p-0">
-          <legend className={`${ui.fieldLabel} mb-2 p-0`}>{t("Moyen de paiement")}</legend>
-          <div className="flex flex-wrap gap-2.5">
-            {methods.map((one) => (
-              <label key={one.id} className="flex min-h-11 cursor-pointer items-center gap-2.5 rounded-full border border-z-line-strong px-4 text-[14px] font-[520] text-z-ink transition-colors hover:bg-z-surface-2 has-checked:border-z-violet has-checked:bg-z-violet/10 has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-z-violet">
-                <input type="radio" className="sr-only" name={`moyen-${offer.slug}`} value={one.id} checked={method === one.id} onChange={() => setMethod(one.id)} />
-                <span className="size-3.5 rounded-full" style={{ background: METHODS[one.id].color }} aria-hidden="true" />
-                {t(METHODS[one.id].name)}{one.test ? ` (${t("Essai").toLowerCase()})` : ""}
-              </label>
-            ))}
-          </div>
-        </fieldset>
-      ) : null}
-      <div className="grid grid-cols-[minmax(0,1fr)_76px] gap-3 sm:grid-cols-[minmax(0,1fr)_110px]">
-        <label className={ui.field}>
-          <span className={ui.fieldLabel}>{t("Durée")}</span>
-          <select className={look} value={months} onChange={(event) => setMonths(Number(event.target.value))}>
-            {DURATIONS.map((count) => <option key={count} value={count}>{t(count === 12 ? "12 mois, au prix de 10" : count === 1 ? "1 mois" : "{count} mois", { count })}</option>)}
-          </select>
-        </label>
-        <label className={ui.field}>
-          <span className={ui.fieldLabel}>{t("Personnes")}</span>
-          <input className={look} type="number" min={1} max={50} value={seats} onChange={(event) => setSeats(event.target.valueAsNumber)} />
-        </label>
+    <form className="grid gap-5" onSubmit={async (event) => {
+      event.preventDefault();
+      const made = await run(() => buyPlan({ data: { plan: offer.slug, months, seats: people, method, zone, ...(picked?.direct ? { phone } : {}) } }));
+      if (made?.url) window.location.assign(made.url);
+      else if (made) setAsked({ id: made.payment, ussd: made.ussd });
+    }}>
+      <div className={shared ? "grid grid-cols-[minmax(0,1fr)_76px] gap-3 sm:grid-cols-[minmax(0,1fr)_110px]" : "grid"}>
+        <Select label={t("Durée")} value={String(months)} onPick={(value) => setMonths(Number(value))}
+          options={DURATIONS.map((count) => ({ value: String(count), name: t(count === 12 ? "12 mois, au prix de 10" : count === 1 ? "1 mois" : "{count} mois", { count }) }))} />
+        {shared ? (
+          <label className={ui.field}>
+            <span className={ui.fieldLabel}>{t("Personnes")}</span>
+            <input className={`${ui.input} w-full max-sm:px-2.5`} type="number" min={1} max={50} value={seats} autoFocus={held === 1} onChange={(event) => setSeats(event.target.valueAsNumber)} />
+          </label>
+        ) : null}
       </div>
+      {shared ? <p className={ui.note}>{t("Chaque personne garde son propre compte. Vous l’invitez par e-mail après le paiement.")}</p>
+        : <button type="button" className={`${ui.btnText} -mt-3 justify-self-start`} onClick={() => { setShared(true); setSeats(2); }}>{t("Ajouter des personnes")}</button>}
+      {methods.length > 0 ? <PayMethods methods={methods} value={method} name={`moyen-${offer.slug}`} onPick={setMethod} /> : null}
+      {picked?.direct ? <PayPhone value={phone} onChange={setPhone} /> : null}
       <p className="m-0 flex items-baseline justify-between gap-3 border-t border-z-line pt-4 text-z-ink"><span>{t("Total")}</span><strong className="text-[24px] font-[560]">{total}</strong></p>
-        {methods.length > 0 ? (
-          <button type="button" className={`${ui.btn} min-h-13 w-full text-[15.5px]`} disabled={busy}
-            onClick={async () => {
-              const url = await run(() => buyPlan({ data: { plan: offer.slug, months, seats: people, method, zone } }));
-              if (url) window.location.assign(url);
-            }}>
-            {busy ? t("Ouverture de la page sécurisée…") : t(offer.active ? "Prolonger" : "Payer")}
-          </button>
-        ) : (
-          <a className={`${ui.btn} min-h-13 w-full text-[15.5px]`} target="_blank" rel="noopener noreferrer"
-            href={ecrire(`Bonjour, je voudrais ${offer.active ? "prolonger" : "prendre"} l’abonnement ${offer.name} pour ${months} mois et ${people} personne${people > 1 ? "s" : ""} (${total}), compte ${email}.`)}>
-            {t("Continuer sur WhatsApp")}
-          </a>
-        )}
-      <p className={ui.note}>{t(methods.length > 0 ? "Vous payez sur une page sécurisée. Rien n’est prélevé automatiquement." : "Le paiement en ligne arrive. En attendant, l’équipe ouvre votre abonnement avec vous.")}</p>
       <Wrong>{error}</Wrong>
-    </div>
+      {methods.length > 0 ? (
+        <button className={`${ui.btn} min-h-13 w-full text-[15.5px]`} disabled={busy}>{busy ? t("Un instant…") : `${t(offer.active ? "Prolonger" : "Payer")} · ${total}`}</button>
+      ) : (
+        <a className={`${ui.btn} min-h-13 w-full text-[15.5px]`} target="_blank" rel="noopener noreferrer"
+          href={ecrire(`Bonjour, je voudrais ${offer.active ? "prolonger" : "prendre"} l’abonnement ${offer.name} pour ${months} mois et ${people} personne${people > 1 ? "s" : ""} (${total}), compte ${email}.`)}>
+          {t("Continuer sur WhatsApp")}
+        </a>
+      )}
+      <p className={ui.note}>{t(methods.length === 0 ? "Le paiement en ligne arrive. En attendant, l’équipe ouvre votre abonnement avec vous."
+        : picked?.direct ? "Vous validez sur votre téléphone. Rien n’est prélevé automatiquement." : "Vous payez sur une page sécurisée. Rien n’est prélevé automatiquement.")}</p>
+    </form>
   );
 }
 
@@ -111,25 +118,29 @@ function Mark({ offer }: { offer: Offer }) {
 /** La fenêtre de paiement. Échap, la croix ou un clic sur le fond la ferment. */
 function PayDialog({ offer, choice, methods, zone, onClose }: { offer: Offer; choice: Choice; methods: OpenMethod[]; zone: Zone; onClose: () => void }) {
   const t = useT();
-  const dialog = useRef<HTMLDialogElement>(null);
-  useEffect(() => { if (!dialog.current?.open) dialog.current?.showModal(); }, []);
   return (
-    <dialog ref={dialog} aria-labelledby="payer-offre" onClose={onClose} onClick={(event) => { if (event.target === dialog.current) dialog.current.close(); }}
-      className="m-auto max-h-[calc(100dvh-28px)] w-[min(100%-28px,480px)] rounded-[28px] border-0 bg-z-surface p-0 text-z-ink shadow-[0_24px_80px_rgba(10,6,30,0.45)] backdrop:bg-[#0c081ab8]">
-      <div className="grid gap-6 p-5 sm:p-7">
-        <header className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-4">
-          <Mark offer={offer} />
-          <span className="grid gap-0.5">
-            <h2 id="payer-offre" className="m-0 text-[20px] font-[560]">{offer.name}</h2>
-            <span className={ui.listText}>{priceIn(zone, offer)} {t("/ mois et par personne")}</span>
-          </span>
-          <button type="button" className={`${ui.iconBtn} -mr-2 self-start`} aria-label={t("Fermer")} onClick={() => dialog.current?.close()}>
-            <svg className="size-5 stroke-current" viewBox="0 0 24 24" fill="none" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg>
-          </button>
-        </header>
-        <Buy offer={offer} methods={methods} months={choice.months} seats={choice.seats} zone={zone} />
+    <Dialog open onClose={onClose} transition className="relative z-40">
+      <DialogBackdrop transition className={ui.veil} />
+      <div className="fixed inset-0 overflow-y-auto">
+        <div className="grid min-h-full place-items-center p-3.5">
+          <DialogPanel transition className={`${ui.dialog} max-w-[480px]`}>
+            <div className="grid gap-6 p-5 sm:p-7">
+              <header className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-4">
+                <Mark offer={offer} />
+                <span className="grid gap-0.5">
+                  <DialogTitle className="m-0 text-[20px] font-[560]">{offer.name}</DialogTitle>
+                  <span className={ui.listText}>{priceIn(zone, offer)} {t("/ mois et par personne")}</span>
+                </span>
+                <button type="button" className={`${ui.iconBtn} -mr-2 self-start`} aria-label={t("Fermer")} onClick={onClose}>
+                  <svg className="size-5 stroke-current" viewBox="0 0 24 24" fill="none" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg>
+                </button>
+              </header>
+              <Buy offer={offer} methods={methods} months={choice.months} seats={choice.seats} zone={zone} onClose={onClose} />
+            </div>
+          </DialogPanel>
+        </div>
       </div>
-    </dialog>
+    </Dialog>
   );
 }
 
@@ -268,7 +279,7 @@ function Abonnements() {
       <p className={ui.notice}>
         <span aria-hidden="true">●</span>
         <span>
-          {methods.length > 0 ? t("Vous payez par {methods}, sur une page sécurisée. Rien n’est prélevé automatiquement.", { methods: methods.map(({ id }) => t(METHODS[id].name)).join(", ") })
+          {methods.length > 0 ? t("Vous payez par {methods}. Rien n’est prélevé automatiquement.", { methods: methods.map(({ id }) => t(METHODS[id].name)).join(", ") })
             : t("Le paiement en ligne arrive. En attendant, on s’abonne avec nous sur WhatsApp.")}
           {payments.length > 0 ? <>{" "}<Link className={ui.link} to="/paiements">{t("Voir mes paiements")}</Link></> : null}
         </span>

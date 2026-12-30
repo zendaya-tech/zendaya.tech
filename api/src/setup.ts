@@ -20,6 +20,8 @@ export function setup(app: NestExpressApplication) {
   // Le premier lecteur qui convient lit le corps ; les suivants le laissent.
   app.use("/api/browser/account/avatar", json({ limit: 701_000 }));
   app.use(["/api/browser/sync", "/api/browser/apps"], json({ limit: 5_000_000 }));
+  // Trois pièces d'identité, en base64.
+  app.use("/api/browser/account/reseller", json({ limit: 13_000_000 }));
   app.use("/api/browser/shop/mine", json({ limit: 7_500_000 }));
   // Une conversation entière, avec ses images.
   app.use("/ia", json({ limit: 12_000_000 }));

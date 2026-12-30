@@ -206,3 +206,7 @@ const word = (title: string, text: string, status = 200) =>
 export const donePage = () => word("C’est bon !", "Kora termine la connexion. Vous pouvez fermer cet onglet.");
 export const thanksPage = () => word("Merci !", "Kora vérifie le paiement et installe l’application. Vous pouvez fermer cet onglet.");
 export const wrongPage = (text: string, status: number) => word("Connexion impossible", text, status);
+
+/** Une erreur ouverte dans un navigateur. */
+const ERRORS: Record<number, string> = { 403: "Accès fermé", 404: "C’est introuvable", 410: "Ce lien a expiré", 413: "C’est trop gros", 429: "Doucement" };
+export const errorPage = (text: string, status: number) => word(ERRORS[status] ?? (status >= 500 ? "Panne de notre côté" : "Ça n’a pas marché"), text, status);

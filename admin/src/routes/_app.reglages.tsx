@@ -2,6 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useState, type FormEvent } from "react";
 import { useAction, Wrong } from "../components/action";
 import { Field, text, Tick } from "../components/form";
+import { Select } from "../components/Select";
 import {
   forgetMail, forgetPayKeys, getMail, getPay, type Mail, type Method, type Pay, type PayProvider, saveMail, savePayKeys, savePayRoutes, tryMail, tryPayKeys,
 } from "../server/settings";
@@ -35,13 +36,8 @@ function Methods({ pay }: { pay: Pay }) {
     <form className={`${ui.card} gap-5`} onSubmit={submit} onChange={() => setSaved(false)}>
       <div className="grid gap-4 sm:grid-cols-3">
         {pay.methods.map(({ id, provider }) => (
-          <label className={`${ui.field} content-start`} key={id}>
-            <span className={ui.fieldLabel}>{METHODS[id]}</span>
-            <select name={id} className={ui.input} defaultValue={provider ?? ""} disabled={ready.length === 0}>
-              <option value="">Fermé</option>
-              {ready.filter((one) => one.methods.includes(id)).map((one) => <option key={one.id} value={one.id}>{one.name}{one.test ? " (essai)" : ""}</option>)}
-            </select>
-          </label>
+          <Select key={id} label={METHODS[id]!} name={id} defaultValue={provider ?? ""} disabled={ready.length === 0} onPick={() => setSaved(false)}
+            options={[{ value: "", name: "Fermé" }, ...ready.filter((one) => one.methods.includes(id)).map((one) => ({ value: one.id, name: `${one.name}${one.test ? " (essai)" : ""}` }))]} />
         ))}
       </div>
       {ready.length === 0 ? <p className={ui.note}>Ajoutez d’abord les clés d’un service ci-dessous.{pay.spare ? " En attendant, le compte CinetPay du serveur encaisse Orange Money et MTN." : ""}</p> : null}

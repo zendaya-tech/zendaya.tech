@@ -1,7 +1,8 @@
 import logo from "@zendaya/theme/logo.png";
 import { Link, useLocation } from "@tanstack/react-router";
 import * as ui from "../ui";
-import { type CSSProperties, type ReactNode, useRef } from "react";
+import { Menu, MenuButton, MenuItem, MenuItems } from "@headlessui/react";
+import type { CSSProperties, ReactNode } from "react";
 import { can } from "../access";
 import { signOut, type Inbox, type Operator } from "../server/admin";
 
@@ -17,7 +18,7 @@ function Icon({ children }: { children: ReactNode }) {
 const nav = [
   {
     to: "/",
-    area: "equipe",
+    needs: "equipe",
     label: "Vue d’ensemble",
     tint: "#b5651d",
     icon: (
@@ -29,7 +30,7 @@ const nav = [
   },
   {
     to: "/utilisateurs",
-    area: "comptes",
+    needs: "comptes.voir",
     label: "Comptes",
     tint: "#1f8a5f",
     icon: (
@@ -41,8 +42,21 @@ const nav = [
     ),
   },
   {
+    to: "/equipe",
+    needs: "equipe.gerer",
+    label: "Équipe et rôles",
+    tint: "#5b32ce",
+    icon: (
+      <>
+        <path d="M10 2.6 16 5v4.6c0 3.7-2.4 6.6-6 7.8-3.6-1.2-6-4.1-6-7.8V5Z" />
+        <circle cx="10" cy="8.4" r="1.9" />
+        <path d="M6.9 13.6c.5-1.6 1.7-2.4 3.1-2.4s2.6.8 3.1 2.4" />
+      </>
+    ),
+  },
+  {
     to: "/abonnements",
-    area: "abonnements",
+    needs: "abonnements.gerer",
     label: "Abonnements",
     tint: "#b0560c",
     icon: (
@@ -54,7 +68,7 @@ const nav = [
   },
   {
     to: "/demandes",
-    area: "aide",
+    needs: "aide.repondre",
     label: "Demandes",
     tint: "#a83f7a",
     icon: (
@@ -66,14 +80,14 @@ const nav = [
   },
   {
     to: "/offres",
-    area: "offres",
+    needs: "offres.voir",
     label: "Offres",
     tint: "#0f8f9e",
     icon: <path d="M3 7.5h14M3 7.5v7.8A1.7 1.7 0 0 0 4.7 17h10.6a1.7 1.7 0 0 0 1.7-1.7V7.5M3 7.5 4.8 3.6h10.4L17 7.5" />,
   },
   {
     to: "/paiements",
-    area: "paiements",
+    needs: "paiements.voir",
     label: "Paiements",
     tint: "#2f7d4f",
     icon: (
@@ -85,14 +99,26 @@ const nav = [
   },
   {
     to: "/articles",
-    area: "boutique",
+    needs: "boutique.gerer",
     label: "Boutique",
     tint: "#a8480f",
     icon: <path d="M7 3 3 5.4l1.6 3.4L6.4 8v8.8h7.2V8l1.8.8L17 5.4 13 3a3 3 0 0 1-6 0Z" />,
   },
   {
+    to: "/revendeurs",
+    needs: ["revendeurs.verifier", "revendeurs.payer"],
+    label: "Revendeurs",
+    tint: "#0f7a6c",
+    icon: (
+      <>
+        <path d="M3 9.2V4.6A1.6 1.6 0 0 1 4.6 3h4.6a2 2 0 0 1 1.4.6l5.8 5.8a2 2 0 0 1 0 2.8l-4.2 4.2a2 2 0 0 1-2.8 0L3.6 10.6A2 2 0 0 1 3 9.2Z" />
+        <path d="M6.8 6.8h.01" strokeWidth="2.6" />
+      </>
+    ),
+  },
+  {
     to: "/actualites",
-    area: null,
+    needs: "actualites.gerer",
     label: "Actualités",
     tint: "#7a4fd6",
     icon: (
@@ -104,7 +130,7 @@ const nav = [
   },
   {
     to: "/boutique",
-    area: "boutique",
+    needs: "kora.verifier",
     label: "Addons Kora",
     tint: "#c0442e",
     icon: (
@@ -116,7 +142,7 @@ const nav = [
   },
   {
     to: "/kora",
-    area: null,
+    needs: "kora.voir",
     label: "Kora",
     tint: "#4a4fd6",
     icon: (
@@ -128,7 +154,7 @@ const nav = [
   },
   {
     to: "/applications",
-    area: null,
+    needs: "applications.gerer",
     label: "Applications",
     tint: "#2c6bd4",
     icon: (
@@ -140,7 +166,7 @@ const nav = [
   },
   {
     to: "/messages",
-    area: null,
+    needs: "messages.envoyer",
     label: "Messages",
     tint: "#0f8f9e",
     icon: (
@@ -152,7 +178,7 @@ const nav = [
   },
   {
     to: "/ia",
-    area: null,
+    needs: "ia.gerer",
     label: "IA",
     tint: "#8a3fd1",
     icon: (
@@ -164,7 +190,7 @@ const nav = [
   },
   {
     to: "/reglages",
-    area: null,
+    needs: "reglages.gerer",
     label: "Réglages",
     tint: "#545b66",
     icon: (
@@ -177,7 +203,7 @@ const nav = [
   },
   {
     to: "/journal",
-    area: null,
+    needs: "journal.voir",
     label: "Journal",
     tint: "#5b32ce",
     icon: (
@@ -194,7 +220,7 @@ type Item = (typeof nav)[number];
 const TABS = 4;
 
 const waiting = (item: Item, inbox: Inbox) =>
-  ({ "/abonnements": inbox.overdue, "/demandes": inbox.tickets + inbox.leads, "/articles": inbox.orders, "/boutique": inbox.shop } as Partial<Record<Item["to"], number>>)[item.to] ?? 0;
+  ({ "/abonnements": inbox.overdue, "/demandes": inbox.tickets + inbox.leads, "/articles": inbox.orders, "/boutique": inbox.shop, "/revendeurs": inbox.resellers } as Partial<Record<Item["to"], number>>)[item.to] ?? 0;
 
 const Count = ({ of, className = "" }: { of: number; className?: string }) => (of === 0 ? null : (
   <span className={`grid h-5 min-w-5 place-items-center rounded-full bg-z-danger px-1.5 text-[11.5px] font-[640] text-white ${className}`}>
@@ -227,33 +253,37 @@ export function Brand({ label }: { label: string }) {
   );
 }
 
-/** Portrait, et le menu qu'il ouvre. Le navigateur le ferme d'un clic dehors ou avec Échap. */
+/** Portrait, et le menu qu'il ouvre. */
 function Compte({ operator }: { operator: Operator }) {
   return (
-    <>
-      <button type="button" className={ui.iconBtn} popoverTarget="menu-compte" aria-label="Votre compte">
+    <Menu>
+      <MenuButton className={ui.iconBtn} aria-label="Votre compte">
         <span className={ui.avatar}>{operator.initials}</span>
-      </button>
-      <div id="menu-compte" popover="auto" className={ui.menu}>
+      </MenuButton>
+      <MenuItems transition anchor={{ to: "bottom end", gap: 6, padding: 12 }} className={ui.menu}>
         <div className="mb-1 grid gap-0.5 border-b border-z-line px-3 pt-2 pb-3">
           <strong className={`${ui.truncate} text-[15px] font-[560]`}>{operator.name}</strong>
           <span className={`${ui.truncate} text-[13px] text-z-muted`}>{operator.email}</span>
         </div>
-        <a href="https://dashboard.zendaya.tech" className={ui.menuItem} target="_blank" rel="noopener noreferrer">
-          <Icon>{nav[1].icon}</Icon>
-          Mon compte Zendaya
-        </a>
-        <button type="button" className={ui.menuItem} onClick={() => void leave()}>
-          <Icon>{exit}</Icon>
-          Se déconnecter
-        </button>
-      </div>
-    </>
+        <MenuItem>
+          <a href="https://dashboard.zendaya.tech" className={ui.menuItem} target="_blank" rel="noopener noreferrer">
+            <Icon>{nav[1].icon}</Icon>
+            Mon compte Zendaya
+          </a>
+        </MenuItem>
+        <MenuItem>
+          <button type="button" className={ui.menuItem} onClick={() => void leave()}>
+            <Icon>{exit}</Icon>
+            Se déconnecter
+          </button>
+        </MenuItem>
+      </MenuItems>
+    </Menu>
   );
 }
 
 export function Shell({ operator, inbox, children }: { operator: Operator; inbox: Inbox; children: ReactNode }) {
-  const open = nav.filter((item) => can(operator, item.area));
+  const open = nav.filter((item) => can(operator, item.needs));
   const [tabs, others] = [open.slice(0, TABS), open.slice(TABS)];
   return (
     <div className={ui.shell}>
@@ -310,27 +340,28 @@ export function Shell({ operator, inbox, children }: { operator: Operator; inbox
 }
 
 function Plus({ others, inbox }: { others: Item[]; inbox: Inbox }) {
-  const panel = useRef<HTMLDivElement>(null);
   const { pathname } = useLocation();
   const here = others.some((item) => pathname.startsWith(item.to));
   return (
-    <>
-      <button type="button" popoverTarget="menu-plus" className={`${ui.tab} cursor-pointer border-0 bg-transparent ${here ? "is-active" : ""}`}>
+    <Menu>
+      <MenuButton className={`${ui.tab} cursor-pointer border-0 bg-transparent ${here ? "is-active" : ""}`}>
         <span className={`${ui.tabIcon} relative`}>
           <Count of={others.reduce((sum, item) => sum + waiting(item, inbox), 0)} className="absolute -top-1 right-0" />
           <Icon><path d="M4.5 10h.01M10 10h.01M15.5 10h.01" strokeWidth="2.6" /></Icon>
         </span>
         Plus
-      </button>
-      <div id="menu-plus" popover="auto" ref={panel} className={`${ui.menu} top-auto bottom-[calc(72px+env(safe-area-inset-bottom))]`}>
+      </MenuButton>
+      <MenuItems transition anchor={{ to: "top end", gap: 10, padding: 12 }} className={`${ui.menu} origin-bottom`}>
         {others.map((item) => (
-          <Link key={item.to} to={item.to} className={ui.menuItem} onClick={() => panel.current?.hidePopover()}>
-            <Icon>{item.icon}</Icon>
-            {item.label}
-            <Count of={waiting(item, inbox)} className="ml-auto" />
-          </Link>
+          <MenuItem key={item.to}>
+            <Link to={item.to} className={ui.menuItem}>
+              <Icon>{item.icon}</Icon>
+              {item.label}
+              <Count of={waiting(item, inbox)} className="ml-auto" />
+            </Link>
+          </MenuItem>
         ))}
-      </div>
-    </>
+      </MenuItems>
+    </Menu>
   );
 }

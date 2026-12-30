@@ -1,5 +1,6 @@
 import { Inject, Injectable } from "@nestjs/common";
 import { open, seal } from "../common/crypto.js";
+import { Limit } from "../common/limit.js";
 import { Refusal } from "../common/refusal.js";
 import { AppConfig } from "../config/config.js";
 import type { PayKey } from "../generated/prisma/client.js";
@@ -19,6 +20,8 @@ type Counter = { till: Till; provider: string; test: boolean };
  */
 @Injectable()
 export class CashService {
+  /** Une demande fait sonner un téléphone, qui n'est pas forcément celui de la personne : peu à la fois. */
+  private readonly prompts = new Limit(6);
   constructor(
     private readonly prisma: PrismaService, private readonly config: AppConfig, @Inject(TILL) private readonly spare: Till | null,
   ) {}
@@ -44,9 +47,10 @@ export class CashService {
     return found;
   }
 
-  async methods(team = false): Promise<{ id: Method; test: boolean; euros: boolean }[]> {
+  /** `direct` : se paie sans quitter Zendaya, avec un numéro de téléphone. */
+  async methods(team = false): Promise<{ id: Method; test: boolean; euros: boolean; direct: boolean }[]> {
     const counters = await this.counters(team);
-    return METHODS.flatMap((id) => (counters[id] ? [{ id, test: counters[id].test, euros: counters[id].till.euros === true }] : []));
+    return METHODS.flatMap((id) => (counters[id] ? [{ id, test: counters[id].test, euros: counters[id].till.euros === true, direct: id !== "carte" && counters[id].till.collect !== undefined }] : []));
   }
 
   /** Sans moyen demandé, le premier ouvert. */
@@ -61,7 +65,28 @@ export class CashService {
     return { url, method: method ?? "", provider: counter.provider, reference, test: counter.test, euros: charged };
   }
 
-  async check(order: string, amount: number, { provider, reference, euros }: Written): Promise<Paid> {
+  /** La même chose sans page à ouvrir : la demande arrive sur ce téléphone. Toujours en FCFA. */
+  async collect({ euros: _, ...bill }: Bill, phone: string, userId: number, team = false): Promise<Trace & { url: null; ussd: string; test: boolean; euros: null }> {
+    const counter = bill.method && bill.method !== "carte" ? (await this.counters(team))[bill.method] : undefined;
+    if (!counter?.till.collect) throw new Refusal(409, "Ce moyen de paiement s'ouvre sur sa propre page. Rechargez celle-ci.");
+    this.prompts.use(`compte ${userId}`);
+    this.prompts.use(phone);
+    const { reference, ussd, method = bill.method! } = await counter.till.collect(bill, phone);
+    return { url: null, ussd, method, provider: counter.provider, reference, test: counter.test, euros: null };
+  }
+
+  /**
+   * `hint` : la référence donnée par un message du service, pour un paiement
+   * dont nous n'avons pas la nôtre. Elle ne vaut que si le service, interrogé,
+   * confirme qu'elle paie bien cette commande.
+   */
+  async check(order: string, amount: number, written: Written, hint = ""): Promise<Paid> {
+    const lost = written.reference === "" && written.provider === "campay" && hint !== "";
+    const found = await this.ask(order, amount, lost ? { ...written, reference: hint } : written);
+    return lost && found !== "payee" ? "attente" : found;
+  }
+
+  private async ask(order: string, amount: number, { provider, reference, euros }: Written): Promise<Paid> {
     const row = provider ? await this.prisma.payKey.findUnique({ where: { provider } }) : null;
     const till = row && isPayProvider(provider) ? payProvider(provider).open(this.keysOf(row), row.test) : provider ? null : this.spare;
     // Un service débranché depuis : on ne sait pas, et la suite ne doit pas en être bloquée.

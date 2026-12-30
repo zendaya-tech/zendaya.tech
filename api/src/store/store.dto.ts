@@ -1,9 +1,10 @@
+import { applyDecorators } from "@nestjs/common";
 import { Transform } from "class-transformer";
 import { ArrayMaxSize, IsArray, IsBoolean, IsEnum, IsIn, IsInt, IsOptional, IsString, IsUUID, Matches, Max, Min } from "class-validator";
 import { Refusal } from "../common/refusal.js";
-import { Free, plain, Word } from "../common/validation.js";
+import { Free, PayPhone, plain, Word } from "../common/validation.js";
 import { type Method, METHODS } from "../payments/till.js";
-import { PurchaseStatus } from "../generated/prisma/client.js";
+import { ProductState, PurchaseStatus } from "../generated/prisma/client.js";
 
 const MAX_PHOTO = 500_000;
 const PNG = "89504e470d0a1a0a";
@@ -18,8 +19,9 @@ function readPhoto(value: unknown): Buffer<ArrayBuffer> | undefined {
   return photo;
 }
 
-const priceMessage = { message: "Le prix : un nombre entier de francs CFA, à partir de 1." };
+const priceMessage = { message: "Le prix : un nombre entier de francs CFA." };
 const stockMessage = { message: "Le stock : un nombre entier, ou vide s'il n'est pas compté." };
+const percentMessage = { message: "Pour les revendeurs : un nombre entier de 0 à 50 %." };
 const optionsMessage = { message: "Douze choix au plus." };
 
 export class ProductDto {
@@ -28,13 +30,18 @@ export class ProductDto {
   @Free(300) about: string = "";
   @Free(300) about_en: string = "";
   @Free(30) category: string = "";
-  @IsInt(priceMessage) @Min(1, priceMessage) @Max(10_000_000, priceMessage) price: number;
+  /** Zéro : seulement pour un article à venir. */
+  @IsInt(priceMessage) @Min(0, priceMessage) @Max(10_000_000, priceMessage) price: number;
   /** Les tailles ou les couleurs ; vide, il n'y a rien à choisir. */
   @Transform(({ value }) => (Array.isArray(value) ? [...new Set(value.map((one) => (typeof one === "string" ? plain(one) : one)))] : value ?? []))
   @IsArray(optionsMessage) @ArrayMaxSize(12, optionsMessage) @Matches(/^.{1,30}$/, { each: true, message: "Un choix : de 1 à 30 caractères." })
   options: string[] = [];
   @IsOptional() @IsInt(stockMessage) @Min(0, stockMessage) @Max(1_000_000, stockMessage) stock: number | null = null;
+  @IsOptional() @IsEnum(ProductState, { message: "Cet état n'existe pas." }) state: ProductState = "vente";
   @IsOptional() @IsBoolean({ message: "hidden : vrai ou faux." }) hidden: boolean = false;
+  /** Avec le code d'un revendeur : la réduction du client, et la commission du revendeur, en pour cent. */
+  @IsOptional() @IsInt(percentMessage) @Min(0, percentMessage) @Max(50, percentMessage) resale_off: number = 5;
+  @IsOptional() @IsInt(percentMessage) @Min(0, percentMessage) @Max(50, percentMessage) resale_cut: number = 10;
   @Transform(({ value }) => readPhoto(value)) @IsOptional() photo?: Buffer<ArrayBuffer>;
   /** Le numéro d'un fichier envoyé : l'article se télécharge. Absent : celui qui est là reste. */
   @IsOptional() @IsUUID(undefined, { message: "Ce fichier n'existe pas." }) file?: string;
@@ -54,14 +61,21 @@ export class PurchaseStatusDto {
   @IsEnum(PurchaseStatus, { message: "Cet état n'existe pas." }) status: PurchaseStatus;
 }
 
-export type CartLine = { id: number; option: string; count: number };
+/** `quote` : le prix du jour où l'article est entré au panier, signé par l'API (prices.ts). */
+export type CartLine = { id: number; option: string; count: number; quote: string };
+
+/** Le code d'un revendeur, comme on le tape. */
+export const ResellerCode = () => applyDecorators(
+  Transform(({ value }) => (typeof value === "string" ? value.replace(/[\s-]/g, "").toUpperCase() : "")),
+  Matches(/^([A-Z0-9]{4,12})?$/, { message: "Ce code de revendeur n'existe pas." }),
+);
 
 function readCart(value: unknown): CartLine[] {
   let cart: unknown;
   try { cart = JSON.parse(String(value)); } catch { cart = null; }
   if (!Array.isArray(cart) || cart.length === 0) throw new Refusal(400, "Votre panier est vide.");
   if (cart.length > 30) throw new Refusal(400, "Trente articles différents au plus.");
-  const lines = cart.map((one: Partial<CartLine> | null) => ({ id: Number(one?.id), option: String(one?.option ?? "").slice(0, 30), count: Number(one?.count) }));
+  const lines = cart.map((one: Partial<CartLine> | null) => ({ id: Number(one?.id), option: String(one?.option ?? "").slice(0, 30), count: Number(one?.count), quote: String(one?.quote ?? "").slice(0, 60) }));
   if (lines.some(({ id, count }) => !Number.isInteger(id) || id < 1 || id > 999_999_999 || !Number.isInteger(count) || count < 1 || count > 50))
     throw new Refusal(400, "Le nombre d'articles : de 1 à 50.");
   if (new Set(lines.map(({ id, option }) => `${id} ${option}`)).size < lines.length) throw new Refusal(400, "Un article est deux fois dans le panier.");
@@ -78,6 +92,7 @@ export class PurchaseDto {
   @Word("la ville et le quartier", 200) place: string;
   @Free(500) note: string = "";
   @IsOptional() @IsIn(["xaf", "eur"], { message: "Cette monnaie n'existe pas." }) currency: "xaf" | "eur" = "xaf";
+  @ResellerCode() reseller: string = "";
   /** Un champ que personne ne voit : seul un robot le remplit. */
   @Free(200) @IsString() site: string = "";
 }
@@ -93,4 +108,9 @@ export class MyPurchaseDto {
   @Free(500) note: string = "";
   @IsOptional() @IsIn(["xaf", "eur"], { message: "Cette monnaie n'existe pas." }) currency: "xaf" | "eur" = "xaf";
   @IsOptional() @IsIn(METHODS, { message: "Ce moyen de paiement n'existe pas." }) method?: Method;
+  /** Le numéro Mobile Money à qui demander l'argent. Vide : la page du service. */
+  @PayPhone() phone: string = "";
+  @ResellerCode() reseller: string = "";
+  /** Le total que la page a montré, en FCFA : s'il a changé entre-temps, on le dit au lieu d'encaisser. */
+  @IsOptional() @IsInt({ message: "Commande mal écrite." }) total?: number;
 }

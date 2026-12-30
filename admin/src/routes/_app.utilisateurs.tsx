@@ -41,7 +41,7 @@ function Utilisateurs() {
       <Bar>
         <Search value={filters.q} label="Nom, e-mail ou téléphone" onSearch={(q) => filter({ q })} />
         <Choice label="État" value={filters.state} all="Tous les comptes" options={STATES} onPick={(state) => filter({ state: state as UserState | undefined })} />
-        {can(operator, null) ? <Export what="users" filters={filters} /> : null}
+        {can(operator, "comptes.exporter") ? <Export what="users" filters={filters} /> : null}
       </Bar>
 
       {users.length === 0 ? (

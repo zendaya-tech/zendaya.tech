@@ -1,10 +1,15 @@
 import { readFile } from "node:fs/promises";
-import { type Cookie, expect, type Page, test } from "@playwright/test";
-import { ADMIN, API, code, DASHBOARD, PASSWORD, signIn, signUp, SITE, wide } from "./outils";
+import { type Cookie, expect, type Locator, type Page, test } from "@playwright/test";
+import { ADMIN, API, code, DASHBOARD, PASSWORD, signIn, signUp, SITE, wide, zip } from "./outils";
 
 // Dans cet ordre : le premier compte créé est le propriétaire de la console (ZENDAYA_ADMINS=1).
 test.describe.configure({ mode: "serial" });
 const phone = { width: 375, height: 812 };
+/** Une liste déroulante de la console ou du compte : on l'ouvre, on choisit. */
+async function pick(page: Page, list: Locator, option: string) {
+  await list.click();
+  await page.getByRole("option", { name: option }).click();
+}
 
 test("les prix : l'Afrique et l'international", async ({ browser }) => {
   for (const [timezoneId, price, other] of [["Africa/Douala", "2 500 FCFA / mois", "3,99 € / mois"], ["Africa/Nairobi", "3,99 € / mois", "2 500 FCFA / mois"], ["Europe/Paris", "5,99 € / mois", "3 930 FCFA / mois"], ["America/New_York", "5,99 € / mois", "3 930 FCFA / mois"]]) {
@@ -39,14 +44,13 @@ test("le site : les offres, le formulaire de projet, le plan du site", async ({ 
   await expect(plans.getByText("3,99 € / mois")).toBeVisible();
   await plans.getByRole("button", { name: "FCFA" }).click();
   await expect(plans.getByText("3,99 € / mois")).toBeHidden();
-  // « Choisir » ouvre la fenêtre : la durée, les personnes, le total, puis le compte.
+  // « Choisir » ouvre la fenêtre : la durée, le total, puis le compte.
   await plans.getByRole("link", { name: "Choisir Caracal" }).click();
   const order = page.getByRole("dialog", { name: "Zendaya Caracal" });
   await expect(order.locator("[data-order-total]")).toHaveText(/^5\s000\sFCFA$/);
   await order.getByLabel(/^12 mois/).check();
-  await order.getByRole("button", { name: "Une personne de plus" }).click();
-  await expect(order.locator("[data-order-total]")).toHaveText(/^100\s000\sFCFA$/);
-  await expect(order.getByRole("link", { name: "Continuer vers le paiement" })).toHaveAttribute("href", /\/acheter#offre=caracal&mois=12&personnes=2$/);
+  await expect(order.locator("[data-order-total]")).toHaveText(/^50\s000\sFCFA$/);
+  await expect(order.getByRole("link", { name: "Continuer vers le paiement" })).toHaveAttribute("href", /\/acheter#offre=caracal&mois=12$/);
   await order.getByRole("button", { name: "Fermer" }).click();
   await expect(order).toBeHidden();
 
@@ -76,7 +80,7 @@ test("le site : les offres, le formulaire de projet, le plan du site", async ({ 
 
 test("le site tient sur un téléphone", async ({ page }) => {
   await page.setViewportSize(phone);
-  for (const path of ["/fr/", "/en/", "/fr/projets/", "/fr/services/", "/fr/services/app-development/", "/fr/logos/", "/fr/abonnements/", "/fr/boutique/", "/fr/panier/", "/fr/about/", "/fr/cgu/", "/fr/kora/"]) {
+  for (const path of ["/fr/", "/en/", "/fr/projets/", "/fr/services/", "/fr/services/app-development/", "/fr/logos/", "/fr/abonnements/", "/fr/boutique/", "/fr/panier/", "/fr/about/", "/fr/cgu/", "/fr/kora/", "/fr/perdue/", "/en/lost/", "/erreurs/503.html"]) {
     await page.goto(SITE + path);
     expect(await wide(page), path).toBeLessThanOrEqual(0);
   }
@@ -134,7 +138,7 @@ test("la console : entrer avec le code, répondre, filtrer, exporter", async ({ 
   const file = page.waitForEvent("download");
   await page.getByRole("button", { name: "Exporter en CSV" }).click();
   expect((await file).suggestedFilename()).toBe("zendaya-comptes.csv");
-  await page.getByLabel("État").selectOption("expires");
+  await pick(page, page.getByLabel("État"), "Échéance dépassée");
   await expect(page.getByText("Aucun compte ne correspond.")).toBeVisible();
 
   // Les clés d'un service, puis le moyen de paiement qu'il encaisse.
@@ -144,7 +148,7 @@ test("la console : entrer avec le code, répondre, filtrer, exporter", async ({ 
   await campay.getByLabel(/Jeton/).fill("un-jeton-invente-pour-les-essais");
   await campay.getByRole("button", { name: "Enregistrer" }).click();
   await expect(campay.getByPlaceholder("Se termine par sais")).toBeVisible();
-  await page.getByLabel("Orange Money").selectOption("campay");
+  await pick(page, page.getByLabel("Orange Money"), "CamPay");
   await page.getByRole("button", { name: "Enregistrer" }).first().click();
   await expect(campay.getByText("Encaisse Orange Money")).toBeVisible();
 
@@ -157,7 +161,7 @@ test("la console : entrer avec le code, répondre, filtrer, exporter", async ({ 
   await expect(page.getByText("lu par 0")).toBeVisible();
 
   await page.setViewportSize(phone);
-  for (const path of ["/", "/utilisateurs", "/abonnements", "/demandes", "/paiements", "/offres", "/articles", "/actualites", "/applications", "/ia", "/boutique", "/messages", "/reglages", "/journal"]) {
+  for (const path of ["/", "/utilisateurs", "/abonnements", "/demandes", "/paiements", "/offres", "/articles", "/revendeurs", "/equipe", "/actualites", "/applications", "/ia", "/boutique", "/messages", "/reglages", "/journal"]) {
     await page.goto(ADMIN + path);
     await expect(page.locator("h1")).not.toHaveText("Cette page ne s’ouvre pas.");
     expect(await wide(page), path).toBeLessThanOrEqual(0);
@@ -299,6 +303,127 @@ test("un PDF : mis en vente, acheté avec un compte neuf, puis téléchargé dan
   expect(await wide(visitor)).toBeLessThanOrEqual(0);
 });
 
+test("un article sans photo : à venir, puis en vente, puis stock fini", async ({ page, browser }) => {
+  await page.context().addCookies(desk);
+  await page.goto(`${ADMIN}/articles`);
+  await page.waitForLoadState("networkidle");
+  // Un ZIP de deux images : Zendaya en fait la photo.
+  const picture = (await page.evaluate(() => ["#c0392b", "#2471a3"].map((color) => {
+    const canvas = document.createElement("canvas");
+    [canvas.width, canvas.height] = [900, 700];
+    const pen = canvas.getContext("2d")!;
+    for (let at = 0; at < 60; at++) { pen.fillStyle = at % 2 ? color : "#fdfefe"; pen.fillRect(at * 15, 0, 15, 700 - at * 5); }
+    return canvas.toDataURL("image/png").split(",")[1]!;
+  }))).map((data) => Buffer.from(data, "base64"));
+  await page.getByRole("button", { name: "Ajouter un article" }).click();
+  await page.getByText("Un fichier à télécharger").click();
+  await page.getByLabel(/^Fichier à vendre/).setInputFiles({ name: "pack.zip", mimeType: "application/zip", buffer: zip([["a.png", picture[0]!], ["b.png", picture[1]!]]) });
+  await expect(page.getByText("Image prise dans votre fichier.")).toBeVisible();
+  await page.getByLabel("Nom", { exact: true }).fill("Pack de rayures");
+  await page.getByLabel("Prix, en FCFA").fill("2000");
+  await page.getByRole("button", { name: "Mettre en vente" }).click();
+  await expect(page.getByText("2 000 FCFA · ZIP")).toBeVisible();
+
+  // Annoncé sans prix ni photo : une affiche avec son nom.
+  await page.getByRole("button", { name: "Ajouter un article" }).click();
+  await page.getByText("À venir", { exact: true }).click();
+  await page.getByLabel("Nom", { exact: true }).fill("Casquette Zendaya");
+  await page.getByRole("button", { name: "Annoncer l’article" }).click();
+  await expect(page.getByText("Prix à fixer")).toBeVisible();
+
+  const visitor = await (await browser.newContext({ locale: "fr-FR", timezoneId: "Africa/Douala" })).newPage();
+  await localApi(visitor);
+  const cap = visitor.locator("article", { hasText: "Casquette Zendaya" });
+  await visitor.goto(`${SITE}/fr/boutique/`);
+  await expect(cap).toContainText("Prix annoncé bientôt");
+  await expect(cap.getByRole("button", { name: "Bientôt disponible" })).toBeDisabled();
+  for (const image of [cap.locator("img"), visitor.locator("article", { hasText: "Pack de rayures" }).locator("img")]) {
+    await image.scrollIntoViewIfNeeded();
+    await expect.poll(() => image.evaluate((one: HTMLImageElement) => one.naturalWidth)).toBe(1200);
+  }
+
+  await page.getByRole("button", { name: "Modifier Casquette Zendaya" }).click();
+  await page.getByText("Stock fini", { exact: true }).click();
+  await page.getByLabel("Prix, en FCFA").fill("4000");
+  await page.getByRole("button", { name: "Enregistrer" }).click();
+  await expect(page.locator("article", { hasText: "Casquette Zendaya" })).toContainText("Stock fini");
+  await visitor.reload();
+  await expect(cap.getByRole("button", { name: "Épuisé" })).toBeDisabled();
+});
+
+test("devenir revendeur, partager son lien, et un prix gardé dans le panier", async ({ page, browser }) => {
+  // Sofia a déjà acheté : elle envoie ses pièces.
+  await signIn(page, DASHBOARD, "sofia@exemple.com");
+  await expect(page.getByRole("heading", { name: "Bonjour Sofia" })).toBeVisible();
+  await page.goto(`${DASHBOARD}/revendeur`);
+  await page.waitForLoadState("networkidle");
+  await page.getByLabel("Ville").fill("Douala");
+  await page.getByLabel(/^Mobile Money/).fill("672005934");
+  const paper = "zendaya/public/assets/images/logo.png";
+  await page.getByLabel("Pièce d’identité, recto").setInputFiles(paper);
+  await page.getByLabel("Acte de naissance").setInputFiles({ name: "acte.pdf", mimeType: "application/pdf", buffer: Buffer.from("%PDF-1.4 acte") });
+  await page.getByRole("button", { name: "Envoyer ma demande" }).click();
+  await expect(page.getByText("Votre demande est chez nous.")).toBeVisible();
+
+  const office = await (await browser.newContext({ locale: "fr-FR" })).newPage();
+  await office.context().addCookies(desk);
+  await office.goto(`${ADMIN}/revendeurs`);
+  await office.waitForLoadState("networkidle");
+  await office.getByRole("button", { name: "Pièce d’identité, recto" }).click();
+  await expect(office.getByRole("dialog").getByRole("img")).toBeVisible();
+  await office.getByRole("button", { name: "Fermer" }).click();
+  office.once("dialog", (question) => question.accept());
+  await office.getByRole("button", { name: "Accepter" }).click();
+  await expect(office.getByText("Aucune demande pour l’instant.")).toBeVisible();
+
+  await page.reload();
+  const code = (await page.locator("section[aria-labelledby=code] strong").innerText()).trim();
+  expect(code).toMatch(/^[A-Z2-9]{7}$/);
+  await expect(page.getByText(/Vous gagnez 285 FCFA/)).toBeVisible();
+  await expect.poll(() => page.locator("section[aria-labelledby=articles] img").first().evaluate((one: HTMLImageElement) => one.naturalWidth)).toBeGreaterThan(0);
+
+  const visitor = await (await browser.newContext({ locale: "fr-FR", timezoneId: "Africa/Douala" })).newPage();
+  await localApi(visitor);
+  await visitor.goto(`${SITE}/fr/boutique/?revendeur=${code}`);
+  const guide = visitor.locator("article", { hasText: "Guide de vente" });
+  await expect(guide.locator("[data-now]")).toHaveText(/2\s850\sFCFA/);
+  await guide.getByRole("button", { name: "Ajouter au panier" }).click();
+
+  // Le prix monte : le panier garde celui du jour où l'article y est entré.
+  await office.goto(`${ADMIN}/articles`);
+  await office.waitForLoadState("networkidle");
+  await office.getByRole("button", { name: "Modifier Guide de vente" }).click();
+  await office.getByLabel("Prix, en FCFA").fill("5000");
+  await office.getByRole("button", { name: "Enregistrer" }).click();
+  await expect(office.getByText("5 000 FCFA · PDF")).toBeVisible();
+  await visitor.goto(`${SITE}/fr/panier/`);
+  await expect(visitor.locator("[data-total]")).toHaveText(/2\s850\sFCFA/);
+  await expect(visitor.getByText(/^Prix du .* gardé/)).toBeVisible();
+  const href = (await visitor.getByRole("link", { name: "Continuer avec mon compte" }).getAttribute("href"))!.replace("https://dashboard.zendaya.tech", DASHBOARD);
+
+  await signUp(visitor, "Paul", "paul@exemple.com");
+  await visitor.goto(href);
+  await expect(visitor).toHaveURL(`${DASHBOARD}/commande`);
+  await expect(visitor.getByText(`Code revendeur ${code}`)).toBeVisible();
+  await expect(visitor.getByText(/2\s850\sFCFA/).first()).toBeVisible();
+  // Le paiement se demande ici : aucune page du service ne s'ouvre.
+  await expect(visitor.getByLabel("Numéro qui paie")).toBeVisible();
+  // Partir vers le compte ne vide pas le panier.
+  await visitor.goto(`${SITE}/fr/panier/`);
+  await expect(visitor.locator("[data-total]")).toHaveText(/2\s850\sFCFA/);
+});
+
+test("une adresse inconnue montre une vraie page", async ({ page, request }) => {
+  for (const [url, title] of [[`${SITE}/fr/perdue`, "Cette page n’existe pas"], [`${SITE}/en/lost`, "This page does not exist"], [`${DASHBOARD}/perdue`, "Cette page n’existe pas."], [`${ADMIN}/perdue`, "Cette page n’existe pas."]]) {
+    const answer = await page.goto(url!);
+    expect(answer!.status(), url).toBe(404);
+    await expect(page.getByRole("heading", { name: title }), url).toBeVisible();
+  }
+  const broken = await request.get(`${DASHBOARD}/%zz`);
+  expect(broken.status()).toBe(400);
+  expect(await broken.text()).toContain("Demande illisible");
+});
+
 test("l'IA du site : la réponse s'affiche en texte, une panne laisse l'équipe joignable", async ({ page }) => {
   let broken = false;
   await page.route("https://api.zendaya.tech/api/site/ask", (route) => (broken ? route.abort() : route.fulfill({ json: { answer: "<b>Serval</b> suffit." }, headers: { "access-control-allow-origin": "*" } })));
@@ -352,20 +477,25 @@ test("le compte : le message reçu, le moyen de paiement, le portrait pour le si
   const pay = page.getByRole("dialog", { name: "Zendaya Serval" });
   await expect(pay.getByText("Orange Money", { exact: true })).toBeVisible();
   await expect(pay.getByText("MTN MoMo", { exact: true })).toHaveCount(0);
+  // On paie pour soi ; les places en plus se demandent.
+  await expect(pay.getByLabel("Personnes")).toHaveCount(0);
+  await pay.getByRole("button", { name: "Ajouter des personnes" }).click();
+  await expect(pay.getByLabel("Personnes")).toHaveValue("2");
+  await expect(pay.getByText(/^5\s000\sFCFA$/)).toBeVisible();
   await page.keyboard.press("Escape");
   await expect(pay).toBeHidden();
   // Une offre choisie sur le site arrive ici, la fenêtre ouverte avec ses choix.
   await page.goto(`${DASHBOARD}/acheter#offre=lion&mois=12&personnes=2`);
   const lion = page.getByRole("dialog", { name: "Zendaya Lion" });
-  await expect(lion.getByLabel("Durée")).toHaveValue("12");
+  await expect(lion.getByLabel("Durée")).toContainText("12 mois");
   await expect(lion.getByText(/^200\s000\sFCFA$/)).toBeVisible();
   // Sans être connecté : on se connecte d'abord, et la fenêtre s'ouvre ensuite.
   const session = await page.context().cookies();
   await page.context().clearCookies();
-  await page.goto(`${DASHBOARD}/acheter#offre=caracal&mois=3&personnes=1`);
+  await page.goto(`${DASHBOARD}/acheter#offre=caracal&mois=3`);
   await expect(page).toHaveURL(`${DASHBOARD}/connexion`);
   await signIn(page, DASHBOARD, "lina@exemple.com");
-  await expect(page.getByRole("dialog", { name: "Zendaya Caracal" }).getByLabel("Durée")).toHaveValue("3");
+  await expect(page.getByRole("dialog", { name: "Zendaya Caracal" }).getByLabel("Durée")).toContainText("3 mois");
   await page.context().addCookies(session);
   await page.goto(`${DASHBOARD}/paiements`);
   await expect(page.getByText("Vous n’avez encore rien payé.")).toBeVisible();
@@ -421,11 +551,12 @@ test("l'anglais, le thème sombre et le téléphone sur le dashboard", async ({ 
   await expect(page.getByRole("heading", { name: "Bonjour Karim" })).toBeVisible();
   await page.waitForLoadState("networkidle");
   await page.getByRole("button", { name: "Votre compte" }).click();
-  await page.getByRole("button", { name: "English" }).click();
+  await page.getByRole("menuitem", { name: "English" }).click();
   await expect(page.getByRole("heading", { name: "Hello Karim" })).toBeVisible();
-  await page.getByRole("button", { name: "Dark theme" }).click();
+  await page.getByRole("button", { name: "Your account" }).click();
+  await page.getByRole("menuitem", { name: "Dark theme" }).click();
   await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
-  for (const path of ["/", "/profil", "/securite", "/applications", "/abonnements", "/paiements", "/notifications", "/aide"]) {
+  for (const path of ["/", "/profil", "/securite", "/applications", "/abonnements", "/paiements", "/notifications", "/revendeur", "/achats", "/aide"]) {
     await page.goto(DASHBOARD + path);
     await expect(page.locator("html")).toHaveAttribute("lang", "en");
     expect(await wide(page), path).toBeLessThanOrEqual(0);

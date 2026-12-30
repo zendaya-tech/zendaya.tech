@@ -236,12 +236,12 @@ export class ShopService {
   }
 
   /** On redemande toujours au fournisseur : n'importe qui peut nous écrire. */
-  async settle(id: string, insist = false): Promise<Paid> {
+  async settle(id: string, insist = false, hint = ""): Promise<Paid> {
     const order = await this.prisma.order.findUnique({ where: { id } });
     if (!order) throw new Refusal(404, "Cet achat n'existe pas.");
     // Refusé une fois, on peut avoir réessayé sur la même page : le service nous le redit.
     if (order.status === "payee" || (order.status === "refusee" && !insist)) return order.status;
-    const status = await this.cash.check(order.id, order.amount, order);
+    const status = await this.cash.check(order.id, order.amount, order, hint);
     if (status !== "attente") await this.prisma.order.updateMany({ where: { id, status: { not: "payee" } }, data: { status } });
     return status;
   }

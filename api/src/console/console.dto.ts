@@ -3,9 +3,10 @@ import { Transform } from "class-transformer";
 import {
   ArrayMaxSize, ArrayMinSize, IsArray, IsBoolean, IsIn, IsInt, IsObject, IsOptional, IsString, Matches, Max, MaxLength, Min,
 } from "class-validator";
+import { isPermission } from "../accounts/team.js";
 import { SCOPES } from "../clients/clients.service.js";
 import { Refusal } from "../common/refusal.js";
-import { OrderStatus as PaymentState, Role } from "../generated/prisma/client.js";
+import { OrderStatus as PaymentState } from "../generated/prisma/client.js";
 import { PAY_PROVIDERS } from "../payments/providers.js";
 import { type Method, METHODS } from "../payments/till.js";
 import { Free, plain, Word } from "../common/validation.js";
@@ -156,9 +157,27 @@ export class NewsDto {
   @IsOptional() @Transform(({ value }) => readDay(value)) @IsString() until: string | null = null;
 }
 
-export class EditUserDto {
-  @IsOptional() @IsIn(Object.values(Role), { message: "Ce rôle n'existe pas." }) role?: Role;
-  @IsOptional() @Truth("suspended") suspended?: boolean;
+export class SuspendDto {
+  @Truth("suspended") suspended: boolean;
+}
+
+function readPermissions(value: unknown): string[] {
+  const given = [...new Set(Array.isArray(value) ? value : [])];
+  if (!given.every(isPermission)) throw new Refusal(400, "Cette permission n'existe pas.");
+  return given;
+}
+const rolesMessage = { message: "Ce rôle n'existe pas." };
+
+/** Tout l'accès d'une personne à la console, d'un coup. */
+export class AccessDto {
+  @Truth("admin") admin: boolean;
+  @IsArray(rolesMessage) @ArrayMaxSize(50, rolesMessage) @IsInt({ each: true, ...rolesMessage }) roles: number[];
+  @Transform(({ value }) => readPermissions(value)) @IsArray() permissions: string[];
+}
+export class TeamRoleDto {
+  @Word("le nom du rôle", 40) name: string;
+  @Free(120) about: string = "";
+  @Transform(({ value }) => readPermissions(value)) @ArrayMinSize(1, { message: "Un rôle : au moins une permission." }) permissions: string[];
 }
 
 export class SubscriptionDto {

@@ -1,0 +1,40 @@
+---
+import BaseLayout from "../layouts/BaseLayout.astro";
+import Header from "../components/Header.astro";
+import Footer from "../components/Footer.astro";
+import { language, localizedHref, translate } from "../i18n";
+import "../styles/studio.css";
+
+/** Une adresse inconnue : le félin s'est perdu, mais tout le reste du site est là. */
+const locale = language(Astro.url.pathname);
+const t = translate(locale);
+const ways = [
+  { href: "/kora/", name: "Kora Browser" }, { href: "/abonnements/", name: t("Abonnements", "Plans") },
+  { href: "/boutique/", name: t("Boutique", "Shop") }, { href: "/services/", name: t("Ce que nous savons faire", "What we do") },
+];
+---
+
+<BaseLayout title={t("Page introuvable | Zendaya Technology", "Page not found | Zendaya Technology")} description={t("Cette page n’existe pas.", "This page does not exist.")} hidden>
+  <Header />
+  <main class="studio lost">
+    <div class="studio-shell lost__shell">
+      <p class="lost__code" aria-hidden="true"><span>4</span><img src="/assets/images/felins/lion.svg" alt="" width="200" height="200" /><span>4</span></p>
+      <h1>{t("Cette page n’existe pas", "This page does not exist")}</h1>
+      <p class="lost__text">{t("L’adresse est peut-être mal écrite, ou la page a changé de place.", "The address may be mistyped, or the page has moved.")}</p>
+      <a class="studio-button" href={localizedHref(locale, "/")}>{t("Revenir à l’accueil", "Back to the home page")}</a>
+      <nav class="lost__ways" aria-label={t("D’autres pages", "Other pages")}>
+        {ways.map(({ href, name }) => <a class="studio-link" href={localizedHref(locale, href)}>{name}</a>)}
+      </nav>
+    </div>
+  </main>
+  <Footer />
+</BaseLayout>
+
+<style>
+  .lost__shell { display: grid; justify-items: center; align-content: center; gap: 18px; min-height: 86vh; padding-block: 130px 80px; text-align: center; }
+  .lost__code { display: flex; align-items: center; justify-content: center; gap: clamp(6px, 2vw, 20px); font-size: clamp(7rem, 24vw, 15rem); font-weight: 660; line-height: .8; letter-spacing: -.04em; color: var(--studio-violet); }
+  .lost__code img { width: .92em; height: auto; }
+  .lost h1 { margin-top: 14px; font-size: clamp(2rem, 4.4vw, 3.6rem); font-weight: 620; line-height: 1.08; letter-spacing: -.04em; }
+  .lost__text { max-width: 44ch; margin-bottom: 8px; color: var(--studio-muted); font-size: 1.15rem; line-height: 1.55; }
+  .lost__ways { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 24px; }
+</style>

@@ -16,7 +16,7 @@ import { PaymentsService } from "../payments/payments.service.js";
 import { ProposalDto, VerdictDto } from "../shop/shop.dto.js";
 import { ShopService } from "../shop/shop.service.js";
 import { AuditService } from "./audit.service.js";
-import { AiLimitsDto, AiProviderDto, AuditQuery, ClientDto, EditUserDto, NewClientDto, NewPlanDto, PaymentsQuery, PlanDto, SubscriptionDto, UsersQuery } from "./console.dto.js";
+import { AiLimitsDto, AiProviderDto, AuditQuery, ClientDto, SuspendDto, NewClientDto, NewPlanDto, PaymentsQuery, PlanDto, SubscriptionDto, UsersQuery } from "./console.dto.js";
 import { UsersService } from "./users.service.js";
 
 /** La seule route de la console ouverte sans session. */
@@ -52,7 +52,7 @@ export class ConsoleAuthController {
 
   private async enter(id: number, strong: boolean, device: string) {
     const user = await this.accounts.user(id);
-    if (this.accounts.roleOf(user) === "member") throw new Refusal(403, "Ce compte n'a pas accès à la console.");
+    if (!await this.accounts.inTeam(id)) throw new Refusal(403, "Ce compte n'a pas accès à la console.");
     if (this.config.strongTeam && !strong)
       throw new Refusal(403, "La console demande la double authentification. Activez-la d'abord dans votre tableau de bord, sous Sécurité.", "strong");
     await this.audit.record(id, (_, note) => note("Connexion à la console", user.email));
@@ -82,11 +82,12 @@ export class ConsoleController {
 
   @Get("metrics")
   @Needs("equipe")
-  metrics() {
-    return this.users.metrics();
+  metrics(@Me() me: SignedIn) {
+    return this.users.metrics(me.userId);
   }
 
   @Get("audit")
+  @Needs("journal.voir")
   async journal(@Query() query: AuditQuery) {
     return { entries: await this.audit.list(query) };
   }
@@ -94,37 +95,38 @@ export class ConsoleController {
   // --- Comptes ---
 
   @Get("users")
-  @Needs("comptes")
+  @Needs("comptes.voir")
   searchUsers(@Query() query: UsersQuery) {
     return this.users.search(query);
   }
 
   @Get("users/:id")
-  @Needs("comptes")
+  @Needs("comptes.voir")
   user(@Param("id", Id) id: number) {
     return this.users.detail(id);
   }
 
   @Patch("users/:id")
-  editUser(@Me() me: SignedIn, @Param("id", Id) id: number, @Body() body: EditUserDto) {
-    return this.users.edit(me.userId, id, body);
+  @Needs("comptes.suspendre")
+  suspend(@Me() me: SignedIn, @Param("id", Id) id: number, @Body() body: SuspendDto) {
+    return this.users.suspend(me.userId, id, body.suspended);
   }
 
   @Put("users/:id/subscription")
-  @Needs("abonnements")
+  @Needs("abonnements.gerer")
   subscribe(@Me() me: SignedIn, @Param("id", Id) id: number, @Body() body: SubscriptionDto) {
     return this.users.subscribe(me.userId, id, body);
   }
 
   @Delete("users/:id/subscription")
-  @Needs("abonnements")
+  @Needs("abonnements.gerer")
   unsubscribe(@Me() me: SignedIn, @Param("id", Id) id: number) {
     return this.users.unsubscribe(me.userId, id);
   }
 
   /** Partout, tout de suite : appareils et applications externes. */
   @Delete("users/:id/sessions")
-  @Needs("deconnexion")
+  @Needs("comptes.deconnecter")
   disconnect(@Me() me: SignedIn, @Param("id", Id) id: number) {
     return this.users.disconnect(me.userId, id);
   }
@@ -132,7 +134,7 @@ export class ConsoleController {
   // --- Paiements ---
 
   @Get("payments")
-  @Needs("paiements")
+  @Needs("paiements.voir")
   listPayments(@Query() { page, status, method, provider }: PaymentsQuery) {
     return this.payments.all(page, { ...(status ? { status } : {}), ...(method ? { method } : {}), ...(provider ? { provider } : {}) });
   }
@@ -140,20 +142,20 @@ export class ConsoleController {
   // --- Boutique de Kora : lire une application, puis l'accepter ou la refuser ---
 
   @Get("shop")
-  @Needs("boutique")
+  @Needs("kora.verifier")
   async waiting() {
     const [apps, live] = await Promise.all([this.shop.waiting(), this.shop.published()]);
     return { apps, live };
   }
 
   @Get("shop/:id")
-  @Needs("boutique")
+  @Needs("kora.verifier")
   async waitingFile(@Param("id", Slug) id: string) {
     return { zip: Buffer.from(await this.shop.waitingFile(id)).toString("base64") };
   }
 
   @Post("shop/:id")
-  @Needs("boutique")
+  @Needs("kora.verifier")
   @HttpCode(200)
   judge(@Me() me: SignedIn, @Param("id", Slug) id: string, @Body() body: VerdictDto) {
     return this.audit.record(me.userId, async (db, note) => {
@@ -185,11 +187,13 @@ export class ConsoleController {
   // --- Applications externes ---
 
   @Get("clients")
+  @Needs("applications.gerer")
   async listClients() {
     return { clients: await this.clients.all() };
   }
 
   @Post("clients")
+  @Needs("applications.gerer")
   @HttpCode(200)
   addClient(@Me() me: SignedIn, @Body() { id, ...fields }: NewClientDto) {
     return this.audit.record(me.userId, async (db, note) => {
@@ -200,6 +204,7 @@ export class ConsoleController {
   }
 
   @Put("clients/:id")
+  @Needs("applications.gerer")
   editClient(@Me() me: SignedIn, @Param("id", Slug) id: string, @Body() body: ClientDto) {
     return this.audit.record(me.userId, async (db, note) => {
       const made = await this.clients.edit(id, body, db);
@@ -209,6 +214,7 @@ export class ConsoleController {
   }
 
   @Delete("clients/:id")
+  @Needs("applications.gerer")
   removeClient(@Me() me: SignedIn, @Param("id", Slug) id: string) {
     return this.audit.record(me.userId, async (db, note) => {
       await this.clients.remove(id, db);
@@ -220,11 +226,13 @@ export class ConsoleController {
   // --- IA de Zendaya. Le journal dit qu'une clé a changé, jamais laquelle. ---
 
   @Get("ai")
+  @Needs("ia.gerer")
   aiState() {
     return this.ai.console();
   }
 
   @Put("ai")
+  @Needs("ia.gerer")
   aiLimits(@Me() me: SignedIn, @Body() { provider, free, site }: AiLimitsDto) {
     return this.audit.record(me.userId, async (db, note) => {
       await this.ai.setLimits(provider, free, site, db);
@@ -234,6 +242,7 @@ export class ConsoleController {
   }
 
   @Put("ai/providers/:id")
+  @Needs("ia.gerer")
   aiProvider(@Me() me: SignedIn, @Param("id", Slug) id: string, @Body() { key, model }: AiProviderDto) {
     return this.audit.record(me.userId, async (db, note) => {
       await this.ai.setProvider(id, key, model, db);
@@ -243,6 +252,7 @@ export class ConsoleController {
   }
 
   @Delete("ai/providers/:id")
+  @Needs("ia.gerer")
   aiForget(@Me() me: SignedIn, @Param("id", Slug) id: string) {
     return this.audit.record(me.userId, async (db, note) => {
       await this.ai.forgetKey(id, db);
@@ -252,6 +262,7 @@ export class ConsoleController {
   }
 
   @Post("ai/providers/:id/try")
+  @Needs("ia.gerer")
   @HttpCode(200)
   async aiTry(@Param("id", Slug) id: string) {
     await this.ai.tryKey(id);
@@ -261,12 +272,13 @@ export class ConsoleController {
   // --- Offres ---
 
   @Get("plans")
-  @Needs("offres")
+  @Needs("offres.voir")
   async listPlans() {
     return { plans: await this.plans.all() };
   }
 
   @Post("plans")
+  @Needs("offres.gerer")
   @HttpCode(200)
   addPlan(@Me() me: SignedIn, @Body() { slug, ...fields }: NewPlanDto) {
     return this.audit.record(me.userId, async (db, note) => {
@@ -277,6 +289,7 @@ export class ConsoleController {
   }
 
   @Put("plans/:slug")
+  @Needs("offres.gerer")
   editPlan(@Me() me: SignedIn, @Param("slug", Slug) slug: string, @Body() body: PlanDto) {
     return this.audit.record(me.userId, async (db, note) => {
       const before = await this.plans.get(slug, db);

@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect } from "react";
-import { CART } from "../cart";
+import { CART, CODE } from "../cart";
 import { AuthFrame } from "../components/AuthFrame";
 import { useT } from "../i18n";
 import { PLAN } from "../plan";
@@ -22,6 +22,7 @@ function Acheter() {
     }
     sessionStorage.removeItem(PLAN);
     if (cart) sessionStorage.setItem(CART, cart);
+    sessionStorage.setItem(CODE, asked.get("revendeur") ?? "");
     window.location.replace("/commande");
   }, []);
   return <AuthFrame title={t("Votre commande")} lead={t("Un instant…")}>{null}</AuthFrame>;

@@ -3,6 +3,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useState, type FormEvent } from "react";
 import { useAction, Wrong } from "../components/action";
 import { Field, text } from "../components/form";
+import { Select } from "../components/Select";
 import { type Ai, type AiProvider, forgetAiKey, getAi, saveAiLimits, saveAiProvider, tryAiKey } from "../server/admin";
 
 export const Route = createFileRoute("/_app/ia")({
@@ -27,13 +28,8 @@ function Limits({ ai }: { ai: Ai }) {
   return (
     <form className={`${ui.card} gap-5`} onSubmit={submit} onChange={() => setSaved(false)}>
       <div className="grid gap-4 sm:grid-cols-2">
-        <label className={`${ui.field} content-start`}>
-          <span className={ui.fieldLabel}>Fournisseur qui répond</span>
-          <select name="provider" className={ui.input} defaultValue={ai.active} disabled={ready.length === 0}>
-            {ready.length === 0 ? <option value="">Aucune clé pour l’instant</option> : null}
-            {ready.map((one) => <option key={one.id} value={one.id}>{one.name}</option>)}
-          </select>
-        </label>
+        <Select label="Fournisseur qui répond" name="provider" defaultValue={ai.active} disabled={ready.length === 0} onPick={() => setSaved(false)}
+          options={ready.length === 0 ? [{ value: "", name: "Aucune clé pour l’instant" }] : ready.map((one) => ({ value: one.id, name: one.name }))} />
         <Field label="Crédits par semaine, sans abonnement" name="free" type="number" min={0} max={1000000} step="any" defaultValue={ai.free / 1000} required
           hint="Zéro : l’IA est réservée aux abonnés. Ceux des abonnés se règlent dans Offres." />
         <Field label="Questions par jour sur zendaya.tech" name="site" type="number" min={0} max={100000} step={1} defaultValue={ai.site.limit} required
@@ -87,12 +83,7 @@ function Provider({ one, active }: { one: AiProvider; active: boolean }) {
         <Field label={one.key ? "Changer la clé" : "Clé d’API"} name="key" type="password" autoComplete="new-password" spellCheck={false}
           maxLength={400} required={!one.key} placeholder={one.key ? `Se termine par ${one.key}` : undefined}
           hint={one.key ? "Laissez vide pour garder celle-ci." : "Chiffrée sur le serveur. Elle ne se réaffiche jamais."} />
-        <label className={`${ui.field} content-start`}>
-          <span className={ui.fieldLabel}>Modèle</span>
-          <select name="model" className={ui.input} defaultValue={one.model}>
-            {one.models.map((model) => <option key={model.id} value={model.id}>{model.name}</option>)}
-          </select>
-        </label>
+        <Select label="Modèle" name="model" defaultValue={one.model} options={one.models.map((model) => ({ value: model.id, name: model.name }))} />
       </div>
       <Wrong>{error}</Wrong>
       <div className="flex flex-wrap items-center gap-3">

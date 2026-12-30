@@ -25,13 +25,13 @@ export class DeskController {
   }
 
   @Get("months")
-  @Needs("chiffres")
+  @Needs("chiffres.voir")
   async months() {
     return { months: await this.stats.months() };
   }
 
   @Get("audience")
-  @Needs("chiffres")
+  @Needs("chiffres.voir")
   visits() {
     return this.audience.report();
   }
@@ -39,20 +39,20 @@ export class DeskController {
   // --- Demandes d'aide ---
 
   @Get("tickets")
-  @Needs("aide")
+  @Needs("aide.repondre")
   tickets(@Query() { state, page }: TicketsQuery) {
     return this.help.all(state, page);
   }
 
   @Get("tickets/:id")
-  @Needs("aide")
+  @Needs("aide.repondre")
   ticket(@Param("id", Id) id: number) {
     return this.help.read(id);
   }
 
   @Post("tickets/:id")
   @HttpCode(200)
-  @Needs("aide")
+  @Needs("aide.repondre")
   async reply(@Me() me: SignedIn, @Param("id", Id) id: number, @Body() { text }: ReplyDto) {
     const ticket = await this.audit.record(me.userId, async (db, note) => {
       const row = await this.help.reply(id, text, db);
@@ -65,7 +65,7 @@ export class DeskController {
 
   @Post("tickets/:id/close")
   @HttpCode(200)
-  @Needs("aide")
+  @Needs("aide.repondre")
   async close(@Me() me: SignedIn, @Param("id", Id) id: number) {
     await this.audit.record(me.userId, async (db, note) => note("Demande fermée", String(id), (await this.help.close(id, db)).subject));
     return this.help.read(id);
@@ -74,13 +74,13 @@ export class DeskController {
   // --- Projets ---
 
   @Get("leads")
-  @Needs("aide")
+  @Needs("aide.repondre")
   leads(@Query() { page }: UsersQuery) {
     return this.help.leads(page);
   }
 
   @Patch("leads/:id")
-  @Needs("aide")
+  @Needs("aide.repondre")
   setLead(@Me() me: SignedIn, @Param("id", Id) id: number, @Body() { done }: LeadDoneDto) {
     return this.audit.record(me.userId, async (db, note) => {
       const lead = await this.help.setLead(id, done, db);
@@ -90,7 +90,7 @@ export class DeskController {
   }
 
   @Delete("leads/:id")
-  @Needs("aide")
+  @Needs("aide.repondre")
   removeLead(@Me() me: SignedIn, @Param("id", Id) id: number) {
     return this.audit.record(me.userId, async (db, note) => {
       await this.help.removeLead(id, db);
@@ -101,19 +101,20 @@ export class DeskController {
 
   // --- Exports : une copie de données personnelles laisse une trace ---
 
-  /** Réservé à l'administrateur : c'est la liste de tout le monde. */
   @Get("export/users")
+  @Needs("comptes.exporter")
   exportUsers(@Me() me: SignedIn, @Query() query: UsersQuery) {
     return this.exported(me, "comptes", () => this.stats.users(query));
   }
 
   @Get("export/payments")
-  @Needs("paiements")
+  @Needs("paiements.voir")
   exportPayments(@Me() me: SignedIn, @Query() query: PaymentsQuery) {
     return this.exported(me, "paiements", () => this.stats.payments(query));
   }
 
   @Get("export/audit")
+  @Needs("journal.voir")
   exportAudit(@Me() me: SignedIn, @Query() query: AuditQuery) {
     return this.exported(me, "journal", () => this.stats.audit(query));
   }

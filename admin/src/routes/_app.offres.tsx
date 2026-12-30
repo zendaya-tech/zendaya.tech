@@ -57,7 +57,7 @@ function Editor({ plan, close }: { plan: Plan | null; close: () => void }) {
 
 function Offres() {
   const plans = Route.useLoaderData();
-  const mayEdit = can(getRouteApi("/_app").useLoaderData().operator, null);
+  const mayEdit = can(getRouteApi("/_app").useLoaderData().operator, "offres.gerer");
   const [editing, setEditing] = useState<string | null>(null);
   const close = () => setEditing(null);
 

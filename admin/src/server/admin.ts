@@ -25,23 +25,27 @@ export const signOut = createServerFn({ method: "POST" }).handler(async () => {
 
 // --- Opérateur et chiffres ---
 
-export type Role = "member" | "support" | "comptable" | "boutique" | "admin";
-/** Une partie de la console ; « tout » pour l'administrateur (api/src/accounts/team.ts). */
-export type Area = "equipe" | "comptes" | "deconnexion" | "abonnements" | "paiements" | "offres" | "chiffres" | "boutique" | "aide";
+/** Ce que l'équipe peut faire (api/src/accounts/team.ts, où chacune est expliquée). */
+export type Permission =
+  | "comptes.voir" | "comptes.deconnecter" | "comptes.suspendre" | "comptes.exporter" | "abonnements.gerer" | "paiements.voir" | "chiffres.voir"
+  | "offres.voir" | "offres.gerer" | "boutique.gerer" | "kora.verifier" | "kora.voir" | "aide.repondre" | "messages.envoyer" | "actualites.gerer"
+  | "revendeurs.verifier" | "revendeurs.payer" | "journal.voir" | "applications.gerer" | "ia.gerer" | "reglages.gerer" | "equipe.gerer";
 
 type Card = {
   id: number; name: string; email: string; phone: string; created_at: number;
-  role: Role; owner: boolean; suspended: boolean; two_factor: boolean; email_verified: boolean;
+  /** `admin` : tout. Sinon, ses rôles, et les permissions données en plus à cette personne. */
+  admin: boolean; roles: { id: number; name: string }[]; permissions: Permission[];
+  owner: boolean; suspended: boolean; two_factor: boolean; email_verified: boolean;
   subscription: { plan: string; started_at: number; renews_at: number | null; seats: number; trial: boolean } | null;
 };
 type Detail = Card & { sessions: number; apps: { id: string; name: string; scopes: string[]; created_at: number }[] };
 
-export type Operator = { id: number; name: string; email: string; initials: string; twoFactor: boolean; areas: "tout" | Area[] };
+export type Operator = { id: number; name: string; email: string; initials: string; twoFactor: boolean; rights: "tout" | Permission[] };
 /** Ce qui attend quelqu'un, pour les pastilles du menu. */
-export type Inbox = { shop: number; orders: number; tickets: number; leads: number; overdue: number };
+export type Inbox = { shop: number; orders: number; tickets: number; leads: number; overdue: number; resellers: number };
 
 export const getOperator = createServerFn({ method: "GET" }).handler(async (): Promise<Operator> => {
-  const me = await api<Card & { areas: Operator["areas"] }>("/admin/me").catch((error: unknown) => {
+  const me = await api<Card & { rights: Operator["rights"] }>("/admin/me").catch((error: unknown) => {
     // Le rôle a pu être retiré depuis la connexion : on sort proprement.
     if (error instanceof Error && error.message.startsWith("Réservé")) {
       clearSession();
@@ -51,7 +55,7 @@ export const getOperator = createServerFn({ method: "GET" }).handler(async (): P
   });
   const parts = me.name.split(/\s+/).filter(Boolean);
   const initials = (parts.length > 1 ? parts[1][0] + parts[0][0] : me.name.slice(0, 2)).toUpperCase();
-  return { id: me.id, name: me.name, email: me.email, initials, twoFactor: me.two_factor, areas: me.areas };
+  return { id: me.id, name: me.name, email: me.email, initials, twoFactor: me.two_factor, rights: me.rights };
 });
 
 export const getInbox = createServerFn({ method: "GET" }).handler(() => api<Inbox>("/admin/inbox"));
@@ -117,10 +121,38 @@ export const getUser = createServerFn({ method: "GET" })
     return { ...told(card), sessions, apps: apps.map((app) => ({ id: app.id, name: app.name, since: day(app.created_at) })) };
   });
 
-export const editUser = createServerFn({ method: "POST" })
-  .validator((input: { id: number; role?: Role; suspended?: boolean }) => input)
-  .handler(async ({ data: { id, ...changes } }) => {
-    await api(`/admin/users/${Number(id)}`, "PATCH", changes);
+export const suspendUser = createServerFn({ method: "POST" })
+  .validator((input: { id: number; suspended: boolean }) => input)
+  .handler(async ({ data: { id, suspended } }) => {
+    await api(`/admin/users/${Number(id)}`, "PATCH", { suspended });
+  });
+
+// --- L'équipe, ses rôles et ses permissions ---
+
+export type PermissionInfo = { id: Permission; group: string; name: string; about: string; careful: boolean; with: Permission[] };
+export type TeamRole = { id: number; name: string; about: string; permissions: Permission[]; members: number };
+
+export const getTeam = createServerFn({ method: "GET" }).handler(async () => {
+  const { members, ...team } = await api<{ permissions: PermissionInfo[]; roles: TeamRole[]; members: Card[] }>("/admin/team");
+  return { ...team, members: members.map(told) };
+});
+
+export const saveRole = createServerFn({ method: "POST" })
+  .validator((input: { id: number | null; name: string; about: string; permissions: Permission[] }) => input)
+  .handler(async ({ data: { id, ...role } }) => {
+    await api(id === null ? "/admin/team/roles" : `/admin/team/roles/${Number(id)}`, id === null ? "POST" : "PUT", role);
+  });
+
+export const removeRole = createServerFn({ method: "POST" })
+  .validator((input: { id: number }) => input)
+  .handler(async ({ data }) => {
+    await api(`/admin/team/roles/${Number(data.id)}`, "DELETE");
+  });
+
+export const saveAccess = createServerFn({ method: "POST" })
+  .validator((input: { id: number; admin: boolean; roles: number[]; permissions: Permission[] }) => input)
+  .handler(async ({ data: { id, ...access } }) => {
+    await api(`/admin/users/${Number(id)}/access`, "PUT", access);
   });
 
 export const closeSessions = createServerFn({ method: "POST" })

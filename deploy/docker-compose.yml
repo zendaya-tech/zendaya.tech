@@ -18,7 +18,16 @@ services:
       - traefik.http.routers.zendaya-tech.entrypoints=${TRAEFIK_ENTRYPOINT:-websecure}
       - traefik.http.routers.zendaya-tech.tls=true
       - traefik.http.routers.zendaya-tech.tls.certresolver=${TRAEFIK_CERTRESOLVER:-le}
+      - traefik.http.routers.zendaya-tech.service=zendaya-tech
       - traefik.http.services.zendaya-tech.loadbalancer.server.port=80
+      # Le compte ou la console arrêtés, ou en mauvaise santé, leur route disparaît :
+      # celle-ci, la dernière de toutes, prend le relais avec la page 503 du site.
+      - traefik.http.routers.zendaya-relais.rule=Host(`${DASHBOARD_HOST:-dashboard.zendaya.tech}`) || Host(`${ADMIN_HOST:-admin.zendaya.tech}`)
+      - traefik.http.routers.zendaya-relais.priority=1
+      - traefik.http.routers.zendaya-relais.entrypoints=${TRAEFIK_ENTRYPOINT:-websecure}
+      - traefik.http.routers.zendaya-relais.tls=true
+      - traefik.http.routers.zendaya-relais.tls.certresolver=${TRAEFIK_CERTRESOLVER:-le}
+      - traefik.http.routers.zendaya-relais.service=zendaya-tech
 
   dashboard:
     image: ${DASHBOARD_IMAGE:-ghcr.io/zendaya-tech/zendaya-tech-dashboard:latest}

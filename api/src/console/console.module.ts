@@ -14,12 +14,14 @@ import { ConsoleAuthController, ConsoleController } from "./console.controller.j
 import { DeskController } from "./desk.controller.js";
 import { SettingsController } from "./settings.controller.js";
 import { StatsService } from "./stats.service.js";
+import { TeamController } from "./team.controller.js";
+import { TeamService } from "./team.service.js";
 import { UsersService } from "./users.service.js";
 
 @Module({
   imports: [AccountsModule, ClientsModule, PlansModule, PaymentsModule, ShopModule, AiModule, HelpModule, NoticesModule, MailModule, SiteModule],
-  controllers: [ConsoleAuthController, ConsoleController, DeskController, SettingsController],
-  providers: [UsersService, AuditService, StatsService],
+  controllers: [ConsoleAuthController, ConsoleController, DeskController, SettingsController, TeamController],
+  providers: [UsersService, AuditService, StatsService, TeamService],
   exports: [AuditService],
 })
 export class ConsoleModule {}

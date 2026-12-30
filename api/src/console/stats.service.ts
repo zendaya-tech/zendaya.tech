@@ -45,24 +45,26 @@ export class StatsService {
 
   /** Ce qui attend quelqu'un, pour les seules parties que cette personne ouvre. */
   async inbox(userId: number) {
-    const role = this.accounts.roleOf(await this.accounts.user(userId));
+    const rights = await this.accounts.rights(userId);
     const count = (open: boolean, job: () => Promise<number>) => (open ? job() : Promise.resolve(0));
-    const [shop, orders, tickets, leads, overdue] = await Promise.all([
-      count(may(role, "boutique"), () => this.prisma.listing.count({ where: { nextSha256: { not: null } } })),
-      count(may(role, "boutique"), () => this.prisma.purchase.count({ where: { status: "nouvelle", pay: "sans" } })),
-      count(may(role, "aide"), () => this.prisma.ticket.count({ where: { waiting: true, closedAt: null } })),
-      count(may(role, "aide"), () => this.prisma.lead.count({ where: { doneAt: null } })),
-      count(may(role, "abonnements"), () => this.prisma.subscription.count({ where: { renewsAt: { lt: new Date() }, trial: false } })),
+    const [shop, orders, tickets, leads, overdue, asking, payouts] = await Promise.all([
+      count(may(rights, "kora.verifier"), () => this.prisma.listing.count({ where: { nextSha256: { not: null } } })),
+      count(may(rights, "boutique.gerer"), () => this.prisma.purchase.count({ where: { status: "nouvelle", pay: "sans" } })),
+      count(may(rights, "aide.repondre"), () => this.prisma.ticket.count({ where: { waiting: true, closedAt: null } })),
+      count(may(rights, "aide.repondre"), () => this.prisma.lead.count({ where: { doneAt: null } })),
+      count(may(rights, "abonnements.gerer"), () => this.prisma.subscription.count({ where: { renewsAt: { lt: new Date() }, trial: false } })),
+      count(may(rights, "revendeurs.verifier"), () => this.prisma.reseller.count({ where: { state: "attente" } })),
+      count(may(rights, "revendeurs.payer"), () => this.prisma.payout.count({ where: { state: "demande" } })),
     ]);
-    return { shop, orders, tickets, leads, overdue };
+    return { shop, orders, tickets, leads, overdue, resellers: asking + payouts };
   }
 
   // --- Exports ---
 
   async users(query: UsersQuery) {
-    const rows = await this.prisma.user.findMany({ where: usersWhere(query), include: { subscription: true }, orderBy: { id: "desc" }, take: ROWS });
+    const rows = await this.prisma.user.findMany({ where: usersWhere(query), include: { subscription: true, teamRoles: true }, orderBy: { id: "desc" }, take: ROWS });
     return csv(["Numéro", "Nom", "E-mail", "Téléphone", "Inscrit le", "Rôle", "Suspendu", "Abonnement", "Échéance"], rows.map((row) => [
-      row.id, row.name, row.email, row.phone, row.createdAt, this.accounts.roleOf(row), row.suspendedAt ? "oui" : "non",
+      row.id, row.name, row.email, row.phone, row.createdAt, this.accounts.isAdmin(row) ? "Administrateur" : row.teamRoles.map(({ name }) => name).join(", "), row.suspendedAt ? "oui" : "non",
       row.subscription?.planSlug, row.subscription?.renewsAt,
     ]));
   }

@@ -5,12 +5,11 @@ import {
   HeadContent,
   Scripts,
 } from "@tanstack/react-router";
-import type { ErrorComponentProps } from "@tanstack/react-router";
 import logo from "@zendaya/theme/logo.png";
 import appCss from "../styles.css?url";
+import { Failure, Missing } from "../components/ErrorPage";
 import { PrefsProvider } from "../i18n";
 import { getPrefs, type Prefs } from "../server/prefs";
-import * as ui from "../ui";
 
 export const Route = createRootRoute({
   head: () => ({
@@ -27,29 +26,10 @@ export const Route = createRootRoute({
   }),
   loader: () => getPrefs(),
   component: RootComponent,
-  // Sans cela, une API en panne donnerait une page blanche. Mieux vaut dire
-  // ce qui se passe que de laisser croire à un compte vide.
-  errorComponent: ErrorComponent,
+  // Sans cela, une API en panne donnerait une page blanche.
+  errorComponent: ({ error }) => <RootDocument><Failure error={error} /></RootDocument>,
+  notFoundComponent: Missing,
 });
-
-function ErrorComponent({ error }: ErrorComponentProps) {
-  const message = error instanceof Error ? error.message : String(error);
-  return (
-    <RootDocument>
-      <main className="grid min-h-screen place-items-center bg-z-bg px-6 text-center">
-        <div className="grid max-w-[46ch] gap-3">
-          <p className={ui.eyebrow}>Service indisponible</p>
-          <h1 className={ui.pageTitle}>Compte momentanément injoignable.</h1>
-          <p className={ui.note}>
-            Vos données sont intactes : c’est l’accès au compte qui ne répond
-            pas. Réessayez dans un instant.
-          </p>
-          <p className="m-0 font-mono text-[12px] text-z-soft">{message}</p>
-        </div>
-      </main>
-    </RootDocument>
-  );
-}
 
 function RootComponent() {
   const prefs = Route.useLoaderData();

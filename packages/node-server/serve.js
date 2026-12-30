@@ -16,6 +16,7 @@ import { stat } from "node:fs/promises";
 import { extname, join, resolve, sep } from "node:path";
 import { pathToFileURL } from "node:url";
 import { Readable } from "node:stream";
+import { errorPage } from "./error-page.js";
 
 const root = resolve(process.argv[2] ?? "dist");
 const port = Number(process.argv[3] ?? process.env.PORT ?? 3000);
@@ -131,8 +132,11 @@ const server = createServer(async (req, res) => {
     Readable.fromWeb(response.body).pipe(res);
   } catch (error) {
     console.error(error);
-    if (!res.headersSent) res.writeHead(500, { "content-type": "text/plain" });
-    res.end("Erreur interne");
+    if (res.headersSent) return res.end();
+    // Une adresse mal écrite (« /%zz ») n'est pas une panne.
+    const code = error instanceof URIError ? 400 : 500;
+    res.writeHead(code, { "content-type": "text/html; charset=utf-8", "cache-control": "no-store" });
+    res.end(errorPage(code));
   }
 });
 

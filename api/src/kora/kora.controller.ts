@@ -2,6 +2,7 @@ import { Body, Controller, Get, Header, HttpCode, Post, Query, Req, UseGuards } 
 import type { Request } from "express";
 import { BrowsersService } from "../accounts/browsers.service.js";
 import { AdminGuard } from "../accounts/session.guard.js";
+import { Needs } from "../accounts/team.js";
 import { Limit } from "../common/limit.js";
 import { readIp } from "../common/params.js";
 import { AppConfig } from "../config/config.js";
@@ -28,23 +29,26 @@ export class KoraController {
   }
 }
 
-/** La partie « Kora » de la console : sans `@Needs`, elle reste à l'administrateur. */
+/** La partie « Kora » de la console. */
 @Controller("api/admin/kora")
 @UseGuards(AdminGuard)
 export class KoraConsoleController {
   constructor(private readonly kora: KoraService) {}
 
   @Get()
+  @Needs("kora.voir")
   summary() {
     return this.kora.summary();
   }
 
   @Get("downloads")
+  @Needs("kora.voir")
   downloads(@Query() { q, page }: UsersQuery) {
     return this.kora.downloads(q, page);
   }
 
   @Get("accounts")
+  @Needs("kora.voir")
   accounts(@Query() { q, page }: UsersQuery) {
     return this.kora.accounts(q, page);
   }

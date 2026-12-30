@@ -249,8 +249,9 @@ export const getUsage = createServerFn({ method: "GET" }).handler(async (): Prom
 });
 
 export type Method = "orange" | "mtn" | "carte";
-/** `test` : un compte d'essai, que seule l'équipe voit. */
-export type OpenMethod = { id: Method; test: boolean; euros: boolean };
+/** `test` : un compte d'essai, que seule l'équipe voit. `direct` : se paie ici, avec un numéro Mobile Money. */
+export type OpenMethod = { id: Method; test: boolean; euros: boolean; direct: boolean };
+export type PayState = "attente" | "payee" | "refusee";
 export type Payment = {
   id: string; name: string; date: string; months: number; seats: number; amount: number; euros: number | null; status: "attente" | "payee" | "refusee"; method: Method | ""; test: boolean;
 };
@@ -263,10 +264,14 @@ export const getPayments = createServerFn({ method: "GET" }).handler(async (): P
   };
 });
 
-/** Rend l'adresse de la page de paiement : c'est là, pas chez nous, qu'on paie. */
+/** Avec un numéro, la demande arrive sur ce téléphone ; sinon, `url` est la page du service. */
 export const buyPlan = createServerFn({ method: "POST" })
-  .validator((input: { plan: string; months: number; seats: number; method?: Method; zone: "cfa" | "afrique" | "monde" }) => input)
-  .handler(async ({ data }) => (await api<{ url: string }>("/browser/account/payments", "POST", data)).url);
+  .validator((input: { plan: string; months: number; seats: number; method?: Method; phone?: string; zone: "cfa" | "afrique" | "monde" }) => input)
+  .handler(({ data }) => api<{ payment: string; url: string | null; ussd: string }>("/browser/account/payments", "POST", data));
+
+export const getPayState = createServerFn({ method: "GET" })
+  .validator((input: { id: string }) => input)
+  .handler(async ({ data }) => (await api<{ status: PayState }>(`/browser/account/payments/${encodeURIComponent(data.id)}/state`)).status);
 
 /** Le reçu, un PDF en base64. */
 export const getReceipt = createServerFn({ method: "GET" })

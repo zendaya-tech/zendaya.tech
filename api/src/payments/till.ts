@@ -1,7 +1,8 @@
 /**
  * Les caisses : CamPay, Stripe et CinetPay. Chacune ouvre une page de
- * paiement chez elle, puis dit si l'argent est arrivé. Aucun numéro de carte
- * ni code Mobile Money ne passe par nous.
+ * paiement chez elle, puis dit si l'argent est arrivé. CamPay sait aussi
+ * demander l'argent au téléphone : la personne reste sur Zendaya et valide
+ * chez son opérateur. Aucun numéro de carte ni code Mobile Money ne passe par nous.
  */
 import { Logger } from "@nestjs/common";
 import { Refusal } from "../common/refusal.js";
@@ -15,6 +16,8 @@ export type Method = (typeof METHODS)[number];
 export type Bill = { order: string; amount: number; euros?: number; what: string; method?: Method; notify: string; back: string };
 /** La page où payer, et le numéro que le service donne à ce paiement. */
 export type Started = { url: string; reference?: string };
+/** Une demande partie vers un téléphone. `ussd` : ce qu'on compose si rien n'arrive. */
+export type Asked = { reference: string; ussd: string; method?: Method };
 export type Paid = "payee" | "refusee" | "attente";
 
 /** La caisse posée par le serveur (`CINETPAY_…`). Les essais en mettent une fausse à la place. */
@@ -23,6 +26,8 @@ export interface Till {
   /** Elle encaisse aussi des euros. */
   readonly euros?: true;
   start(bill: Bill): Promise<Started>;
+  /** Demander l'argent à ce numéro (« 2376… »), sans quitter Zendaya. Absent : ce service ne sait pas le faire. */
+  collect?(bill: Bill, phone: string): Promise<Asked>;
   /** Demandé au service : ce que dit un message reçu ne suffit jamais. */
   check(order: string, amount: number, reference: string, euros?: number | null): Promise<Paid>;
   /** Lève une erreur si les clés sont refusées. */
@@ -116,6 +121,32 @@ export class CamPay implements Till {
     const url = page("CamPay", body.link, status, body.message ?? body.detail);
     if (typeof body.reference !== "string" || !body.reference) throw new Refusal(502, "Le paiement n'a pas pu commencer.");
     return { url, reference: body.reference };
+  }
+
+  /**
+   * L'opérateur envoie une demande au téléphone. Si CamPay ne répond pas
+   * clairement, la demande a pu partir quand même : on garde le paiement en
+   * attente, sans référence, et son message nous la donnera.
+   */
+  async collect({ order, amount, what }: Bill, phone: string): Promise<Asked> {
+    const unsure = { reference: "", ussd: "" };
+    const reply = await this.#ask("/collect/", {
+      amount: String(amount), currency: "XAF", from: phone, description: what.slice(0, 100), external_reference: dashed(order), external_user: "",
+    }).catch(() => null);
+    if (!reply || reply.status >= 500) return unsure;
+    const { status, body } = reply;
+    if (typeof body.reference === "string" && body.reference) {
+      const operator = String(body.operator ?? "").toLowerCase();
+      const ussd = String(body.ussd_code ?? "");
+      return {
+        reference: body.reference, ussd: /^[*#\d]{3,20}$/.test(ussd) ? ussd : "",
+        ...(operator === "mtn" || operator === "orange" ? { method: operator } : {}),
+      };
+    }
+    const why = JSON.stringify(body);
+    if (/ER10[12]/.test(why)) throw new Refusal(400, "Ce numéro n'a pas Orange Money ni MTN MoMo.");
+    log.error(`CamPay refuse la demande (${status}) : ${why.slice(0, 200)}`);
+    throw new Refusal(502, "Le paiement n'a pas pu commencer.");
   }
 
   async check(order: string, amount: number, reference: string): Promise<Paid> {

@@ -23,6 +23,7 @@ const t = translate(locale);
             <div class="store__shelves" data-shelves role="group" aria-label={t("Rayons", "Categories")}></div>
             <Currency />
           </div>
+          <p class="store__code" data-code hidden></p>
           <p class="store__state" data-state role="status">{t("Chargement des articles…", "Loading items…")}</p>
           <div class="cards__grid" data-items></div>
         </div>
@@ -34,7 +35,7 @@ const t = translate(locale);
               <h2 class="card__name"></h2>
               <p class="card__text"></p>
               <label class="store__option" hidden><span>{t("Choix", "Option")}</span><select></select></label>
-              <p class="card__price"><span data-price="xaf"></span><span data-price="eur"></span></p>
+              <p class="card__price"><span data-now><span data-price="xaf"></span><span data-price="eur"></span></span> <s data-before hidden><span data-price="xaf"></span><span data-price="eur"></span></s></p>
               <div class="store__buy">
                 <button type="button" class="card__button" data-add>{t("Ajouter au panier", "Add to cart")}</button>
                 <a class="studio-link" data-see href={localizedHref(locale, "/panier/")} hidden>{t("Voir le panier", "View cart")}</a>
@@ -47,21 +48,28 @@ const t = translate(locale);
   </main>
   <Footer />
   <script>
-    import { aboutOf, fillPrice, MOST, nameOf, photoOf, products, readCart, sizeOf, t, writeCart, type Product } from "../scripts/store";
+    import { aboutOf, fillPrice, MOST, nameOf, photoOf, products, readCart, reduced, validCode, sizeOf, soldOut, t, writeCart, type Product } from "../scripts/store";
     const grid = document.querySelector<HTMLElement>("[data-items]")!;
     const state = document.querySelector<HTMLElement>("[data-state]")!;
     const shelves = document.querySelector<HTMLElement>("[data-shelves]")!;
     const model = document.querySelector<HTMLTemplateElement>("[data-item]")!;
 
+    let code = "";
+
     function cardOf(one: Product) {
       const card = (model.content.cloneNode(true) as DocumentFragment).firstElementChild as HTMLElement;
       card.dataset.shelf = one.category;
+      card.id = `article-${one.id}`;
       const photo = card.querySelector("img")!;
       photo.src = photoOf(one);
       photo.alt = nameOf(one);
       card.querySelector(".card__name")!.textContent = nameOf(one);
       card.querySelector(".card__text")!.textContent = aboutOf(one);
-      fillPrice(card, [{ price: one.price, count: 1 }]);
+      const price = code ? reduced(one.price, one.resale_off) : one.price;
+      const before = card.querySelector<HTMLElement>("[data-before]")!;
+      fillPrice(card.querySelector("[data-now]")!, [{ price, count: 1 }]);
+      fillPrice(before, [{ price: one.price, count: 1 }]);
+      before.hidden = price === one.price;
       const select = card.querySelector("select")!;
       card.querySelector<HTMLElement>(".store__option")!.hidden = one.options.length === 0;
       select.append(...one.options.map((option) => new Option(option)));
@@ -71,10 +79,19 @@ const t = translate(locale);
         left.hidden = false;
         left.textContent = `${one.file.type} · ${sizeOf(one.file.size)}`;
       }
-      if (one.stock !== null && one.stock <= 5) {
+      if (one.state === "vente" && one.stock !== null && one.stock > 0 && one.stock <= 5) {
         left.hidden = false;
-        left.textContent = one.stock === 0 ? t("Épuisé", "Sold out") : t(`Plus que ${one.stock}`, `Only ${one.stock} left`);
-        add.disabled = one.stock === 0;
+        left.textContent = t(`Plus que ${one.stock}`, `Only ${one.stock} left`);
+      }
+      const coming = one.state === "bientot";
+      if (coming || soldOut(one)) {
+        card.classList.add(coming ? "is-coming" : "is-gone");
+        left.hidden = false;
+        left.textContent = coming ? t("Bientôt disponible", "Coming soon") : t("Épuisé", "Sold out");
+        add.disabled = true;
+        add.textContent = left.textContent;
+        card.querySelector<HTMLElement>(".store__option")!.hidden = true;
+        if (one.price === 0) card.querySelector(".card__price")!.textContent = t("Prix annoncé bientôt", "Price announced soon");
       }
       add.addEventListener("click", () => {
         const cart = readCart();
@@ -84,7 +101,7 @@ const t = translate(locale);
         const full = taken >= (one.stock ?? Infinity) || (line?.count ?? 0) >= (one.file ? 1 : MOST);
         if (!full) {
           if (line) line.count += 1;
-          else cart.push({ id: one.id, option, count: 1 });
+          else cart.push({ id: one.id, option, count: 1, quote: one.quote });
           writeCart(cart);
         }
         add.textContent = full ? (one.file ? t("Déjà dans le panier", "Already in the cart") : t("Plus rien à ajouter", "No more available")) : t("Ajouté", "Added");
@@ -110,10 +127,18 @@ const t = translate(locale);
       }));
     }
 
-    products().then((all) => {
+    Promise.all([products(), validCode()]).then(([all, known]) => {
+      code = known;
+      const banner = document.querySelector<HTMLElement>("[data-code]")!;
+      banner.hidden = !code || all.length === 0;
+      banner.textContent = t(`Code revendeur ${code} : vos prix baissent. Il sert avec un compte Zendaya, trois achats au plus.`, `Reseller code ${code}: your prices drop. It works with a Zendaya account, for three purchases at most.`);
       state.hidden = all.length > 0;
       state.textContent = t("Les premiers articles arrivent bientôt.", "The first items are coming soon.");
       grid.append(...all.map(cardOf));
+      // Le lien d'un revendeur mène droit à son article.
+      const wanted = document.getElementById(`article-${new URLSearchParams(location.search).get("article")}`);
+      wanted?.classList.add("is-wanted");
+      wanted?.scrollIntoView({ block: "center" });
       shelve([...new Set(all.map((one) => one.category).filter(Boolean))]);
     }).catch(() => { state.textContent = t("La boutique ne répond pas. Rechargez la page dans un instant.", "The shop is not responding. Reload the page in a moment."); });
   </script>

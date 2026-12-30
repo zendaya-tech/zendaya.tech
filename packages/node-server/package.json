@@ -5,6 +5,6 @@
   "type": "module",
   "description": "Lanceur Node pour les applications TanStack Start (statique + handler fetch).",
   "bin": { "zendaya-serve": "serve.js" },
-  "exports": { ".": "./serve.js" },
-  "files": ["serve.js"]
+  "exports": { ".": "./serve.js", "./error-page": "./error-page.js" },
+  "files": ["serve.js", "error-page.js"]
 }

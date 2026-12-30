@@ -55,24 +55,22 @@ async function refresh(grid: HTMLElement) {
 // Une panne, un réseau lent ou une API plus ancienne : les offres de la page restent.
 for (const grid of document.querySelectorAll<HTMLElement>("[data-plans]")) refresh(grid).catch(() => {});
 
-/** La fenêtre : une durée, un nombre de personnes, le total, puis le paiement dans le compte Zendaya. */
+/** La fenêtre : une durée, le total, puis le paiement dans le compte Zendaya. Les places en plus s'ajoutent là-bas. */
 const order = document.querySelector<HTMLDialogElement>("[data-order]");
 if (order) {
   const get = <T extends HTMLElement>(what: string) => order.querySelector<T>(`[data-order-${what}]`)!;
   const form = order.querySelector("form")!;
-  const people = form.elements.namedItem("people") as HTMLInputElement;
   const root = document.documentElement.dataset;
   let card: HTMLElement | null = null;
 
-  const count = () => Math.min(50, Math.max(1, Math.trunc(people.valueAsNumber) || 1));
   const tell = () => {
     if (!card) return;
     const months = Number(new FormData(form).get("months"));
     const plan = { price: Number(card.dataset.amount), world: Number(card.dataset.world) };
     const [currency, market] = [root.currency ?? "xaf", root.market ?? "africa"];
-    get("total").textContent = total(plan, share(months, count()), currency, market, locale);
+    get("total").textContent = total(plan, share(months, 1), currency, market, locale);
     get("price").textContent = card.querySelector(`[data-price=${currency}][data-for=${market}]`)!.textContent;
-    get<HTMLAnchorElement>("pay").href = `${order.dataset.account}#${new URLSearchParams({ offre: card.dataset.plan!, mois: String(months), personnes: String(count()) })}`;
+    get<HTMLAnchorElement>("pay").href = `${order.dataset.account}#${new URLSearchParams({ offre: card.dataset.plan!, mois: String(months) })}`;
   };
 
   document.addEventListener("click", (event) => {
@@ -93,11 +91,6 @@ if (order) {
     order.showModal();
   });
   form.addEventListener("input", tell);
-  people.addEventListener("change", () => { people.value = String(count()); tell(); });
-  for (const [what, step] of [["less", -1], ["more", 1]] as const)
-    form.querySelector(`[data-${what}]`)!.addEventListener("click", () => { people.value = String(Math.min(50, Math.max(1, count() + step))); tell(); });
-  // Entrée dans un champ envoie le formulaire : on avance, on ne ferme pas.
-  people.addEventListener("keydown", (event) => { if (event.key === "Enter") { event.preventDefault(); get<HTMLAnchorElement>("pay").click(); } });
   // Un clic sur le fond ferme.
   order.addEventListener("click", (event) => { if (event.target === order) order.close(); });
 }

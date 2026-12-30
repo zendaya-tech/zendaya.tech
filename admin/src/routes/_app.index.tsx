@@ -9,9 +9,9 @@ export const Route = createFileRoute("/_app/")({
   component: Overview,
   loader: async () => {
     const operator = await getOperator();
-    const figures = can(operator, "chiffres");
+    const figures = can(operator, "chiffres.voir");
     const [metrics, months, audience, audit] = await Promise.all([
-      getMetrics(), figures ? getMonths() : null, figures ? getAudience() : null, can(operator, null) ? getAudit({ data: {} }) : null,
+      getMetrics(), figures ? getMonths() : null, figures ? getAudience() : null, can(operator, "journal.voir") ? getAudit({ data: {} }) : null,
     ]);
     return { metrics, months, audience, audit: audit?.slice(0, 5) ?? null };
   },
@@ -40,18 +40,19 @@ function Overview() {
   const { metrics, months, audience, audit } = Route.useLoaderData();
   const { operator, inbox } = getRouteApi("/_app").useLoaderData();
   const cards = [
-    { label: "Comptes", value: metrics.accounts, hint: `${metrics.new_accounts} en sept jours · ${many(metrics.suspended, "suspendu", "suspendus")}`, to: "/utilisateurs", area: "comptes" },
-    { label: "Actifs", value: metrics.active, hint: "Comptes vus depuis 24 heures", to: "/utilisateurs", area: "comptes" },
-    { label: "Abonnements", value: metrics.subscriptions, hint: `${metrics.overdue} en retard d’échéance`, to: "/offres", area: "offres" },
-    { label: "Encaissé en ligne", value: `${metrics.revenue.toLocaleString("fr-FR")} F`, hint: "Ces trente derniers jours", to: "/paiements", area: "paiements" },
-    { label: "Applications externes", value: metrics.clients, hint: "Déclarées et actives", to: "/applications", area: null },
-    { label: "Boutique Kora", value: metrics.waiting, hint: "Applications à vérifier", to: "/boutique", area: "boutique" },
+    { label: "Comptes", value: metrics.accounts, hint: `${metrics.new_accounts} en sept jours · ${many(metrics.suspended, "suspendu", "suspendus")}`, to: "/utilisateurs", needs: "comptes.voir" },
+    { label: "Actifs", value: metrics.active, hint: "Comptes vus depuis 24 heures", to: "/utilisateurs", needs: "comptes.voir" },
+    { label: "Abonnements", value: metrics.subscriptions, hint: `${metrics.overdue} en retard d’échéance`, to: "/offres", needs: "offres.voir" },
+    { label: "Encaissé en ligne", value: `${metrics.revenue.toLocaleString("fr-FR")} F`, hint: "Ces trente derniers jours", to: "/paiements", needs: "paiements.voir" },
+    { label: "Applications externes", value: metrics.clients, hint: "Déclarées et actives", to: "/applications", needs: "applications.gerer" },
+    { label: "Boutique Kora", value: metrics.waiting, hint: "Applications à vérifier", to: "/boutique", needs: "kora.verifier" },
   ] as const;
   const waiting = [
     { count: inbox.tickets, text: many(inbox.tickets, "demande d’aide attend une réponse", "demandes d’aide attendent une réponse"), to: "/demandes", search: {} },
     { count: inbox.leads, text: many(inbox.leads, "projet reçu du site à rappeler", "projets reçus du site à rappeler"), to: "/demandes", search: { vue: "projets" as const } },
     { count: inbox.overdue, text: many(inbox.overdue, "abonnement a dépassé son échéance", "abonnements ont dépassé leur échéance"), to: "/utilisateurs", search: { state: "expires" as const } },
     { count: inbox.orders, text: many(inbox.orders, "commande de la boutique à rappeler", "commandes de la boutique à rappeler"), to: "/articles", search: {} },
+    { count: inbox.resellers, text: many(inbox.resellers, "demande ou retrait de revendeur à traiter", "demandes ou retraits de revendeurs à traiter"), to: "/revendeurs", search: {} },
     { count: inbox.shop, text: many(inbox.shop, "application Kora à vérifier", "applications Kora à vérifier"), to: "/boutique", search: {} },
   ].filter((one) => one.count > 0);
 
@@ -79,7 +80,7 @@ function Overview() {
       ) : null}
 
       <section className="grid grid-cols-2 gap-3 md:gap-4 lg:grid-cols-3" aria-label="Chiffres">
-        {cards.filter((card) => can(operator, card.area)).map((card) => (
+        {cards.filter((card) => can(operator, card.needs)).map((card) => (
           <Link key={card.label} to={card.to} className={`${ui.card} no-underline transition-colors hover:bg-z-surface-2`}>
             <span className={ui.cardLabel}>{card.label}</span>
             <strong className="text-[clamp(1.3rem,6.4vw,1.75rem)] leading-tight font-[500] tracking-[-0.02em] text-z-ink md:text-[30px]">{card.value}</strong>

@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { Outlet, createRootRoute, HeadContent, Scripts } from "@tanstack/react-router";
-import * as ui from "../ui";
+import { Failure, Missing } from "../components/ErrorPage";
 import logo from "@zendaya/theme/logo.png";
 import appCss from "../styles.css?url";
 
@@ -22,15 +22,8 @@ export const Route = createRootRoute({
       <Outlet />
     </RootDocument>
   ),
-  errorComponent: ({ error }) => (
-    <RootDocument>
-      <main className="mx-auto grid max-w-[560px] gap-4 px-6 py-24">
-        <h1 className={ui.pageTitle}>Cette page ne s’ouvre pas.</h1>
-        <p className={ui.note}>{error instanceof Error ? error.message : "Réessayez dans un instant."}</p>
-        <a className={`${ui.btn} justify-self-start`} href="/">Revenir à l’accueil</a>
-      </main>
-    </RootDocument>
-  ),
+  errorComponent: ({ error }) => <RootDocument><Failure error={error} /></RootDocument>,
+  notFoundComponent: Missing,
 });
 
 function RootDocument({ children }: Readonly<{ children: ReactNode }>) {

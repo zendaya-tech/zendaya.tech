@@ -4,7 +4,7 @@ import type { Request } from "express";
 import { Refusal } from "../common/refusal.js";
 import { AccountsService } from "./accounts.service.js";
 import { SessionsService } from "./sessions.service.js";
-import { AREA, type Area, may } from "./team.js";
+import { may, NEEDS, type Permission } from "./team.js";
 import { AppConfig } from "../config/config.js";
 
 /** L'appareil qui appelle, et son compte. */
@@ -33,7 +33,7 @@ export class OptionalSessionGuard extends SessionGuard {
   }
 }
 
-/** Réservé à l'équipe de Zendaya, avec un second facteur. Le rôle est relu à chaque appel, et `@Needs` dit la partie ouverte. */
+/** Réservé à l'équipe de Zendaya, avec un second facteur. Ses droits sont relus à chaque appel, et `@Needs` dit celui qu'il faut. */
 @Injectable()
 export class AdminGuard extends SessionGuard {
   constructor(
@@ -45,11 +45,12 @@ export class AdminGuard extends SessionGuard {
   override async canActivate(context: ExecutionContext) {
     await super.canActivate(context);
     const { signedIn } = context.switchToHttp().getRequest<SignedRequest>();
-    const role = this.accounts.roleOf(await this.accounts.user(signedIn!.userId));
-    if (role === "member") throw new Refusal(403, "Réservé à l'équipe de Zendaya.");
+    const rights = await this.accounts.rights(signedIn!.userId);
+    if (rights.length === 0) throw new Refusal(403, "Réservé à l'équipe de Zendaya.");
     if (this.config.strongTeam && !signedIn!.strong) throw new Refusal(403, "Réservé à une connexion avec double authentification.", "strong");
-    if (!may(role, this.reflector.get<Area | undefined>(AREA, context.getHandler())))
-      throw new Refusal(403, "Votre rôle n'ouvre pas cette partie de la console.", "role");
+    const wanted = this.reflector.get<Permission | "equipe" | undefined>(NEEDS, context.getHandler());
+    if (wanted !== "equipe" && !(wanted ? may(rights, wanted) : rights === "tout"))
+      throw new Refusal(403, "Vous n'avez pas la permission d'ouvrir cette partie de la console.", "role");
     return true;
   }
 }

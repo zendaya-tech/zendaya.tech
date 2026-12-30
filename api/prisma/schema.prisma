@@ -13,10 +13,7 @@ datasource db {
 
 enum Role {
   member
-  /// L'équipe : chacun n'ouvre que sa partie de la console (src/accounts/team.ts).
-  support
-  comptable
-  boutique
+  /// Ouvre toute la console. Les autres membres de l'équipe ont des rôles (TeamRole) et des permissions.
   admin
 
   @@map("role")
@@ -35,6 +32,9 @@ model User {
   /// Une image en data:, déjà réduite.
   avatar          String?
   role            Role      @default(member)
+  /// Ses rôles dans l'équipe, et les permissions données en plus à cette seule personne (src/accounts/team.ts).
+  teamRoles       TeamRole[] @relation("Equipe")
+  permissions     String[]  @default([])
   createdAt       DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
   suspendedAt     DateTime? @map("suspended_at") @db.Timestamptz(3)
 
@@ -88,9 +88,25 @@ model User {
   termsAt       DateTime?      @map("terms_at") @db.Timestamptz(3)
   kora          KoraAccount?
   koraDownloads KoraDownload[]
+  /// Les commandes passées avec son code de revendeur.
+  resold        Purchase[]     @relation("Revendeur")
+  reseller      Reseller?
+  payouts       Payout[]
 
   @@index([referredById])
   @@map("users")
+}
+
+/// Un rôle de l'équipe : un nom, et ce qu'il permet dans la console.
+model TeamRole {
+  id          Int      @id @default(autoincrement())
+  name        String   @unique
+  about       String   @default("")
+  permissions String[]
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  members     User[]   @relation("Equipe")
+
+  @@map("team_roles")
 }
 
 /// Un code de secours, en empreinte. Effacé dès qu'il a servi.
@@ -732,6 +748,13 @@ model AuditEntry {
 
 // --- La boutique de Zendaya ---
 
+/// `bientot` : montré, sans se vendre encore. `fini` : montré, sans stock.
+enum ProductState {
+  vente
+  bientot
+  fini
+}
+
 model Product {
   id       Int      @id @default(autoincrement())
   name     String
@@ -739,22 +762,39 @@ model Product {
   about    String   @default("")
   aboutEn  String   @default("") @map("about_en")
   category String   @default("")
-  /// Des francs CFA entiers.
+  /// Des francs CFA entiers. Zéro : pas encore fixé, pour un article à venir.
   price    Int
   /// Les tailles ou les couleurs à choisir.
   options  String[] @default([])
   /// Vide : il n'est pas compté.
   stock    Int?
+  state    ProductState @default(vente)
   hidden   Boolean  @default(false)
   photo    Bytes?
   /// Le début de son empreinte : l'adresse de la photo change avec elle.
   photoTag String   @default("") @map("photo_tag")
   /// Un produit numérique : ce que l'on télécharge après l'achat.
   fileId   String?  @unique @map("file_id")
+  /// Vendu par un revendeur : la réduction du client, puis la commission du revendeur, en pour cent.
+  resaleOff Int     @default(5) @map("resale_off")
+  resaleCut Int     @default(10) @map("resale_cut")
+  prices   PriceChange[]
   at       DateTime @default(now()) @db.Timestamptz(3)
   file     StoreFile? @relation(fields: [fileId], references: [id], onDelete: Restrict)
 
   @@map("products")
+}
+
+/// Chaque prix d'un article, depuis le premier.
+model PriceChange {
+  id        Int      @id @default(autoincrement())
+  productId Int      @map("product_id")
+  price     Int
+  at        DateTime @default(now()) @db.Timestamptz(3)
+  product   Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+  @@index([productId, at])
+  @@map("price_changes")
 }
 
 /// Un fichier en vente. Son contenu est sur le disque (FICHIERS_DIR), sous ce numéro.
@@ -812,9 +852,88 @@ model Purchase {
   reference String      @default("")
   test      Boolean     @default(false)
   paidAt    DateTime?   @map("paid_at") @db.Timestamptz(3)
+  /// Le revendeur dont le code a servi, ce que le client a gagné, et ce que le revendeur touche une fois la commande livrée.
+  resellerId Int?       @map("reseller_id")
+  saved      Int        @default(0)
+  commission Int        @default(0)
   user      User?       @relation(fields: [userId], references: [id], onDelete: SetNull)
+  reseller  User?       @relation("Revendeur", fields: [resellerId], references: [id], onDelete: SetNull)
 
   @@index([status])
+  @@index([resellerId])
   @@index([userId])
   @@map("purchases")
+}
+
+// --- Les revendeurs ---
+
+enum ResellerState {
+  attente
+  valide
+  refuse
+  suspendu
+
+  @@map("reseller_state")
+}
+
+/// Une personne qui vend les articles de Zendaya avec son code, une fois son identité vérifiée.
+model Reseller {
+  userId    Int           @id @map("user_id")
+  state     ResellerState @default(attente)
+  /// Donné à la validation.
+  code      String?       @unique
+  /// Son nom, tel que sur sa pièce d'identité.
+  name      String
+  city      String
+  /// Le numéro Mobile Money où elle reçoit ses commissions.
+  phone     String
+  /// Pourquoi l'équipe a refusé ou suspendu.
+  note      String        @default("")
+  askedAt   DateTime      @default(now()) @map("asked_at") @db.Timestamptz(3)
+  decidedAt DateTime?     @map("decided_at") @db.Timestamptz(3)
+  user      User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  documents ResellerDocument[]
+
+  @@index([state])
+  @@map("resellers")
+}
+
+/// Une pièce d'identité, chiffrée avec ZENDAYA_DATA_KEY. Effacée dès que l'équipe a décidé.
+model ResellerDocument {
+  userId   Int      @map("user_id")
+  /// « recto », « verso » ou « naissance ».
+  kind     String
+  /// « image/jpeg », « image/png » ou « application/pdf ».
+  type     String
+  content  Bytes
+  reseller Reseller @relation(fields: [userId], references: [userId], onDelete: Cascade)
+
+  @@id([userId, kind])
+  @@map("reseller_documents")
+}
+
+enum PayoutState {
+  demande
+  paye
+  refuse
+
+  @@map("payout_state")
+}
+
+/// Une commission que le revendeur demande à recevoir. L'équipe envoie l'argent elle-même, puis le note ici.
+model Payout {
+  id        Int         @id @default(autoincrement())
+  userId    Int?        @map("user_id")
+  amount    Int
+  phone     String
+  state     PayoutState @default(demande)
+  /// La référence du transfert, ou la raison du refus.
+  note      String      @default("")
+  at        DateTime    @default(now()) @db.Timestamptz(3)
+  decidedAt DateTime?   @map("decided_at") @db.Timestamptz(3)
+  user      User?       @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  @@index([userId])
+  @@index([state])
+  @@map("payouts")
 }

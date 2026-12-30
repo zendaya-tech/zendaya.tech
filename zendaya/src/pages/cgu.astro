@@ -14,6 +14,7 @@ const sections = [
   { id: "kora", title: "Kora Browser" },
   { id: "devis", title: t("Devis et commande", "Quotes and orders") },
   { id: "paiement", title: t("Prix et paiement", "Pricing and payment") },
+  { id: "revendeurs", title: t("Programme revendeur", "Reseller programme") },
   { id: "execution", title: t("Réalisation et livraison", "Project work and delivery") },
   { id: "droits", title: t("Droits et livrables", "Rights and deliverables") },
   { id: "confidentialite", title: t("Confidentialité et données", "Confidentiality and data") },
@@ -72,6 +73,12 @@ const sections = [
         <section id="paiement">
           <h2>{t("Prix et paiement", "Pricing and payment")}</h2>
           <p>{t("Le devis précise la devise, les taxes applicables, l’échéancier et le mode de paiement. Il indique l’acompte s’il en prévoit un. Les frais récurrents d’hébergement, de domaine, de licences, d’outils ou de publicité sont identifiés avant engagement lorsqu’ils sont à la charge du client. Toute prestation supplémentaire fait l’objet d’un accord écrit sur son coût et ses effets sur le calendrier.", "The quote specifies the currency, applicable taxes, payment schedule and payment method. It also lists any deposit. Where the client is responsible for recurring hosting, domain, licence, tool or advertising costs, these are identified before the client commits. Additional work requires written agreement on its cost and effect on the timeline.")}</p>
+        </section>
+
+        <section id="revendeurs">
+          <h2>{t("Programme revendeur", "Reseller programme")}</h2>
+          <p>{t("Une personne qui a déjà acheté sur Zendaya peut demander à devenir revendeur. Elle transmet sa pièce d’identité et son acte de naissance : ils servent seulement à vérifier son identité, sont chiffrés, et sont effacés dès la décision de l’équipe. Le nom, la ville et le numéro Mobile Money sont gardés pour payer les commissions.", "Anyone who has already bought from Zendaya can apply to become a reseller. They send their ID and birth certificate: these are used only to check their identity, are encrypted, and are erased as soon as the team decides. The name, city and Mobile Money number are kept to pay commissions.")}</p>
+          <p>{t("La réduction du client et la commission dépendent de l’article et s’affichent avant l’achat ou le partage. Une commission se gagne quand la commande est livrée ou payée en ligne, et se retire à partir de 1 000 FCFA. Un compte utilise un code de revendeur pour trois achats au plus, et jamais le sien. Zendaya peut suspendre un revendeur en cas d’abus, en lui disant pourquoi.", "The customer’s discount and the commission depend on the item and are shown before buying or sharing. A commission is earned once the order is delivered or paid online, and can be withdrawn from 1,000 FCFA. An account can use a reseller code for three purchases at most, and never its own. Zendaya may suspend a reseller in case of abuse, and will tell them why.")}</p>
         </section>
 
         <section id="execution">

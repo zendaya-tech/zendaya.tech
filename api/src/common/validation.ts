@@ -1,6 +1,6 @@
 import { applyDecorators, type ArgumentMetadata, Injectable, ValidationPipe } from "@nestjs/common";
 import { Transform } from "class-transformer";
-import { IsNotEmpty, IsString, MaxLength, type ValidationError } from "class-validator";
+import { IsNotEmpty, IsString, Matches, MaxLength, type ValidationError } from "class-validator";
 import { Refusal } from "./refusal.js";
 
 function firstMessage(errors: ValidationError[]): string {
@@ -53,3 +53,13 @@ export const Free = (max: number) =>
 /** Un mot de passe : on n'en rogne pas les espaces. */
 export const Password = (message = "Il manque : le mot de passe.") =>
   applyDecorators(IsString({ message }), IsNotEmpty({ message }));
+
+/** « 6 72 00 59 34 » devient « 237672005934 ». À déclarer avec `= ""`. */
+export const PayPhone = () =>
+  applyDecorators(
+    Transform(({ value }) => {
+      const digits = (typeof value === "string" ? value : "").replace(/\D/g, "").replace(/^(00)?237(?=\d{9}$)/, "");
+      return digits && `237${digits}`;
+    }),
+    Matches(/^(2376\d{8})?$/, { message: "Le numéro Mobile Money : neuf chiffres, et il commence par 6." }),
+  );

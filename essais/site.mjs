@@ -14,5 +14,6 @@ createServer(async (request, response) => {
     const body = extname(file) ? await readFile(join(root, file)).catch(() => null) : null;
     if (body) return response.writeHead(200, { "content-type": TYPES[extname(file)] ?? "application/octet-stream" }).end(body);
   }
-  response.writeHead(404).end();
+  const lost = await readFile(join(root, /^[\\/]en([\\/]|$)/.test(path) ? "en" : "fr", "404", "index.html"));
+  response.writeHead(404, { "content-type": TYPES[".html"] }).end(lost);
 }).listen(process.env.PORT, "127.0.0.1");

@@ -1,11 +1,13 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { Disclosure, DisclosureButton, DisclosurePanel } from "@headlessui/react";
 import { useState, type FormEvent } from "react";
 import { whatsapp } from "../access";
 import { useAction, Wrong } from "../components/action";
+import { coverOf, poster } from "../components/cover";
 import { Field, lines, Lines, text, Tick } from "../components/form";
 import { readPhoto } from "../components/photo";
 import { sendFile, sizeOf } from "../components/upload";
-import { getStore, movePurchase, removeProduct, saveProduct, type Product, type Purchase, type PurchaseStatus } from "../server/store";
+import { getStore, movePurchase, removeProduct, saveProduct, type Product, type ProductState, type Purchase, type PurchaseStatus } from "../server/store";
 import * as ui from "../ui";
 
 export const Route = createFileRoute("/_app/articles")({
@@ -15,26 +17,49 @@ export const Route = createFileRoute("/_app/articles")({
 
 const francs = (value: number) => `${value.toLocaleString("fr-FR").replace(/\s/g, " ")} FCFA`;
 
+const SHELF: Record<ProductState, { name: string; about: string }> = {
+  vente: { name: "En vente", about: "On peut l’acheter tout de suite." },
+  bientot: { name: "À venir", about: "Il se montre avec « Bientôt disponible », sans bouton d’achat. Le prix et le fichier peuvent attendre." },
+  fini: { name: "Stock fini", about: "Il reste dans la boutique avec « Épuisé », et personne ne peut l’acheter." },
+};
+
 function Editor({ product, close }: { product: Product | null; close: () => void }) {
   const { busy, error, run } = useAction();
   const [photo, setPhoto] = useState("");
+  const [state, setState] = useState<ProductState>(product?.state ?? "vente");
   const [digital, setDigital] = useState(Boolean(product?.file));
+  /** Un article annoncé sans fichier peut encore devenir l'un ou l'autre. */
+  const open = !product || (product.state === "bientot" && !product.file);
   const [file, setFile] = useState<File | null>(null);
   /** La part du fichier déjà partie, de 0 à 1. */
   const [sent, setSent] = useState<number | null>(null);
   const shown = photo || product?.photo;
+  /** Trouvée dans le fichier, et non choisie : le prochain fichier peut la remplacer. */
+  const [found, setFound] = useState(false);
+  const [looking, setLooking] = useState(false);
+
+  async function choose(picked: File | null) {
+    setFile(picked);
+    if (!picked || (shown && !found)) return;
+    setLooking(true);
+    const cover = await coverOf(picked);
+    setLooking(false);
+    setPhoto(cover ?? "");
+    setFound(cover !== null);
+  }
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const form = new FormData(event.currentTarget);
     const stock = text(form, "stock");
     const fields = {
-      id: product?.id ?? null, photo,
+      id: product?.id ?? null, photo: shown ? photo : poster(text(form, "name"), digital ? file?.name.split(".").pop()?.toUpperCase() ?? "" : text(form, "category") || "Boutique Zendaya"),
       name: text(form, "name"), name_en: text(form, "name_en"), about: text(form, "about"), about_en: text(form, "about_en"), category: text(form, "category"),
-      price: Number(text(form, "price")), options: digital ? [] : lines(form, "options"), stock: digital || stock === "" ? null : Number(stock), hidden: form.has("hidden"),
+      price: Number(text(form, "price")), options: digital ? [] : lines(form, "options"), stock: digital || stock === "" ? null : Number(stock), hidden: form.has("hidden"), state,
+      resale_off: Number(text(form, "resale_off")), resale_cut: Number(text(form, "resale_cut")),
     };
     const saved = await run(async () => {
-      if (digital && !product?.file && !file) throw new Error("Choisissez le fichier à vendre.");
+      if (digital && state !== "bientot" && !product?.file && !file) throw new Error("Choisissez le fichier à vendre.");
       const id = digital && file ? await sendFile(file, setSent) : undefined;
       await saveProduct({ data: { ...fields, ...(id ? { file: id } : {}) } });
       return true;
@@ -49,7 +74,19 @@ function Editor({ product, close }: { product: Product | null; close: () => void
 
   return (
     <form className={`${ui.card} gap-5`} onSubmit={submit}>
-      {product ? null : (
+      <fieldset className="m-0 grid gap-2.5 border-0 p-0">
+        <legend className={`${ui.fieldLabel} mb-2 p-0`}>Où en est-il ?</legend>
+        <div className="flex flex-wrap gap-2.5">
+          {(Object.keys(SHELF) as ProductState[]).map((one) => (
+            <label key={one} className="flex min-h-11 cursor-pointer items-center rounded-full border border-z-line-strong px-4 text-[14px] font-[520] text-z-ink has-checked:border-z-violet has-checked:bg-z-violet/10 has-focus-visible:outline-2">
+              <input type="radio" className="sr-only" name="state" checked={state === one} onChange={() => setState(one)} />
+              {SHELF[one].name}
+            </label>
+          ))}
+        </div>
+        <p className={ui.meta} role="status">{SHELF[state].about}</p>
+      </fieldset>
+      {!open ? null : (
         <fieldset className="m-0 flex flex-wrap gap-2.5 border-0 p-0">
           <legend className={`${ui.fieldLabel} mb-2 p-0`}>Que vendez-vous ?</legend>
           {[false, true].map((one) => (
@@ -62,11 +99,11 @@ function Editor({ product, close }: { product: Product | null; close: () => void
       )}
       {digital ? (
         <label className={ui.field}>
-          <span className={ui.fieldLabel}>{product ? `Nouvelle version du fichier (${product.file?.type}, ${sizeOf(product.file?.size ?? 0)} en vente)` : "Fichier à vendre"}</span>
+          <span className={ui.fieldLabel}>{product?.file ? `Nouvelle version du fichier (${product.file?.type}, ${sizeOf(product.file?.size ?? 0)} en vente)` : "Fichier à vendre"}</span>
           <input type="file" className={`${ui.input} py-2`} disabled={busy} accept=".pdf,.zip,.apk,.exe,.msi,.rar,.7z,.epub,.docx,.xlsx,.pptx,.mp4,.mov,.webm,.mkv,.mp3,.m4a,.wav"
-            onChange={(event) => setFile(event.target.files?.[0] ?? null)} />
+            onChange={(event) => void choose(event.target.files?.[0] ?? null)} />
           <span className={ui.meta}>
-            {product ? "Vide : le fichier ne change pas. Les personnes qui l’ont acheté reçoivent la nouvelle version." : "PDF, ZIP, APK, EXE, vidéo, son, livre… 1 Go au plus. Un pack d’images se met dans un ZIP."}
+            {product?.file ? "Vide : le fichier ne change pas. Les personnes qui l’ont acheté reçoivent la nouvelle version." : "PDF, ZIP, APK, EXE, vidéo, son, livre… 1 Go au plus. Un pack d’images se met dans un ZIP."}
           </span>
         </label>
       ) : null}
@@ -83,25 +120,44 @@ function Editor({ product, close }: { product: Product | null; close: () => void
           <input type="file" accept="image/png,image/jpeg,image/webp" className="sr-only" disabled={busy} onChange={(event) => {
             const file = event.target.files?.[0];
             event.target.value = "";
-            if (file) void run(async () => setPhoto(await readPhoto(file)));
+            if (file) void run(async () => { setPhoto(await readPhoto(file)); setFound(false); });
           }} />
         </label>
-        <span className={ui.meta}>Réduite toute seule. En paysage, elle remplit mieux la carte.</span>
+        <span className={`${ui.meta} min-w-0 flex-1 basis-56`} role="status">
+          {looking ? "Zendaya cherche une image dans votre fichier…"
+            : found ? "Image prise dans votre fichier. Vous pouvez la changer."
+            : shown ? "Réduite toute seule. En paysage, elle remplit mieux la carte."
+            : digital ? "Sans photo, Zendaya en fait une : la première image d’une vidéo, un assemblage des images d’un ZIP, ou une affiche avec le nom."
+            : "Sans photo, Zendaya fait une affiche avec le nom de l’article."}
+        </span>
       </div>
       <div className="grid gap-4 sm:grid-cols-2">
         <Field label="Nom" name="name" defaultValue={product?.name} required maxLength={80} />
         <Field label="Nom en anglais" name="name_en" defaultValue={product?.name_en} maxLength={80} hint="Vide : le site montre le français." />
-        <Field label="Prix, en FCFA" name="price" type="number" min={1} step={1} defaultValue={product?.price} required />
+        <Field label="Prix, en FCFA" name="price" type="number" min={state === "bientot" ? 0 : 1} step={1} defaultValue={product?.price || ""} required={state !== "bientot"} hint={state === "bientot" ? "Vide : le site écrit « Prix annoncé bientôt »." : undefined} />
         <Field label="Rayon" name="category" defaultValue={product?.category} maxLength={30} placeholder="Vêtements" />
         {digital ? null : <Field label="En stock" name="stock" type="number" min={0} step={1} defaultValue={product?.stock ?? ""} hint="Vide : le stock n’est pas compté. Zéro : épuisé." />}
       </div>
       <Field label="En une phrase" name="about" defaultValue={product?.about} maxLength={300} />
       <Field label="En une phrase, en anglais" name="about_en" defaultValue={product?.about_en} maxLength={300} />
       {digital ? null : <Lines label="Tailles ou couleurs, une par ligne" name="options" rows={4} defaultValue={product?.options.join("\n")} hint="Vide : rien à choisir." />}
+      <fieldset className="m-0 grid gap-4 border-0 border-t border-z-line p-0 pt-5 sm:grid-cols-2">
+        <legend className="sr-only">Programme revendeur</legend>
+        <Field label="Réduction avec un code de revendeur, en %" name="resale_off" type="number" min={0} max={50} step={1} defaultValue={product?.resale_off ?? 5} required hint="Ce que le client paie en moins." />
+        <Field label="Commission du revendeur, en %" name="resale_cut" type="number" min={0} max={50} step={1} defaultValue={product?.resale_cut ?? 10} required hint="Comptée sur ce que le client paie. Zéro : cet article ne se revend pas." />
+      </fieldset>
+      {product && product.prices.length > 1 ? (
+        <Disclosure as="div" className="grid gap-3">
+          <DisclosureButton className={`${ui.btnText} group justify-self-start`}>Historique des prix ({product.prices.length})</DisclosureButton>
+          <DisclosurePanel as="ol" className="m-0 grid list-none gap-2 p-0">
+            {product.prices.map(({ price, date }, at) => <li key={`${date} ${price}`} className={`${ui.note} flex justify-between gap-4 border-b border-z-line pb-2`}><span>{date}</span><strong className="font-[560] text-z-ink">{francs(price)}{at === 0 ? ", aujourd’hui" : ""}</strong></li>)}
+          </DisclosurePanel>
+        </Disclosure>
+      ) : null}
       {product ? <Tick name="hidden" defaultChecked={product.hidden}>Cacher du site</Tick> : null}
       <Wrong>{error}</Wrong>
       <div className="flex flex-wrap gap-3">
-        <button className={ui.btn} disabled={busy || !shown}>{product ? "Enregistrer" : "Mettre en vente"}</button>
+        <button className={ui.btn} disabled={busy || looking}>{product ? "Enregistrer" : state === "vente" ? "Mettre en vente" : state === "bientot" ? "Annoncer l’article" : "Ajouter l’article"}</button>
         <button type="button" className={ui.btnGhost} onClick={close}>Annuler</button>
         {product ? <button type="button" className={`${ui.btnGhost} ml-auto text-z-danger!`} disabled={busy} onClick={() => void remove()}>Supprimer</button> : null}
       </div>
@@ -130,6 +186,7 @@ function Order({ one }: { one: Purchase }) {
       </ul>
       <p className={`${ui.listTitle} m-0`}>{francs(one.total)}{one.euros === null ? "" : ` · vu à ${(one.euros / 100).toLocaleString("fr-FR", { style: "currency", currency: "EUR" })}`}</p>
       <p className={`${ui.note} break-words`}>{[one.name, one.contact, one.place, one.account === null ? "" : `compte n° ${one.account}`].filter(Boolean).join(" · ")}</p>
+      {one.reseller === null ? null : <p className={ui.note}>Vendue par le revendeur du compte n° {one.reseller} : {francs(one.saved)} de réduction, {francs(one.commission)} de commission.</p>}
       {one.note ? <p className={`${ui.note} break-words whitespace-pre-line`}>{one.note}</p> : null}
       <p className={`${ui.meta} m-0`}>{one.date}</p>
       <Wrong>{error}</Wrong>
@@ -175,9 +232,9 @@ function Articles() {
             <span className={ui.listBody}>
               <span className={`${ui.listTitle} flex flex-wrap items-center gap-2`}>
                 {one.name}
-                {one.hidden ? <span className={ui.pillWarn}>Caché</span> : one.stock === 0 ? <span className={ui.pillWarn}>Épuisé</span> : null}
+                {one.hidden ? <span className={ui.pillWarn}>Caché</span> : one.state === "bientot" ? <span className={ui.pillOk}>À venir</span> : one.state === "fini" ? <span className={ui.pillWarn}>Stock fini</span> : one.stock === 0 ? <span className={ui.pillWarn}>Épuisé</span> : null}
               </span>
-              <span className={ui.listText}>{[francs(one.price), one.category, one.file ? `${one.file.type}, ${sizeOf(one.file.size)}` : "", one.stock === null ? "" : `${one.stock} en stock`, one.options.join(", ")].filter(Boolean).join(" · ")}</span>
+              <span className={ui.listText}>{[one.price > 0 ? francs(one.price) : "Prix à fixer", one.category, one.file ? `${one.file.type}, ${sizeOf(one.file.size)}` : "", one.stock === null ? "" : `${one.stock} en stock`, one.options.join(", ")].filter(Boolean).join(" · ")}</span>
             </span>
             <button type="button" className={`${ui.btnGhost} max-sm:col-span-2`} onClick={() => setEditing(one.id)} aria-label={`Modifier ${one.name}`}>Modifier</button>
           </article>

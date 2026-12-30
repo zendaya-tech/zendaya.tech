@@ -51,6 +51,7 @@ test("aucune route de la console ne s'ouvre à un compte ordinaire", async () =>
     ["GET", "/payments"], ["GET", "/inbox"], ["GET", "/months"], ["GET", "/audience"], ["GET", "/tickets"], ["GET", "/tickets/1"],
     ["POST", "/tickets/1"], ["POST", "/tickets/1/close"], ["GET", "/leads"], ["PATCH", "/leads/1"], ["DELETE", "/leads/1"],
     ["GET", "/export/users"], ["GET", "/export/payments"], ["GET", "/export/audit"], ["GET", "/ai"], ["PUT", "/ai"], ["GET", "/shop"], ["GET", "/shop/x-y"], ["POST", "/shop/x-y"], ["DELETE", "/users/2/sessions"],
+    ["GET", "/team"], ["POST", "/team/roles"], ["PUT", "/team/roles/1"], ["DELETE", "/team/roles/1"], ["PUT", "/users/1/access"],
   ];
   for (const [method, path] of routes) {
     const body = method === "GET" || method === "DELETE" ? undefined : {};
@@ -64,15 +65,17 @@ test("aucune route de la console ne s'ouvre à un compte ordinaire", async () =>
 test("on nomme, on retire et on suspend, sauf soi-même et le propriétaire", async () => {
   await signUp("chef");
   const id = (await call("GET", "/admin/users?q=chef", undefined, boss)).body.users[0].id;
-  assert.equal((await call("PATCH", `/admin/users/${id}`, { role: "admin" }, boss)).body.role, "admin");
+  const access = (admin: boolean, by = boss, who = id) => call("PUT", `/admin/users/${who}/access`, { admin, roles: [], permissions: [] }, by);
+  assert.equal((await access(true)).body.admin, true);
   const chef = (await signIn("chef", {}, "admin")).body.access;
-  assert.equal((await call("PATCH", "/admin/users/1", { role: "member" }, chef)).status, 409);
+  assert.equal((await access(false, chef, 1)).status, 409);
   assert.equal((await call("PATCH", `/admin/users/${id}`, { suspended: true }, chef)).status, 409);
   assert.equal((await call("PATCH", `/admin/users/${id}`, { suspended: "oui" }, boss)).status, 400);
   assert.equal((await call("PATCH", `/admin/users/${id}`, { suspended: true }, boss)).body.suspended, true);
   assert.equal((await call("GET", "/admin/me", undefined, chef)).status, 401, "coupé tout de suite");
   assert.equal((await signIn("chef")).status, 403);
-  await call("PATCH", `/admin/users/${id}`, { suspended: false, role: "member" }, boss);
+  await call("PATCH", `/admin/users/${id}`, { suspended: false }, boss);
+  await access(false);
   assert.equal((await signIn("chef")).status, 200);
   assert.equal((await signIn("chef", {}, "admin")).status, 403);
 });

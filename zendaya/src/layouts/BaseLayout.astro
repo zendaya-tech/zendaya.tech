@@ -9,6 +9,8 @@ interface Props {
   description?: string;
   /** Image de partage, chemin depuis la racine du site. */
   image?: string;
+  /** Une page que les moteurs de recherche ne gardent pas. */
+  hidden?: boolean;
 }
 
 const locale = language(Astro.url.pathname);
@@ -17,6 +19,7 @@ const {
   title = t("Zendaya Technology | Innovation digitale et solutions IA", "Zendaya Technology | Digital innovation and AI solutions"),
   description = t("Zendaya Technology transforme vos idées en plateformes digitales, automatisations intelligentes et expériences IA utiles.", "Zendaya Technology turns your ideas into digital products, automated workflows and useful AI tools."),
   image = "/assets/images/zendaya-partage.jpg",
+  hidden = false,
 } = Astro.props;
 const canonical = (option: typeof locale) => new URL(localizedHref(option, Astro.url.pathname), Astro.site ?? "https://zendaya.tech").href;
 
@@ -56,7 +59,7 @@ const organization = {
       content={t("Zendaya Technology, intelligence artificielle, automatisation, création digitale, développement web, applications, UI UX", "Zendaya Technology, artificial intelligence, automation, digital design, web development, apps, UI UX")}
     />
     <meta name="author" content="Zendaya Technology" />
-    <meta name="robots" content="index, follow" />
+    <meta name="robots" content={hidden ? "noindex" : "index, follow"} />
 
     <meta property="og:type" content="website" />
     <meta property="og:url" content={canonical(locale)} />

@@ -4,7 +4,7 @@ import type { Request, Response } from "express";
 import { Me, SessionGuard, type SignedIn } from "../accounts/session.guard.js";
 import { OrderId } from "../common/params.js";
 import { Refusal } from "../common/refusal.js";
-import { Word } from "../common/validation.js";
+import { PayPhone, Word } from "../common/validation.js";
 import { AppConfig } from "../config/config.js";
 import { SalesService } from "../store/sales.service.js";
 import { ShopService } from "../shop/shop.service.js";
@@ -20,6 +20,8 @@ class BuyDto {
   @IsOptional() @IsIn(METHODS, { message: "Ce moyen de paiement n'existe pas." }) method?: Method;
   /** Dit par l'appareil. Une page ouverte avant les deux tarifs ne le dit pas. */
   @IsIn(ZONES, { message: "Cette zone n'existe pas." }) zone: Zone = "cfa";
+  /** Le numéro Mobile Money à qui demander l'argent. Vide : la page du service. */
+  @PayPhone() phone: string = "";
 }
 
 /** Notre numéro, là où chaque service le met : CinetPay, CamPay (avec des tirets), Stripe. */
@@ -29,6 +31,9 @@ function orderOf(given: Record<string, unknown>): string {
   const id = String(cpm_trans_id ?? external_reference ?? object?.client_reference_id ?? "").replaceAll("-", "").toLowerCase();
   return /^[0-9a-f]{32}$/.test(id) ? id : "";
 }
+
+/** La référence du service, telle que CamPay l'écrit. */
+const hintOf = ({ reference }: Record<string, unknown>) => (typeof reference === "string" && /^[\w-]{8,60}$/.test(reference) ? reference : "");
 
 @Controller("api/browser/account/payments")
 @UseGuards(SessionGuard)
@@ -42,8 +47,13 @@ export class MyPaymentsController {
 
   @Post()
   @HttpCode(200)
-  buy(@Me() me: SignedIn, @Body() { plan, months, seats, method, zone }: BuyDto) {
-    return this.payments.buy(me.userId, plan, months, seats, method, zone);
+  buy(@Me() me: SignedIn, @Body() { plan, months, seats, method, zone, phone }: BuyDto) {
+    return this.payments.buy(me.userId, plan, months, seats, method, zone, phone);
+  }
+
+  @Get(":id/state")
+  state(@Me() me: SignedIn, @Param("id", OrderId) id: string) {
+    return this.payments.state(me.userId, id);
   }
 
   @Get(":id/receipt")
@@ -60,8 +70,9 @@ export class PaymentsController {
   /** CinetPay vérifie que l'adresse répond ; CamPay peut prévenir par ici. */
   @Get("paid")
   async ping(@Req() request: Request) {
-    const id = orderOf(request.query as Record<string, unknown>);
-    if (id) await this.settle(id);
+    const given = request.query as Record<string, unknown>;
+    const id = orderOf(given);
+    if (id) await this.settle(id, hintOf(given));
     return { ok: true };
   }
 
@@ -73,13 +84,13 @@ export class PaymentsController {
     const id = orderOf(given);
     // Stripe envoie aussi des nouvelles qui ne parlent d'aucun paiement à nous.
     if (!id && typeof given.type !== "string") throw new Refusal(400, "Paiement inconnu.");
-    if (id) await this.settle(id);
+    if (id) await this.settle(id, hintOf(given));
     return { ok: true };
   }
 
-  private async settle(id: string) {
+  private async settle(id: string, hint: string) {
     for (const one of [this.payments, this.shop, this.sales]) {
-      try { return void await one.settle(id, true); } catch (error) {
+      try { return void await one.settle(id, true, hint); } catch (error) {
         // Pas chez celui-ci : le suivant, sauf s'il n'y en a plus.
         if (!(error instanceof Refusal && error.getStatus() === 404) || one === this.sales) throw error;
       }

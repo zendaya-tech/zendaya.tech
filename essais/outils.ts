@@ -1,3 +1,4 @@
+import { crc32 } from "node:zlib";
 import { createHmac } from "node:crypto";
 import { expect, type Page } from "@playwright/test";
 
@@ -42,3 +43,29 @@ export function code(secret: string, shift = 0) {
 }
 
 export const wide = (page: Page) => page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+
+/** Un ZIP sans compression, assez vrai pour qui lit sa table. */
+export function zip(files: [name: string, body: Buffer][]): Buffer {
+  const [parts, table]: [Buffer[], Buffer[]] = [[], []];
+  let at = 0;
+  for (const [name, body] of files) {
+    const common = Buffer.alloc(26);
+    common.writeUInt16LE(20, 0);
+    common.writeUInt32LE(crc32(body), 10);
+    common.writeUInt32LE(body.length, 14);
+    common.writeUInt32LE(body.length, 18);
+    common.writeUInt16LE(name.length, 22);
+    parts.push(Buffer.from("PK\x03\x04", "latin1"), common, Buffer.from(name), body);
+    const end = Buffer.alloc(14);
+    end.writeUInt32LE(at, 10);
+    table.push(Buffer.from("PK\x01\x02\x14\x00", "latin1"), common, end, Buffer.from(name));
+    at += 30 + name.length + body.length;
+  }
+  const list = Buffer.concat(table);
+  const close = Buffer.alloc(18);
+  close.writeUInt16LE(files.length, 4);
+  close.writeUInt16LE(files.length, 6);
+  close.writeUInt32LE(list.length, 8);
+  close.writeUInt32LE(at, 12);
+  return Buffer.concat([...parts, list, Buffer.from("PK\x05\x06", "latin1"), close]);
+}

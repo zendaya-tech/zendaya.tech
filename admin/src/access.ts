@@ -1,15 +1,8 @@
-import type { Area, Operator, Role } from "./server/admin";
+import type { Operator, Permission } from "./server/admin";
 
 /** Ce que l'opérateur voit. L'API revérifie tout : ceci ne fait que ranger l'écran. `null` : l'administrateur seul. */
-export const can = ({ areas }: Operator, area: Area | null) => areas === "tout" || (area !== null && areas.includes(area));
-
-export const ROLES: Record<Role, { name: string; about: string }> = {
-  member: { name: "Aucun", about: "Aucun accès à cette console" },
-  support: { name: "Support", about: "Comptes, connexions et demandes d’aide" },
-  comptable: { name: "Comptabilité", about: "Comptes, abonnements, paiements et chiffres" },
-  boutique: { name: "Boutique", about: "Vérifie les applications de Kora" },
-  admin: { name: "Administrateur", about: "Peut tout faire dans cette console" },
-};
+export const can = ({ rights }: Operator, wanted: Permission | readonly Permission[] | "equipe" | null) =>
+  rights === "tout" || wanted === "equipe" || (wanted !== null && [wanted].flat().some((one) => rights.includes(one as Permission)));
 
 /** Les moyens de paiement, comme on les appelle au Cameroun. */
 export const METHODS: Record<string, string> = { orange: "Orange Money", mtn: "MTN MoMo", carte: "Carte bancaire" };

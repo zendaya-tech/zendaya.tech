@@ -15,6 +15,11 @@ export async function readPhoto(file: File): Promise<string> {
   pen.fillRect(0, 0, canvas.width, canvas.height);
   pen.drawImage(image, 0, 0, canvas.width, canvas.height);
   image.close();
+  return asPhoto(canvas);
+}
+
+/** Le dessin, en JPEG assez léger pour l'API. */
+export function asPhoto(canvas: HTMLCanvasElement): string {
   for (const quality of [0.86, 0.7, 0.5]) {
     const data = canvas.toDataURL("image/jpeg", quality);
     if (data.length < HEAVY) return data;

@@ -2,16 +2,14 @@ import type { ReactNode } from "react";
 import { exportCsv } from "../server/admin";
 import * as ui from "../ui";
 import { useAction, Wrong } from "./action";
+import { Select } from "./Select";
 
 /** Un menu qui filtre la liste dès qu'on choisit. */
 export function Choice({ label, value, all, options, onPick }: {
   label: string; value: string | undefined; all: string; options: readonly (readonly [string, string])[]; onPick: (value: string | undefined) => void;
 }) {
   return (
-    <select className={`${ui.input} min-h-10! px-3 text-[14px]! max-sm:flex-1`} aria-label={label} value={value ?? ""} onChange={(event) => onPick(event.target.value || undefined)}>
-      <option value="">{all}</option>
-      {options.map(([id, name]) => <option key={id} value={id}>{name}</option>)}
-    </select>
+    <Select aria={label} value={value ?? ""} options={[{ value: "", name: all }, ...options.map(([id, name]) => ({ value: id, name }))]} onPick={(picked) => onPick(picked || undefined)} />
   );
 }
 

@@ -96,6 +96,7 @@ export const english: Record<string, string> = {
   "Vous ne payez rien maintenant. L'équipe vous contacte pour le paiement ; vos fichiers s'ouvrent dès qu'elle confirme.": "You pay nothing now. The team contacts you about payment; your files open as soon as they confirm.",
 
   // --- Abonnements ---
+  "Ajouter des personnes": "Add people", "Chaque personne garde son propre compte. Vous l'invitez par e-mail après le paiement.": "Each person keeps their own account. You invite them by email after paying.",
   "Choisir": "Choose", "Fermer": "Close", "Continuer sur WhatsApp": "Continue on WhatsApp", "Ouverture de la page sécurisée…": "Opening the secure page…", "Vous payez sur une page sécurisée. Rien n'est prélevé automatiquement.": "You pay on a secure page. Nothing is charged automatically.", "Le paiement en ligne arrive. En attendant, l'équipe ouvre votre abonnement avec vous.": "Online payment is coming. Until then, the team sets up your plan with you.",
   "Vos offres Zendaya.": "Your Zendaya plans.", "Vous avez {name}": "You have {name}", "Vous essayez {name}": "You are trying {name}", "Aucune offre active": "No active plan",
   "Vous profitez de {name}": "You have access to {name}", "Une place offerte par {name}": "A seat offered by {name}", "Rendre la place": "Give up the seat", "Rendre cette place ?": "Give up this seat?",
@@ -157,4 +158,50 @@ export const english: Record<string, string> = {
   "Toutes les places sont prises. Ajoutez-en depuis Abonnements.": "All seats are taken. Add more from Subscriptions.", "Cette personne est déjà invitée.": "This person is already invited.",
   "Cette invitation a déjà servi, ou elle a été retirée.": "This invitation has already been used, or was withdrawn.", "Vous occupez déjà une place offerte. Quittez-la d'abord.": "You already have an offered seat. Give it up first.",
   "Le service des comptes ne répond pas. Réessayez.": "The account service is not responding. Try again.",
+
+  // --- Pages d'erreur ---
+  "Réessayer": "Try again", "Revenir à l'accueil": "Back to home", "Compte momentanément injoignable.": "Your account can't be reached right now.",
+  "Vos données sont intactes. Le service redémarre peut-être : réessayez dans un instant.": "Your data is safe. The service may be restarting: try again in a moment.",
+  "Cette page n'existe pas.": "This page does not exist.", "C'est introuvable.": "Not found.", "Doucement.": "Slow down.",
+  "L'adresse est peut-être mal écrite, ou la page a changé de place.": "The address may be mistyped, or the page has moved.",
+
+  // --- Payer ici ---
+  "Numéro qui paie": "Number that pays", "Neuf chiffres, et il commence par 6.": "Nine digits, starting with 6.",
+  "Le paiement n'est pas passé": "The payment did not go through", "Il a été refusé ou annulé, et rien n'a été débité. Vérifiez votre solde, puis réessayez.": "It was declined or cancelled, and nothing was charged. Check your balance, then try again.",
+  "Toujours pas de réponse": "Still no answer", "Validez sur votre téléphone": "Approve on your phone", "Une demande de {total} est arrivée au +237 {phone}.": "A request for {total} was sent to +237 {phone}.",
+  "Ouvrez le message {name} sur ce téléphone.": "Open the {name} message on that phone.", "Rien ne s'affiche ? Composez {code}.": "Nothing shows up? Dial {code}.",
+  "Tapez votre code secret sur le téléphone, jamais ici.": "Type your secret code on the phone, never here.",
+  "Si vous avez validé, le paiement arrivera ici tout seul : vous pouvez fermer cette page.": "If you approved it, the payment will show up here on its own: you can close this page.",
+  "Cette page avance toute seule dès que c'est fait.": "This page moves on by itself once it's done.", "Vérifier encore": "Check again", "Changer de numéro": "Change number",
+  "Ce numéro n'a pas Orange Money ni MTN MoMo.": "This number has neither Orange Money nor MTN MoMo.",
+
+  // --- Prix gardé et code de revendeur ---
+  "Historique du prix": "Price history", "aujourd'hui": "today", "Vous avez payé": "You paid", "Code revendeur {code}": "Reseller code {code}", "Vous économisez {saved}.": "You save {saved}.",
+  "J'ai un code de revendeur": "I have a reseller code", "Code de revendeur": "Reseller code", "Appliquer": "Apply", "Un code sert trois fois par compte. Il vous en reste {count}.": "A code works three times per account. You have {count} left.",
+  "Ce code de revendeur n'existe pas, ou il ne sert plus.": "This reseller code does not exist, or no longer works.", "C'est votre propre code : il sert à vos clients, pas à vos achats.": "This is your own code: it is for your customers, not your purchases.",
+  "Vous avez déjà acheté 3 fois avec un code de revendeur. Retirez le code pour continuer.": "You have already bought 3 times with a reseller code. Remove the code to continue.",
+  "Un prix de votre panier vient de changer. Rechargez la page pour voir le bon total.": "A price in your cart has just changed. Reload the page to see the right total.",
+  "Un article de votre panier n'est plus en vente. Retirez-le pour continuer.": "An item in your cart is no longer on sale. Remove it to continue.",
+
+  // --- Revendeur ---
+  "Revendeur": "Reseller", "Programme revendeur": "Reseller programme", "Copier le lien": "Copy link", "Ajouté": "Added", "Faire ma demande": "Apply", "Envoi…": "Sending…", "Envoyer ma demande": "Send my application",
+  "L'équipe vérifie votre identité, puis ouvre votre compte revendeur.": "The team checks your identity, then opens your reseller account.", "Votre dernière demande n'a pas été acceptée : {note}": "Your last application was not accepted: {note}",
+  "Nom, comme sur votre pièce d'identité": "Name, as on your ID", "Ville": "City", "Mobile Money où recevoir vos commissions": "Mobile Money number for your commissions",
+  "Pièce d'identité, recto": "ID, front", "Pièce d'identité, verso": "ID, back", "Acte de naissance": "Birth certificate", "Une photo nette ou un PDF": "A sharp photo or a PDF", "Rien à mettre pour un passeport": "Not needed for a passport",
+  "Vos pièces sont chiffrées, vues seulement par l'équipe qui vérifie, et effacées dès sa décision.": "Your documents are encrypted, seen only by the team that checks them, and erased once it has decided.",
+  "Ce PDF est trop lourd : 3 Mo au plus. Une photo du document marche aussi.": "This PDF is too large: 3 MB at most. A photo of the document works too.", "Ce fichier ne se lit pas. Prenez une photo ou un PDF.": "This file can't be read. Use a photo or a PDF.",
+  "Vous pourrez retirer à partir de {amount}.": "You can withdraw from {amount}.", "Retirer mon argent": "Withdraw my money", "Montant, en FCFA": "Amount, in FCFA", "Numéro Mobile Money": "Mobile Money number",
+  "L'équipe envoie l'argent sur ce numéro, puis vous prévient ici.": "The team sends the money to this number, then lets you know here.", "Demander le retrait": "Request withdrawal",
+  "En cours": "In progress", "Gagnée": "Earned", "Demandé": "Requested", "Envoyé": "Sent",
+  "Vos gains": "Your earnings", "Disponible": "Available", "Gagné en tout": "Earned in total", "Retrait demandé": "Withdrawal requested", "Déjà reçu": "Already received", "Votre code": "Your code", "Copier le lien de la boutique": "Copy the shop link",
+  "Vos clients paient un peu moins cher, et vous touchez une commission. Un même client peut utiliser un code {count} fois en tout.": "Your customers pay a little less, and you earn a commission. One customer can use a code {count} times in total.",
+  "Vos liens à partager": "Links to share", "Aucun article à revendre pour l'instant.": "Nothing to resell yet.", "Vous gagnez {gain}. Votre client paie {client}": "You earn {gain}. Your customer pays {client}", "au lieu de {price}": "instead of {price}",
+  "Copier le lien de {name}": "Copy the link for {name}", "Envoyer {name} sur WhatsApp": "Send {name} on WhatsApp", "{name}, à {price} avec mon code Zendaya : {link}": "{name}, for {price} with my Zendaya code: {link}",
+  "Vos ventes": "Your sales", "Votre première vente s'affichera ici.": "Your first sale will show up here.", "vendu {total}": "sold for {total}", "Vos retraits": "Your withdrawals",
+  "Vos ventes Zendaya.": "Your Zendaya sales.", "Vendez Zendaya, gagnez une commission.": "Sell Zendaya, earn a commission.", "Votre compte revendeur est suspendu : {note}": "Your reseller account is suspended: {note}",
+  "Achetez une première fois": "Buy something first", "C'est fait.": "Done.", "Un article, une application ou un abonnement.": "An item, an app or a subscription.", "Faites vérifier votre identité": "Get your identity checked",
+  "Votre pièce d'identité et votre acte de naissance.": "Your ID and your birth certificate.", "Partagez votre lien": "Share your link", "Vos clients paient moins cher, {count} fois chacun. Vous touchez une commission.": "Your customers pay less, {count} times each. You earn a commission.",
+  "En vérification": "Being checked", "Votre demande est chez nous.": "We have your application.", "L'équipe vérifie vos pièces. Vous recevez une notification dès qu'elle a décidé.": "The team is checking your documents. You'll get a notification once it has decided.",
+  "Il vous manque un premier achat. Vous connaîtrez ainsi ce que vous vendez.": "You still need a first purchase, so you know what you're selling.",
+  "Votre demande est déjà chez nous.": "We already have your application.", "Le programme s'ouvre après un premier achat sur Zendaya.": "The programme opens after a first purchase on Zendaya.", "Votre compte revendeur n'est pas ouvert.": "Your reseller account is not open.",
 };

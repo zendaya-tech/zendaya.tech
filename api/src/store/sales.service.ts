@@ -10,6 +10,7 @@ import { NoticesService } from "../notices/notices.service.js";
 import { CashService } from "../payments/cash.service.js";
 import type { Paid } from "../payments/till.js";
 import { isDuplicate, PrismaService } from "../prisma/prisma.service.js";
+import { ResellersService } from "../resellers/resellers.service.js";
 import { FilesService, shownFile } from "./files.service.js";
 import type { MyPurchaseDto } from "./store.dto.js";
 import { type Line, StoreService } from "./store.service.js";
@@ -27,14 +28,11 @@ export class SalesService {
   constructor(
     private readonly prisma: PrismaService, private readonly config: AppConfig, private readonly store: StoreService, private readonly files: FilesService,
     private readonly cash: CashService, private readonly accounts: AccountsService, private readonly notices: NoticesService, private readonly mail: MailService,
+    private readonly resellers: ResellersService,
   ) {}
 
-  private async inTeam(userId: number) {
-    return this.accounts.roleOf(await this.accounts.user(userId)) !== "member";
-  }
-
   async methods(userId: number) {
-    return this.cash.methods(await this.inTeam(userId));
+    return this.cash.methods(await this.accounts.inTeam(userId));
   }
 
   /** Une notification a pu se perdre : on redemande, quatre secondes au plus. */
@@ -45,10 +43,11 @@ export class SalesService {
     await Promise.race([Promise.allSettled(rows.map(({ orderId }) => this.settle(orderId!))), setTimeout(4_000, null, { ref: false })]);
   }
 
-  async buy(userId: number, { key, cart, contact, place, note, currency, method }: MyPurchaseDto): Promise<{ number: number; url: string | null }> {
+  async buy(userId: number, { key, cart, contact, place, note, currency, method, phone, reseller, total: seen }: MyPurchaseDto): Promise<{ number: number; url: string | null; ussd: string }> {
     await this.refresh(userId);
-    const [user, team] = await Promise.all([this.prisma.user.findUniqueOrThrow({ where: { id: userId } }), this.inTeam(userId)]);
-    const { lines, total, euros, files } = await this.store.read(cart, currency);
+    const [user, team] = await Promise.all([this.prisma.user.findUniqueOrThrow({ where: { id: userId } }), this.accounts.inTeam(userId)]);
+    const { lines, total, euros, files, saved, commission } = await this.store.read(cart, currency, reseller !== "");
+    if (seen !== undefined && seen !== total) throw new Refusal(409, "Un prix de votre panier vient de changer. Rechargez la page pour voir le bon total.");
     const delivery = lines.some(({ id }) => !files.has(id));
     if (delivery && !place) throw new Refusal(400, "Il manque : la ville et le quartier.");
     for (const { id, name } of lines) {
@@ -57,37 +56,52 @@ export class SalesService {
     }
     const online = !delivery && (await this.cash.methods(team)).length > 0;
     const orderId = online ? randomUUID().replaceAll("-", "") : null;
-    const data = { key, userId, name: user.name, contact: contact || user.email, place, note, lines, total, euros, orderId, pay: online ? "attente" : "sans" } as const;
-    const made = await this.prisma.purchase.create({ data }).catch(async (error: unknown) => {
+    const data = { key, userId, name: user.name, contact: contact || user.email, place, note, lines, total, euros, orderId, pay: online ? "attente" : "sans", saved, commission } as const;
+    // Le code se compte et la commande s'écrit d'un seul geste : deux onglets ne passent pas la limite.
+    const made = await this.prisma.$transaction(async (db) => {
+      const resellerId = reseller ? await this.resellers.use(userId, reseller, db) : null;
+      return db.purchase.create({ data: { ...data, resellerId } });
+    }).catch(async (error: unknown) => {
       if (!isDuplicate(error)) throw error;
       const same = await this.prisma.purchase.findFirst({ where: { key, userId, pay: "sans" } });
       if (!same) throw new Refusal(409, "Cette commande est déjà partie. Regardez dans Mes achats.");
       return same;
     });
-    if (!orderId) return { number: made.id, url: null };
-    const { url, ...trace } = await this.cash.start({
+    if (!orderId) return { number: made.id, url: null, ussd: "" };
+    const bill = {
       order: orderId, amount: total, ...(euros === null ? {} : { euros }), ...(method ? { method } : {}), what: `Boutique Zendaya ${made.id}`,
       notify: `${this.config.host}/api/payments/paid`, back: `${this.config.host}/api/payments/back/achats`,
-    }, team).catch(async (error: unknown) => {
+    };
+    const { url, ussd, ...trace } = await (phone ? this.cash.collect(bill, phone, userId, team) : this.cash.start(bill, team).then((started) => ({ ...started, ussd: "" }))).catch(async (error: unknown) => {
       await this.prisma.purchase.deleteMany({ where: { id: made.id } });
       throw error;
     });
     await this.prisma.purchase.update({ where: { id: made.id }, data: trace });
-    return { number: made.id, url };
+    return { number: made.id, url, ussd };
+  }
+
+  /** Où en est le paiement de cet achat, pour la page qui attend. */
+  async state(userId: number, id: number): Promise<{ status: Paid }> {
+    const sale = await this.prisma.purchase.findFirst({ where: { id, userId, orderId: { not: null } }, select: { orderId: true } });
+    if (!sale) throw new Refusal(404, "Cet achat n'existe pas.");
+    return { status: await this.settle(sale.orderId!).catch(() => "attente" as const) };
   }
 
   /** On redemande toujours au fournisseur : n'importe qui peut nous écrire. */
-  async settle(orderId: string, insist = false): Promise<Paid> {
+  async settle(orderId: string, insist = false, hint = ""): Promise<Paid> {
     const sale = await this.prisma.purchase.findUnique({ where: { orderId } });
     if (!sale || sale.pay === "sans") throw new Refusal(404, "Cet achat n'existe pas.");
     if (sale.pay === "payee" || (sale.pay === "refusee" && !insist)) return sale.pay;
-    const status = await this.cash.check(orderId, sale.total, sale);
+    const status = await this.cash.check(orderId, sale.total, sale, hint);
     if (status === "attente" || status === sale.pay) return status;
     const paid = status === "payee";
     const { count } = await this.prisma.purchase.updateMany({
       where: { orderId, pay: sale.pay }, data: { pay: status, ...(paid ? { paidAt: new Date(), status: "livree" } : {}) },
     });
-    if (count > 0 && paid) await this.tell(sale.id);
+    if (count > 0 && paid) {
+      await this.tell(sale.id);
+      await this.resellers.earned(sale.id);
+    }
     return status;
   }
 
@@ -118,13 +132,21 @@ export class SalesService {
       this.prisma.order.findMany({ where: { userId, status: "payee" }, orderBy: { at: "desc" }, take: 200 }),
     ]);
     const files = await this.filesOf(sales);
+    const known = await this.prisma.product.findMany({
+      where: { id: { in: [...new Set(sales.flatMap(({ lines }) => (lines as Line[]).map(({ id }) => id)))] } },
+      select: { id: true, price: true, prices: { orderBy: { id: "asc" }, take: 100, select: { price: true, at: true } } },
+    });
+    const products = new Map(known.map((one) => [one.id, one]));
     const names = new Map((await this.prisma.listing.findMany({ where: { id: { in: orders.map(({ app }) => app) } }, select: { id: true, name: true } })).map(({ id, name }) => [id, name]));
     return {
-      purchases: sales.map(({ id, lines, total, euros, status, pay, at }) => ({
-        id, total, euros, status, pay, at: at.getTime(),
+      purchases: sales.map(({ id, lines, total, euros, status, pay, saved, at }) => ({
+        id, saved, total, euros, status, pay, at: at.getTime(),
         lines: (lines as Line[]).map((line) => {
           const file = files.get(line.id);
-          return { ...line, file: file ? { ...shownFile(file)!, url: open.in.includes(status as "livree") ? this.files.link(id, line.id) : null } : null };
+          const product = products.get(line.id);
+          // `now` : ce qu'il coûte aujourd'hui ; `prices` : tous ses prix, avec leur date.
+          const prices = { now: product?.price ?? null, prices: product?.prices.map((one) => ({ price: one.price, at: one.at.getTime() })) ?? [] };
+          return { ...line, ...prices, file: file ? { ...shownFile(file)!, url: open.in.includes(status as "livree") ? this.files.link(id, line.id) : null } : null };
         }),
       })),
       apps: orders.map(({ app, amount, at }) => ({ name: names.get(app) ?? app, amount, at: at.getTime() })),
