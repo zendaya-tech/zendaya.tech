@@ -6,31 +6,42 @@ import { deleteCookie, getCookie, getRequestHeader, setCookie } from "@tanstack/
  *
  * Les jetons vivent dans un cookie httpOnly : le JavaScript de la page ne les
  * voit jamais, seul ce serveur les lit. Le même fichier existe dans dashboard/
- * et admin/, au nom du cookie près : corriger les deux.
+ * et admin/, au nom du cookie près : corriger les deux. Seul celui-ci sert
+ * aussi plusieurs comptes à la fois (aside.ts, switch.ts) : d'où ses exports.
  */
 
 const ORIGIN = process.env.ZENDAYA_API_URL || "http://127.0.0.1:3003";
 const NAME = "zendaya_session";
 /** Le rafraîchissement dure 60 jours côté API : le cookie suit. */
 const MAX_AGE = 60 * 24 * 3600;
+/** L'API, vue du navigateur : les photos publiques, et la liste des comptes de l'appareil. */
+export const PUBLIC = process.env.ZENDAYA_API_PUBLIC_URL || (process.env.NODE_ENV === "production" ? "https://api.zendaya.tech" : "http://127.0.0.1:3003");
 
-type Tokens = { access: string; refresh: string };
+export type Tokens = { access: string; refresh: string };
 
 const apiUrl = (path: string) => `${ORIGIN}/api${path}`;
 
-function readSession(): Tokens | null {
+const isTokens = (given: unknown): given is Tokens =>
+  typeof given === "object" && given !== null && "access" in given && typeof given.access === "string" && "refresh" in given && typeof given.refresh === "string";
+/** Un cookie abîmé vaut un cookie absent. */
+export function readCookie(name: string): unknown {
   try {
-    const { access, refresh } = JSON.parse(getCookie(NAME) ?? "") as Partial<Tokens>;
-    return typeof access === "string" && typeof refresh === "string" ? { access, refresh } : null;
+    return JSON.parse(getCookie(name) ?? "");
   } catch {
     return null;
   }
 }
+export function readSession(): Tokens | null {
+  const given = readCookie(NAME);
+  return isTokens(given) ? { access: given.access, refresh: given.refresh } : null;
+}
 
 export const hasSession = () => readSession() !== null;
 
-function writeSession({ access, refresh }: Tokens) {
-  setCookie(NAME, JSON.stringify({ access, refresh }), {
+export const writeSession = ({ access, refresh }: Tokens) => keepCookie(NAME, { access, refresh });
+export const dropCookie = (name: string) => deleteCookie(name, { path: "/" });
+export function keepCookie(name: string, value: object) {
+  setCookie(name, JSON.stringify(value), {
     httpOnly: true,
     sameSite: "lax",
     // En développement on est en http : un cookie secure ne reviendrait jamais.
@@ -40,7 +51,15 @@ function writeSession({ access, refresh }: Tokens) {
   });
 }
 
-export const clearSession = () => deleteCookie(NAME, { path: "/" });
+export const clearSession = () => dropCookie(NAME);
+
+/** Les autres comptes ouverts ici, mis de côté : le même secret, la même durée. */
+const ASIDE = "zendaya_comptes";
+export const readAside = (): Tokens[] => {
+  const given = readCookie(ASIDE);
+  return Array.isArray(given) ? given.filter(isTokens).map(({ access, refresh }) => ({ access, refresh })) : [];
+};
+export const writeAside = (all: Tokens[]) => (all.length > 0 ? keepCookie(ASIDE, all) : dropCookie(ASIDE));
 
 /**
  * Un jeton de rafraîchissement ne sert qu'une fois : le renvoyer après coup
@@ -118,14 +137,15 @@ function knock(path: string, body: object): Promise<Response> {
   });
 }
 
-/** Ouvre une session. Le mot de passe ne fait que passer : ni gardé, ni journalisé. */
-export async function enter(path: string, body: object): Promise<AuthResult> {
+/** Ouvre une session. Le mot de passe ne fait que passer : ni gardé, ni journalisé. `before` range le compte déjà ouvert. */
+export async function enter(path: string, body: object, before?: (made: Tokens) => Promise<void>): Promise<AuthResult> {
   const response = await knock(path, { ...body, trust: getCookie(TRUST) ?? "" });
   if (!response.ok) {
     const { code, message } = (await response.json().catch(() => ({}))) as { code?: string; message?: string };
     return { ok: false, otp: code === "otp", strong: code === "strong", taken: response.status === 409, message: message ?? "Le service des comptes ne répond pas. Réessayez." };
   }
   const { trust, ...tokens } = (await response.json()) as Tokens & { trust?: string };
+  await before?.(tokens);
   writeSession(tokens);
   if (trust) setCookie(TRUST, trust, {
     httpOnly: true, sameSite: "lax", secure: process.env.NODE_ENV === "production", path: "/", maxAge: 30 * 24 * 3600,

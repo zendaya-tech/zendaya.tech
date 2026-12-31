@@ -5,9 +5,10 @@ import { can, reminder, whatsapp } from "../access";
 import { Access } from "../components/Access";
 import { useAction, Wrong } from "../components/action";
 import { Field, text } from "../components/form";
+import { Gift } from "../components/Gift";
 import { Select } from "../components/Select";
 import { States } from "../components/States";
-import { closeSessions, getOperator, getPlans, getTeam, getUser, saveSubscription, stopSubscription, suspendUser } from "../server/admin";
+import { closeSessions, getOperator, getPlans, getTeam, getUser, resetAi, saveSubscription, stopSubscription, suspendUser } from "../server/admin";
 
 export const Route = createFileRoute("/_app/utilisateurs_/$id")({
   component: Compte,
@@ -70,6 +71,31 @@ function Compte() {
           </div>
           </> : null}
         </form>
+      </section>
+
+      {can(me, "abonnements.gerer") ? (
+        <section className={ui.section} aria-labelledby="offrir">
+          <h2 className={ui.sectionTitle} id="offrir">Offrir un abonnement</h2>
+          <Gift key={user.id} plans={plans} email={user.email} />
+        </section>
+      ) : null}
+
+      <section className={ui.section} aria-labelledby="ia">
+        <h2 className={ui.sectionTitle} id="ia">Intelligence artificielle</h2>
+        <ul className={ui.list}>
+          <li className={ui.listItem}>
+            <span className={ui.listBody}>
+              <span className={ui.listTitle}>{user.ai} % utilisés cette semaine</span>
+              <span className={ui.listText}>Sa part revient à zéro chaque lundi.</span>
+            </span>
+            {user.ai > 0 && can(me, "ia.gerer") ? (
+              <button type="button" className={ui.btnGhost} disabled={busy}
+                onClick={() => window.confirm(`Remettre à zéro l’usage d’IA de ${user.name} ?`) && void run(() => resetAi({ data: { id: user.id } }))}>
+                Remettre à zéro
+              </button>
+            ) : null}
+          </li>
+        </ul>
       </section>
 
       <section className={ui.section} aria-labelledby="acces">

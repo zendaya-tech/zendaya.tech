@@ -1,6 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { getRequestHeader } from "@tanstack/react-start/server";
-import { api, ask, clearSession, enter, readOptions } from "./session.ts";
+import { join } from "./aside.ts";
+import { ask, readOptions } from "./session.ts";
 
 export type { AuthResult } from "./session.ts";
 
@@ -17,23 +18,17 @@ function deviceName() {
 // L'API vérifie chaque champ et compte les essais : rien n'est redoublé ici.
 export const signIn = createServerFn({ method: "POST" })
   .validator((input: { email: string; password: string; otp: string; remember: boolean }) => input)
-  .handler(({ data }) => enter("/browser/auth/sign-in", { ...data, device: deviceName() }));
+  .handler(({ data }) => join("/browser/auth/sign-in", { ...data, device: deviceName() }));
 
 export const signUp = createServerFn({ method: "POST" })
   .validator((input: { email: string; password: string; name: string; referral: string; terms: boolean }) => input)
-  .handler(({ data }) => enter("/browser/auth/sign-up", { ...data, device: deviceName() }));
+  .handler(({ data }) => join("/browser/auth/sign-up", { ...data, device: deviceName() }));
 
 /** La question que l'appareil signe avec sa clé d'accès, puis sa réponse. */
 export const askPasskey = createServerFn({ method: "POST" }).handler(async () => JSON.stringify(await ask<unknown>("/browser/auth/passkey/options", {})));
 export const signInWithPasskey = createServerFn({ method: "POST" })
   .validator((input: { answer: string }) => input)
-  .handler(({ data }) => enter("/browser/auth/passkey", { answer: JSON.parse(data.answer) as unknown, device: deviceName() }));
-
-export const signOut = createServerFn({ method: "POST" }).handler(async () => {
-  // Côté API d'abord, pour que l'appareil quitte aussi la liste.
-  await api("/browser/auth/logout", "POST").catch(() => null);
-  clearSession();
-});
+  .handler(({ data }) => join("/browser/auth/passkey", { answer: JSON.parse(data.answer) as unknown, device: deviceName() }));
 
 // --- Les liens reçus par e-mail ---
 

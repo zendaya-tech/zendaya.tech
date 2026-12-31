@@ -38,7 +38,7 @@ type Card = {
   owner: boolean; suspended: boolean; two_factor: boolean; email_verified: boolean;
   subscription: { plan: string; started_at: number; renews_at: number | null; seats: number; trial: boolean } | null;
 };
-type Detail = Card & { sessions: number; apps: { id: string; name: string; scopes: string[]; created_at: number }[] };
+type Detail = Card & { ai: { used: number; limit: number }; sessions: number; apps: { id: string; name: string; scopes: string[]; created_at: number }[] };
 
 export type Operator = { id: number; name: string; email: string; initials: string; twoFactor: boolean; rights: "tout" | Permission[] };
 /** Ce qui attend quelqu'un, pour les pastilles du menu. */
@@ -117,8 +117,8 @@ export const getUsers = createServerFn({ method: "GET" })
 export const getUser = createServerFn({ method: "GET" })
   .validator((input: { id: number }) => input)
   .handler(async ({ data }) => {
-    const { sessions, apps, ...card } = await api<Detail>(`/admin/users/${Number(data.id)}`);
-    return { ...told(card), sessions, apps: apps.map((app) => ({ id: app.id, name: app.name, since: day(app.created_at) })) };
+    const { sessions, apps, ai, ...card } = await api<Detail>(`/admin/users/${Number(data.id)}`);
+    return { ...told(card), sessions, ai: ai.used === 0 ? 0 : Math.min(100, Math.max(1, Math.round((ai.used / Math.max(1, ai.limit)) * 100))), apps: apps.map((app) => ({ id: app.id, name: app.name, since: day(app.created_at) })) };
   });
 
 export const suspendUser = createServerFn({ method: "POST" })
@@ -172,6 +172,11 @@ export const stopSubscription = createServerFn({ method: "POST" })
   .handler(async ({ data }) => {
     await api(`/admin/users/${Number(data.id)}/subscription`, "DELETE");
   });
+
+/** Un abonnement offert, sans paiement, à une ou plusieurs adresses. */
+export const giveSubscription = createServerFn({ method: "POST" })
+  .validator((input: { emails: string[]; plan: string; months: number }) => input)
+  .handler(({ data }) => api<{ given: number }>("/admin/subscriptions/gift", "POST", data));
 
 // --- Applications externes ---
 
@@ -232,6 +237,11 @@ export const saveAiLimits = createServerFn({ method: "POST" })
   .handler(async ({ data }) => {
     await api("/admin/ai", "PUT", data);
   });
+
+/** La part de la semaine, rendue à un compte ou à tous. */
+export const resetAi = createServerFn({ method: "POST" })
+  .validator((input: { id?: number }) => input)
+  .handler(({ data }) => api<{ accounts: number }>(data.id === undefined ? "/admin/ai/reset" : `/admin/users/${Number(data.id)}/ai-reset`, "POST", {}));
 
 export const saveAiProvider = createServerFn({ method: "POST" })
   .validator((input: { id: string; key: string; model: string }) => input)

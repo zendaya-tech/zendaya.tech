@@ -1,8 +1,11 @@
 import { Injectable } from "@nestjs/common";
 import type { Request, Response } from "express";
 import { print, token } from "../common/crypto.js";
+import { Pending } from "../common/pending.js";
+import { Refusal } from "../common/refusal.js";
 import { AppConfig } from "../config/config.js";
-import { PrismaService } from "../prisma/prisma.service.js";
+import { isOrphan, PrismaService } from "../prisma/prisma.service.js";
+import type { SignedIn } from "./session.guard.js";
 
 const COOKIE = "zendaya_navigateur";
 const LASTS = 30 * 24 * 3_600_000;
@@ -18,17 +21,19 @@ export type Known = { id: number; name: string; email: string; avatar: string | 
  */
 @Injectable()
 export class BrowsersService {
+  private readonly tickets = new Pending<SignedIn>(60_000);
   constructor(private readonly prisma: PrismaService, private readonly config: AppConfig) {}
 
   private read(request: Request): string | null {
     return new RegExp(`(?:^|; )${COOKIE}=([0-9a-f]{64})(?:;|$)`).exec(request.headers.cookie ?? "")?.[1] ?? null;
   }
 
-  async known(request: Request): Promise<Known[]> {
+  /** `chosen` : seulement là où la personne a coché « Rester connecté ». */
+  async known(request: Request, chosen = false): Promise<Known[]> {
     const given = this.read(request);
     if (!given) return [];
     const rows = await this.prisma.browserLogin.findMany({
-      where: { browser: print(given), until: { gt: new Date() }, user: { suspendedAt: null } }, orderBy: { until: "desc" }, take: MAX,
+      where: { browser: print(given), until: { gt: new Date() }, user: { suspendedAt: null }, ...(chosen ? { sessionId: null } : {}) }, orderBy: { until: "desc" }, take: MAX,
       select: { user: { select: { id: true, name: true, email: true, avatar: true } } },
     });
     return rows.map(({ user }) => user);
@@ -37,16 +42,38 @@ export class BrowsersService {
   /** Sur la page de connexion : `session` évite le mot de passe, `trust` évite le code. */
   async remember(request: Request, response: Response, userId: number, name: string, { session, trust }: { session: boolean; trust: boolean }) {
     if (!session && !trust) return;
+    await this.save(this.give(request, response), userId, name, { session, trust });
+  }
+
+  private give(request: Request, response: Response): string {
     const given = this.read(request) ?? token();
-    await this.save(given, userId, name, { session, trust });
     response.cookie(COOKIE, given, {
       httpOnly: true, sameSite: "lax", secure: this.config.host.startsWith("https:"), path: "/api", maxAge: LASTS,
     });
+    return given;
   }
 
-  private async save(given: string, userId: number, name: string, { session, trust }: { session: boolean; trust: boolean }) {
+  /**
+   * Un compte ouvert dans le tableau de bord se propose aussi ici, pour Kora et
+   * les applications. Le tableau de bord ne peut pas poser notre cookie : il
+   * donne au navigateur un billet, valable une minute et une fois, que
+   * celui-ci rapporte lui-même.
+   */
+  ticket(me: SignedIn) {
+    return this.tickets.put(me);
+  }
+  async redeem(request: Request, response: Response, ticket: string, name: string) {
+    const me = this.tickets.take(ticket);
+    if (!me) throw new Refusal(400, "Ce billet a expiré.");
+    // La session a pu se fermer entre-temps : la base refuse alors la ligne.
+    await this.save(this.give(request, response), me.userId, name, { session: true, trust: false, sessionId: me.id }).catch((error: unknown) => {
+      throw isOrphan(error) ? new Refusal(400, "Ce billet a expiré.") : error;
+    });
+  }
+
+  private async save(given: string, userId: number, name: string, { session, trust, sessionId }: { session: boolean; trust: boolean; sessionId?: number }) {
     const until = new Date(Date.now() + LASTS);
-    const data = { name, ...(session ? { until } : {}), ...(trust ? { trustUntil: until } : {}) };
+    const data = { name, ...(session ? { until } : {}), ...(trust ? { trustUntil: until } : {}), ...(sessionId ? { sessionId } : {}) };
     const now = new Date();
     await this.prisma.browserLogin.deleteMany({
       where: { userId, AND: [{ OR: [{ until: null }, { until: { lt: now } }] }, { OR: [{ trustUntil: null }, { trustUntil: { lt: now } }] }] },
@@ -85,10 +112,11 @@ export class BrowsersService {
     const rows = await this.prisma.browserLogin.findMany({
       where: { userId, OR: [{ until: { gt: now } }, { trustUntil: { gt: now } }] }, orderBy: { createdAt: "desc" },
     });
+    // Celui du tableau de bord est déjà dans la liste des appareils.
     return rows.map((row) => ({
       name: row.name, created_at: row.createdAt.getTime(),
-      signed_in: row.until !== null && row.until > now, trusted: row.trustUntil !== null && row.trustUntil > now,
-    }));
+      signed_in: row.sessionId === null && row.until !== null && row.until > now, trusted: row.trustUntil !== null && row.trustUntil > now,
+    })).filter((row) => row.signed_in || row.trusted);
   }
   async forgetAll(userId: number) {
     await this.prisma.browserLogin.deleteMany({ where: { userId } });

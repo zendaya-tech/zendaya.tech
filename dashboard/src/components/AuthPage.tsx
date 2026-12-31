@@ -8,10 +8,14 @@ import { useT } from "../i18n";
 import { askPasskey, signIn, signInWithPasskey, signUp, type AuthResult } from "../server/auth";
 import { Wrong } from "./action";
 import { AuthFrame } from "./AuthFrame";
+import { announce } from "./device";
 import { Field, NewPassword, Secret } from "./form";
 
 /** L'invitation qu'on était en train d'accepter attend dans cet onglet. */
 export const INVITATION = "zendaya-invitation";
+/** Où aller une fois entré : là où la personne s'était arrêtée. */
+export const landing = () =>
+  sessionStorage.getItem(INVITATION) ? "/rejoindre" : sessionStorage.getItem(PLAN) ? "/abonnements" : sessionStorage.getItem(CART) ? "/commande" : "/";
 
 type Step = "name" | "email" | "password" | "code";
 /** L'ordre de l'inscription, le même que sur la page de l'API (pages.ts). */
@@ -33,7 +37,10 @@ export function AuthPage({ mode, forgot = false, referral = "" }: { mode: "sign-
       const answer = await job();
       // Rechargement complet : le cookie de session vient d'être posé, et
       // c'est le serveur qui doit relire le compte avec.
-      if (answer.ok) return window.location.assign(sessionStorage.getItem(INVITATION) ? "/rejoindre" : sessionStorage.getItem(PLAN) ? "/abonnements" : sessionStorage.getItem(CART) ? "/commande" : "/");
+      if (answer.ok) {
+        announce();
+        return window.location.assign(landing());
+      }
       if (answer.otp && step !== "code") setStep("code");
       else {
         // Une adresse déjà prise se corrige sur son propre écran.

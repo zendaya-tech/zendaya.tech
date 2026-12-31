@@ -1,6 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
 import { locale } from "./prefs.ts";
-import { api, day } from "./session.ts";
+import { api, day, PUBLIC } from "./session.ts";
 
 /** Le programme revendeur, vu du compte. */
 
@@ -19,9 +19,6 @@ type Raw<T> = Omit<T, "date"> & { at: number };
 type Answer = Omit<Reseller, "sales" | "payouts" | "products"> & {
   products: (Reseller["products"][number] & { name_en: string })[]; sales: Raw<Reseller["sales"][number]>[]; payouts: Raw<Reseller["payouts"][number]>[];
 };
-
-/** Les photos sont publiques : le navigateur les prend chez l'API. */
-const PUBLIC = process.env.ZENDAYA_API_PUBLIC_URL || (process.env.NODE_ENV === "production" ? "https://api.zendaya.tech" : "http://127.0.0.1:3003");
 
 export const getReseller = createServerFn({ method: "GET" }).handler(async (): Promise<Reseller> => {
   const { products, sales, payouts, ...rest } = await api<Answer>("/browser/account/reseller");

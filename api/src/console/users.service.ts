@@ -1,5 +1,6 @@
 import { Injectable } from "@nestjs/common";
 import { AccountsService } from "../accounts/accounts.service.js";
+import { AiService } from "../ai/ai.service.js";
 import { may, within } from "../accounts/team.js";
 import { ClientsService } from "../clients/clients.service.js";
 import { Refusal } from "../common/refusal.js";
@@ -40,6 +41,7 @@ export class UsersService {
     private readonly clients: ClientsService,
     private readonly plans: PlansService,
     private readonly audit: AuditService,
+    private readonly ai: AiService,
   ) {}
 
   card(user: User & { subscription: Subscription | null; teamRoles: TeamRole[] }) {
@@ -53,7 +55,7 @@ export class UsersService {
     };
   }
 
-  private async known(id: number, db: Db = this.prisma) {
+  async known(id: number, db: Db = this.prisma) {
     const user = await db.user.findUnique({ where: { id }, include: CARD });
     if (!user) throw new Refusal(404, "Ce compte n'existe pas.");
     return user;
@@ -66,12 +68,12 @@ export class UsersService {
   }
 
   async detail(id: number) {
-    const [user, sessions, apps] = await Promise.all([
+    const [user, sessions, apps, ai] = await Promise.all([
       this.known(id),
       this.prisma.session.count({ where: { userId: id, clientId: null, refreshUntil: { gt: new Date() } } }),
-      this.clients.granted(id),
+      this.clients.granted(id), this.ai.usage(id),
     ]);
-    return { ...this.card(user), sessions, apps };
+    return { ...this.card(user), sessions, apps, ai: { used: ai.used, limit: ai.limit } };
   }
 
   async search(query: UsersQuery) {

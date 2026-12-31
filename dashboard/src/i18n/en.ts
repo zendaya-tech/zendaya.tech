@@ -204,4 +204,10 @@ export const english: Record<string, string> = {
   "En vérification": "Being checked", "Votre demande est chez nous.": "We have your application.", "L'équipe vérifie vos pièces. Vous recevez une notification dès qu'elle a décidé.": "The team is checking your documents. You'll get a notification once it has decided.",
   "Il vous manque un premier achat. Vous connaîtrez ainsi ce que vous vendez.": "You still need a first purchase, so you know what you're selling.",
   "Votre demande est déjà chez nous.": "We already have your application.", "Le programme s'ouvre après un premier achat sur Zendaya.": "The programme opens after a first purchase on Zendaya.", "Votre compte revendeur n'est pas ouvert.": "Your reseller account is not open.",
+
+  // --- Plusieurs comptes ---
+  "Choisissez un compte": "Choose an account", "Ouvert en ce moment": "Open right now", "Déconnecter {email} de cet appareil": "Sign {email} out of this device",
+  "Utiliser un autre compte": "Use another account", "Cinq comptes au plus par appareil. Retirez-en un pour en ajouter un autre.": "Five accounts per device at most. Remove one to add another.",
+  "Passer au compte {email}": "Switch to {email}", "Ajouter un compte": "Add an account", "Se déconnecter de tous les comptes": "Sign out of all accounts",
+  "Ce compte s'est déconnecté. Connectez-vous de nouveau.": "This account has signed out. Sign in again.",
 };

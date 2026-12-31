@@ -42,6 +42,13 @@ const nav = [
     ),
   },
   {
+    to: "/statistiques",
+    needs: "chiffres.voir",
+    label: "Statistiques",
+    tint: "#2c6bd4",
+    icon: <path d="M4 16.5v-5M8 16.5V7M12 16.5v-7M16 16.5v-13" />,
+  },
+  {
     to: "/equipe",
     needs: "equipe.gerer",
     label: "Équipe et rôles",

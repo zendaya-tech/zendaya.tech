@@ -1,5 +1,5 @@
 import { Transform } from "class-transformer";
-import { Equals, IsBoolean, IsObject, IsOptional, IsString, Matches, MaxLength, ValidateIf } from "class-validator";
+import { ArrayMaxSize, Equals, IsArray, IsBoolean, IsObject, IsOptional, IsString, Matches, MaxLength, ValidateIf } from "class-validator";
 import { Free, Password, plain, Word } from "../common/validation.js";
 
 /** Le nom que la personne verra dans la liste de ses appareils. */
@@ -50,6 +50,18 @@ export class TokenDto {
 
 export class RefreshDto {
   @Word("refresh", 100) refresh: string;
+}
+
+/** Les comptes ouverts sur un même tableau de bord. */
+export const MAX_ACCOUNTS = 5;
+export class OpenedDto {
+  @IsArray({ message: "Il manque : les jetons." })
+  @ArrayMaxSize(2 * MAX_ACCOUNTS, { message: "Trop de comptes à la fois." })
+  @Matches(/^[0-9a-f]{64}$/, { each: true, message: "Ce jeton n'est pas valable." })
+  refresh: string[];
+}
+export class TicketDto {
+  @Word("le billet", 100) ticket: string;
 }
 
 export class RenameDto {

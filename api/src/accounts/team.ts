@@ -15,7 +15,7 @@ export const PERMISSIONS = {
   "abonnements.gerer": { group: "Argent", name: "Gérer les abonnements", about: "Enregistrer, prolonger ou arrêter", with: ["comptes.voir", "offres.voir"] },
   "paiements.voir": { group: "Argent", name: "Voir les paiements", about: "La liste des paiements et son export" },
   "revendeurs.payer": { group: "Argent", name: "Payer les revendeurs", about: "Leurs commissions et leurs demandes de retrait", careful: true },
-  "chiffres.voir": { group: "Argent", name: "Voir les chiffres", about: "Inscriptions, revenus et visites du site" },
+  "chiffres.voir": { group: "Argent", name: "Voir les chiffres", about: "Inscriptions, revenus, IA et visites du site" },
   "offres.voir": { group: "Argent", name: "Voir les offres", about: "Les abonnements en vente et leurs prix" },
   "offres.gerer": { group: "Argent", name: "Changer les offres", about: "Créer une offre, changer son prix ou la retirer", with: ["offres.voir"], careful: true },
   "boutique.gerer": { group: "Boutique et Kora", name: "Tenir la boutique", about: "Articles, fichiers vendus et commandes" },

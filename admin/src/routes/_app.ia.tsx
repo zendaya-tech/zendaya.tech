@@ -4,7 +4,7 @@ import { useState, type FormEvent } from "react";
 import { useAction, Wrong } from "../components/action";
 import { Field, text } from "../components/form";
 import { Select } from "../components/Select";
-import { type Ai, type AiProvider, forgetAiKey, getAi, saveAiLimits, saveAiProvider, tryAiKey } from "../server/admin";
+import { type Ai, type AiProvider, forgetAiKey, getAi, resetAi, saveAiLimits, saveAiProvider, tryAiKey } from "../server/admin";
 
 export const Route = createFileRoute("/_app/ia")({
   component: Ia,
@@ -41,6 +41,29 @@ function Limits({ ai }: { ai: Ai }) {
         {saved ? <span className={ui.pillOk} role="status">Enregistré</span> : null}
       </div>
     </form>
+  );
+}
+
+/** Tout le monde retrouve sa part, sans attendre lundi. */
+function Reset() {
+  const { busy, error, run } = useAction();
+  const [said, setSaid] = useState("");
+  async function reset() {
+    if (!window.confirm("Remettre à zéro l’usage d’IA de tous les comptes ? Chacun retrouve tout de suite sa part entière de la semaine.")) return;
+    setSaid("");
+    const made = await run(() => resetAi({ data: {} }));
+    if (made) setSaid(made.accounts === 0 ? "Personne n’avait rien utilisé" : `Fait pour ${figure(made.accounts)} compte${made.accounts > 1 ? "s" : ""}`);
+  }
+  return (
+    <section className={`${ui.card} gap-4`} aria-labelledby="zero">
+      <h2 className={`${ui.listTitle} m-0`} id="zero">Usage de la semaine, pour tout le monde</h2>
+      <p className={ui.note}>Chacun retrouve sa part entière sans attendre lundi. Les statistiques gardent ce qui a déjà servi. Pour une seule personne, ouvrez son compte.</p>
+      <Wrong>{error}</Wrong>
+      <div className="flex flex-wrap items-center gap-3">
+        <button type="button" className={ui.btnGhost} disabled={busy} onClick={() => void reset()}>Remettre tout le monde à zéro</button>
+        {said ? <span className={ui.pillOk} role="status">{said}</span> : null}
+      </div>
+    </section>
   );
 }
 
@@ -122,6 +145,7 @@ function Ia() {
         {" "}Dans Kora, les gens voient seulement « Zendaya », jamais le nom du modèle.
       </p>
       <Limits key={`${ai.active}-${ai.providers.filter((one) => one.key).length}`} ai={ai} />
+      <Reset />
       {ai.providers.map((one) => <Provider key={one.id} one={one} active={one.id === ai.active} />)}
     </>
   );

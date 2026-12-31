@@ -24,3 +24,5 @@ const failed = (code: string) => (error: unknown) =>
 export const isDuplicate = failed("P2002");
 /** La ligne à changer ou à effacer n'existe pas. */
 export const isMissing = failed("P2025");
+/** Ce à quoi la ligne se rattache n'existe plus. */
+export const isOrphan = failed("P2003");

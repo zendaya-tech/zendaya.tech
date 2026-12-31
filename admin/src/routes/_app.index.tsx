@@ -91,7 +91,10 @@ function Overview() {
 
       {months ? (
         <section className={ui.section} aria-labelledby="mois">
-          <h2 className={ui.sectionTitle} id="mois">Douze mois</h2>
+          <div className="flex flex-wrap items-baseline justify-between gap-2.5">
+            <h2 className={ui.sectionTitle} id="mois">Douze mois</h2>
+            <Link to="/statistiques" className={`${ui.link} text-[13.5px]`}>Toutes les statistiques</Link>
+          </div>
           <div className="grid gap-3 md:gap-4 lg:grid-cols-3">
             <Columns title="Inscriptions" now="ce mois-ci" points={months.map((one) => ({ ...one, value: one.accounts }))} />
             <Columns title="Encaissé en ligne" now="ce mois-ci" unit=" F" points={months.map((one) => ({ ...one, value: one.revenue }))} />

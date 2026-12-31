@@ -161,7 +161,7 @@ test("la console : entrer avec le code, répondre, filtrer, exporter", async ({ 
   await expect(page.getByText("lu par 0")).toBeVisible();
 
   await page.setViewportSize(phone);
-  for (const path of ["/", "/utilisateurs", "/abonnements", "/demandes", "/paiements", "/offres", "/articles", "/revendeurs", "/equipe", "/actualites", "/applications", "/ia", "/boutique", "/messages", "/reglages", "/journal"]) {
+  for (const path of ["/", "/statistiques", "/statistiques?jours=90", "/utilisateurs", "/abonnements", "/demandes", "/paiements", "/offres", "/articles", "/revendeurs", "/equipe", "/actualites", "/applications", "/ia", "/boutique", "/messages", "/reglages", "/journal"]) {
     await page.goto(ADMIN + path);
     await expect(page.locator("h1")).not.toHaveText("Cette page ne s’ouvre pas.");
     expect(await wide(page), path).toBeLessThanOrEqual(0);
@@ -534,6 +534,115 @@ test("une clé d'accès remplace le mot de passe, sur le dashboard et chez Kora"
   const back = page.waitForResponse((response) => response.request().method() === "POST" && response.url().includes("/auth/authorize"));
   await page.getByRole("button", { name: "Utiliser une clé d’accès" }).click();
   expect((await back).status()).toBeLessThan(400);
+});
+
+test("deux comptes sur le même appareil : passer de l'un à l'autre, chez Kora aussi, puis sortir", async ({ page, context }) => {
+  const shared = () => page.waitForResponse((answer) => answer.url().endsWith("/auth/keep") && answer.request().method() === "POST");
+  let kept = shared();
+  await signIn(page, DASHBOARD, "karim@exemple.com");
+  expect((await kept).status()).toBe(200);
+  await page.waitForLoadState("networkidle");
+  await page.getByRole("button", { name: "Votre compte" }).click();
+  await page.getByRole("menuitem", { name: "Ajouter un compte" }).click();
+  await page.waitForLoadState("networkidle");
+  await page.getByLabel("Adresse e-mail").fill("sofia@exemple.com");
+  await page.getByRole("button", { name: "Suivant" }).click();
+  await page.getByLabel("Mot de passe", { exact: true }).fill(PASSWORD);
+  kept = shared();
+  await page.getByRole("button", { name: "Suivant" }).click();
+  await expect(page.getByRole("heading", { name: "Bonjour Sofia" })).toBeVisible();
+  expect((await kept).status()).toBe(200);
+
+  // Un second onglet suit le compte choisi dans le premier.
+  const second = await context.newPage();
+  await second.goto(DASHBOARD);
+  await second.waitForLoadState("networkidle");
+  await page.waitForLoadState("networkidle");
+  await page.getByRole("button", { name: "Votre compte" }).click();
+  await page.getByRole("menuitem", { name: "Passer au compte karim@exemple.com" }).click();
+  await expect(page.getByRole("heading", { name: "Bonjour Karim" })).toBeVisible();
+  await expect(second.getByRole("heading", { name: "Bonjour Karim" })).toBeVisible();
+  await second.close();
+
+  // Kora et les applications proposent les deux, sans mot de passe.
+  const kora = `${API}/api/browser/auth/authorize?challenge=${"a".repeat(43)}&state=${"b".repeat(30)}&device=PC-ESSAI`;
+  await page.goto(kora);
+  await expect(page.getByRole("heading", { name: "Choisissez un compte" })).toBeVisible();
+  await expect(page.getByText("karim@exemple.com")).toBeVisible();
+  await expect(page.getByText("sofia@exemple.com")).toBeVisible();
+
+  await page.goto(`${DASHBOARD}/connexion`);
+  await page.waitForLoadState("networkidle");
+  await expect(page.getByRole("button", { name: /Karim.*Ouvert en ce moment/ })).toBeVisible();
+  await page.getByRole("button", { name: /^Sofia/ }).click();
+  await expect(page.getByRole("heading", { name: "Bonjour Sofia" })).toBeVisible();
+
+  // Sortir de l'un laisse l'autre, et retire le premier de la page de Kora.
+  await page.waitForLoadState("networkidle");
+  await page.getByRole("button", { name: "Votre compte" }).click();
+  await page.getByRole("menuitem", { name: "Se déconnecter", exact: true }).click();
+  await expect(page.getByRole("heading", { name: "Choisissez un compte" })).toBeVisible();
+  await expect(page.getByText("karim@exemple.com")).toBeVisible();
+  await expect(page.getByText("sofia@exemple.com")).toHaveCount(0);
+  await page.goto(kora);
+  await expect(page.getByText("karim@exemple.com")).toBeVisible();
+  await expect(page.getByText("sofia@exemple.com")).toHaveCount(0);
+  await page.goto(`${DASHBOARD}/connexion`);
+  await page.waitForLoadState("networkidle");
+  await page.getByRole("button", { name: "Déconnecter karim@exemple.com de cet appareil" }).click();
+  await expect(page.getByLabel("Adresse e-mail")).toBeVisible();
+  await page.goto(kora);
+  await expect(page.getByLabel("Adresse e-mail")).toBeVisible();
+});
+
+test("les statistiques : la période change, chaque partie se lit", async ({ page }) => {
+  await page.context().addCookies(desk);
+  await page.goto(`${ADMIN}/statistiques`);
+  await page.waitForLoadState("networkidle");
+  for (const name of ["Paiements", "Abonnements", "Inscriptions", "Intelligence artificielle"]) await expect(page.getByRole("heading", { name, exact: true })).toBeVisible();
+  await expect(page.getByRole("figure").filter({ hasText: "Quand les gens s’inscrivent" })).toContainText("le moment le plus actif");
+  const joined = page.getByRole("figure").filter({ hasText: "Nouveaux comptes" });
+  await expect(joined).toContainText("sur 30 jours");
+  await page.getByRole("link", { name: "12 mois" }).click();
+  await expect(joined).toContainText("sur 12 mois");
+  await expect(page.getByRole("link", { name: "12 mois" })).toHaveAttribute("aria-current", "page");
+  await expect(page.getByRole("link", { name: "30 jours" })).not.toHaveAttribute("aria-current");
+  await page.getByText("Voir les chiffres en tableau").click();
+  await expect(page.getByRole("columnheader", { name: "Mois" })).toBeVisible();
+});
+
+test("ne plus demander le code ici : la connexion et l'appareil se gardent ensemble", async ({ page }) => {
+  await signIn(page, DASHBOARD, "nadia@exemple.com");
+  await page.getByLabel(/^Code/).fill(code(secret));
+  await page.getByLabel("Ne plus demander de code ici pendant 30 jours").check();
+  await page.getByRole("button", { name: "Suivant" }).click();
+  await expect(page.getByRole("heading", { name: "Bonjour Nadia" })).toBeVisible();
+  await page.waitForLoadState("networkidle");
+  await page.getByRole("button", { name: "Votre compte" }).click();
+  await page.getByRole("menuitem", { name: "Se déconnecter", exact: true }).click();
+  await expect(page.getByLabel("Adresse e-mail")).toBeVisible();
+  await signIn(page, DASHBOARD, "nadia@exemple.com");
+  await expect(page.getByRole("heading", { name: "Bonjour Nadia" })).toBeVisible();
+});
+
+test("offrir un abonnement, et rendre à tous leur part d'IA", async ({ page }) => {
+  await page.context().addCookies(desk);
+  page.on("dialog", (question) => question.accept());
+  await page.goto(`${ADMIN}/abonnements`);
+  await page.waitForLoadState("networkidle");
+  await page.getByLabel(/^Adresses e-mail/).fill("karim@exemple.com\npersonne@exemple.com");
+  await pick(page, page.getByLabel("Durée"), "3 mois");
+  await page.getByRole("button", { name: "Offrir l’abonnement" }).click();
+  await expect(page.getByText(/Aucun compte n'a l'adresse personne@exemple.com/)).toBeVisible();
+  await page.getByLabel(/^Adresses e-mail/).fill("karim@exemple.com");
+  await page.getByRole("button", { name: "Offrir l’abonnement" }).click();
+  await expect(page.getByText("Offert", { exact: true })).toBeVisible();
+  await page.getByRole("link", { name: "Modifier l’abonnement de Karim" }).click();
+  await expect(page.getByText("0 % utilisés cette semaine")).toBeVisible();
+  await page.goto(`${ADMIN}/ia`);
+  await page.waitForLoadState("networkidle");
+  await page.getByRole("button", { name: "Remettre tout le monde à zéro" }).click();
+  await expect(page.getByText("Personne n’avait rien utilisé")).toBeVisible();
 });
 
 test("un mot de passe faux ne dit pas si l'adresse existe", async ({ page }) => {

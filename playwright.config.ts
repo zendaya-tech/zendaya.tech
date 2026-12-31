@@ -7,7 +7,7 @@ import { defineConfig } from "@playwright/test";
 const server = (command: string, port: number, env: Record<string, string> = {}) => ({
   command, env: { ...env, PORT: String(port) }, url: `http://127.0.0.1:${port}/healthz`, reuseExistingServer: false, timeout: 300_000,
 });
-const api = { ZENDAYA_API_URL: "http://127.0.0.1:3103", ZENDAYA_API_PUBLIC_URL: "http://127.0.0.1:3103" };
+const api = { ZENDAYA_API_URL: "http://127.0.0.1:3103", ZENDAYA_API_PUBLIC_URL: "http://localhost:3103" };
 
 export default defineConfig({
   testDir: "essais",

@@ -13,8 +13,8 @@ function ceiling(max: number) {
 
 export type Point = { name: string; short: string; value: number };
 
-/** Une seule mesure, une colonne par mois ou par jour. Souris, doigt ou flèches du clavier : le chiffre exact s'affiche. */
-export function Columns({ title, points, unit = "", now }: { title: string; points: Point[]; unit?: string; now: string }) {
+/** Une seule mesure, une colonne par mois ou par jour. Souris, doigt ou flèches du clavier : le chiffre exact s'affiche. `whole` : au repos, ce total plutôt que la dernière colonne. */
+export function Columns({ title, points, unit = "", now, whole }: { title: string; points: Point[]; unit?: string; now: string; whole?: number }) {
   const [at, setAt] = useState<number | null>(null);
   const last = points.length - 1;
   const top = ceiling(Math.max(...points.map((one) => one.value)));
@@ -32,7 +32,7 @@ export function Columns({ title, points, unit = "", now }: { title: string; poin
       <figcaption className="grid gap-0.5">
         <span className={ui.cardLabel}>{title}</span>
         <span aria-live="polite" className="flex flex-wrap items-baseline gap-x-2">
-          <strong className="text-[26px] leading-tight font-[500] text-z-ink">{figure(shown.value)}{unit}</strong>
+          <strong className="text-[26px] leading-tight font-[500] text-z-ink">{figure(at === null && whole !== undefined ? whole : shown.value)}{unit}</strong>
           <span className={ui.meta}>{at === null ? now : shown.name}</span>
         </span>
       </figcaption>
@@ -46,8 +46,8 @@ export function Columns({ title, points, unit = "", now }: { title: string; poin
           <span className="absolute inset-x-0 top-0 h-px bg-z-line" /><span className="absolute inset-x-0 top-1/2 h-px bg-z-line" />
           <span className="absolute inset-x-0 bottom-0 h-px bg-z-line-strong" />
           {points.map((one, index) => (
-            <span key={one.name} onPointerEnter={() => setAt(index)} onPointerDown={() => setAt(index)} className="relative flex flex-1 items-end justify-center px-px">
-              <span className={`w-full max-w-[24px] rounded-t-[4px] bg-z-violet transition-opacity ${at !== null && at !== index ? "opacity-35" : ""}`}
+            <span key={one.name} onPointerEnter={() => setAt(index)} onPointerDown={() => setAt(index)} className={`relative flex flex-1 items-end justify-center ${points.length > 40 ? "px-[0.5px]" : "px-px"}`}>
+              <span className={`w-full max-w-[24px] bg-z-violet ${points.length > 40 ? "rounded-t-[2px]" : "rounded-t-[4px]"} transition-opacity ${at !== null && at !== index ? "opacity-35" : ""}`}
                 style={{ height: one.value === 0 ? 0 : `max(2px, ${(one.value / top) * 100}%)` }} />
             </span>
           ))}

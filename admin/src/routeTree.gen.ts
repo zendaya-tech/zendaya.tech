@@ -27,6 +27,7 @@ import { Route as AppOffresRouteImport } from './routes/_app.offres'
 import { Route as AppPaiementsRouteImport } from './routes/_app.paiements'
 import { Route as AppReglagesRouteImport } from './routes/_app.reglages'
 import { Route as AppRevendeursRouteImport } from './routes/_app.revendeurs'
+import { Route as AppStatistiquesRouteImport } from './routes/_app.statistiques'
 import { Route as AppUtilisateursRouteImport } from './routes/_app.utilisateurs'
 import { Route as AppUtilisateursIdRouteImport } from './routes/_app.utilisateurs_.$id'
 
@@ -119,6 +120,11 @@ const AppRevendeursRoute = AppRevendeursRouteImport.update({
   path: '/revendeurs',
   getParentRoute: () => AppRoute,
 } as any)
+const AppStatistiquesRoute = AppStatistiquesRouteImport.update({
+  id: '/statistiques',
+  path: '/statistiques',
+  getParentRoute: () => AppRoute,
+} as any)
 const AppUtilisateursRoute = AppUtilisateursRouteImport.update({
   id: '/utilisateurs',
   path: '/utilisateurs',
@@ -148,6 +154,7 @@ export interface FileRoutesByFullPath {
   '/paiements': typeof AppPaiementsRoute
   '/reglages': typeof AppReglagesRoute
   '/revendeurs': typeof AppRevendeursRoute
+  '/statistiques': typeof AppStatistiquesRoute
   '/utilisateurs': typeof AppUtilisateursRoute
   '/utilisateurs/$id': typeof AppUtilisateursIdRoute
 }
@@ -168,6 +175,7 @@ export interface FileRoutesByTo {
   '/paiements': typeof AppPaiementsRoute
   '/reglages': typeof AppReglagesRoute
   '/revendeurs': typeof AppRevendeursRoute
+  '/statistiques': typeof AppStatistiquesRoute
   '/utilisateurs': typeof AppUtilisateursRoute
   '/': typeof AppIndexRoute
   '/utilisateurs/$id': typeof AppUtilisateursIdRoute
@@ -191,6 +199,7 @@ export interface FileRoutesById {
   '/_app/paiements': typeof AppPaiementsRoute
   '/_app/reglages': typeof AppReglagesRoute
   '/_app/revendeurs': typeof AppRevendeursRoute
+  '/_app/statistiques': typeof AppStatistiquesRoute
   '/_app/utilisateurs': typeof AppUtilisateursRoute
   '/_app/': typeof AppIndexRoute
   '/_app/utilisateurs_/$id': typeof AppUtilisateursIdRoute
@@ -215,6 +224,7 @@ export interface FileRouteTypes {
     | '/paiements'
     | '/reglages'
     | '/revendeurs'
+    | '/statistiques'
     | '/utilisateurs'
     | '/utilisateurs/$id'
   fileRoutesByTo: FileRoutesByTo
@@ -235,6 +245,7 @@ export interface FileRouteTypes {
     | '/paiements'
     | '/reglages'
     | '/revendeurs'
+    | '/statistiques'
     | '/utilisateurs'
     | '/'
     | '/utilisateurs/$id'
@@ -257,6 +268,7 @@ export interface FileRouteTypes {
     | '/_app/paiements'
     | '/_app/reglages'
     | '/_app/revendeurs'
+    | '/_app/statistiques'
     | '/_app/utilisateurs'
     | '/_app/'
     | '/_app/utilisateurs_/$id'
@@ -395,6 +407,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppRevendeursRouteImport
       parentRoute: typeof AppRoute
     }
+    '/_app/statistiques': {
+      id: '/_app/statistiques'
+      path: '/statistiques'
+      fullPath: '/statistiques'
+      preLoaderRoute: typeof AppStatistiquesRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/_app/utilisateurs': {
       id: '/_app/utilisateurs'
       path: '/utilisateurs'
@@ -428,6 +447,7 @@ interface AppRouteChildren {
   AppPaiementsRoute: typeof AppPaiementsRoute
   AppReglagesRoute: typeof AppReglagesRoute
   AppRevendeursRoute: typeof AppRevendeursRoute
+  AppStatistiquesRoute: typeof AppStatistiquesRoute
   AppUtilisateursRoute: typeof AppUtilisateursRoute
   AppIndexRoute: typeof AppIndexRoute
   AppUtilisateursIdRoute: typeof AppUtilisateursIdRoute
@@ -449,6 +469,7 @@ const AppRouteChildren: AppRouteChildren = {
   AppPaiementsRoute: AppPaiementsRoute,
   AppReglagesRoute: AppReglagesRoute,
   AppRevendeursRoute: AppRevendeursRoute,
+  AppStatistiquesRoute: AppStatistiquesRoute,
   AppUtilisateursRoute: AppUtilisateursRoute,
   AppIndexRoute: AppIndexRoute,
   AppUtilisateursIdRoute: AppUtilisateursIdRoute,

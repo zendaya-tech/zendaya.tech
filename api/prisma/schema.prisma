@@ -130,10 +130,14 @@ model BrowserLogin {
   until      DateTime? @db.Timestamptz(3)
   /// Jusque-là, pas de code à six chiffres.
   trustUntil DateTime? @map("trust_until") @db.Timestamptz(3)
+  /// Proposé parce qu'il est ouvert dans le tableau de bord : fermer cette session le retire d'ici.
+  sessionId  Int?      @map("session_id")
   user       User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  session    Session?  @relation(fields: [sessionId], references: [id], onDelete: Cascade)
 
   @@id([browser, userId])
   @@index([userId])
+  @@index([sessionId])
   @@map("browser_logins")
 }
 
@@ -215,6 +219,7 @@ model Session {
   scopes       String[]
   user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
   client       Client?  @relation(fields: [clientId], references: [id], onDelete: Cascade)
+  browsers     BrowserLogin[]
 
   @@index([oldRefresh])
   @@index([userId])
@@ -611,12 +616,28 @@ model AiUsage {
   userId   Int      @map("user_id")
   day      DateTime @db.Date
   tokens   BigInt
+  /// Remis à zéro par l'équipe : ne compte plus dans la part de la semaine.
+  forgiven BigInt   @default(0)
   requests Int
   user     User     @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@id([userId, day])
   @@index([day])
   @@map("ai_usage")
+}
+
+/// Ce que l'IA a répondu, heure par heure, sans dire à qui.
+model AiHour {
+  /// Le début de l'heure.
+  hour     DateTime @db.Timestamptz(3)
+  /// « compte » ou « site ».
+  source   String
+  model    String
+  tokens   BigInt
+  requests Int
+
+  @@id([hour, source, model])
+  @@map("ai_hours")
 }
 
 /// Les questions posées depuis zendaya.tech, par jour : leur nombre, jamais leur texte.

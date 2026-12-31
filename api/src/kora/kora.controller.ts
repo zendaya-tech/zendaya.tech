@@ -23,7 +23,7 @@ export class KoraController {
     const ip = readIp(request, this.config);
     this.byAddress.use(ip);
     // Reconnu seulement si ce navigateur a coché « Rester connecté ».
-    const [known] = await this.browsers.known(request);
+    const [known] = await this.browsers.known(request, true);
     await this.kora.download(ip, request.headers["user-agent"] ?? "", known?.id ?? null, body);
     return { ok: true };
   }

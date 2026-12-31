@@ -12,6 +12,8 @@ import { SiteModule } from "../site/site.module.js";
 import { AuditService } from "./audit.service.js";
 import { ConsoleAuthController, ConsoleController } from "./console.controller.js";
 import { DeskController } from "./desk.controller.js";
+import { FiguresController } from "./figures.controller.js";
+import { FiguresService } from "./figures.service.js";
 import { SettingsController } from "./settings.controller.js";
 import { StatsService } from "./stats.service.js";
 import { TeamController } from "./team.controller.js";
@@ -20,8 +22,8 @@ import { UsersService } from "./users.service.js";
 
 @Module({
   imports: [AccountsModule, ClientsModule, PlansModule, PaymentsModule, ShopModule, AiModule, HelpModule, NoticesModule, MailModule, SiteModule],
-  controllers: [ConsoleAuthController, ConsoleController, DeskController, SettingsController, TeamController],
-  providers: [UsersService, AuditService, StatsService, TeamService],
+  controllers: [ConsoleAuthController, ConsoleController, DeskController, FiguresController, SettingsController, TeamController],
+  providers: [UsersService, AuditService, StatsService, FiguresService, TeamService],
   exports: [AuditService],
 })
 export class ConsoleModule {}

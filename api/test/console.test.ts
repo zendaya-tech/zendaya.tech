@@ -46,7 +46,7 @@ const app = {
 test("aucune route de la console ne s'ouvre à un compte ordinaire", async () => {
   const routes: [string, string][] = [
     ["GET", "/me"], ["GET", "/metrics"], ["GET", "/users"], ["GET", "/users/1"], ["PATCH", "/users/1"],
-    ["PUT", "/users/2/subscription"], ["DELETE", "/users/2/subscription"], ["GET", "/clients"], ["POST", "/clients"],
+    ["PUT", "/users/2/subscription"], ["POST", "/subscriptions/gift"], ["POST", "/ai/reset"], ["POST", "/users/2/ai-reset"], ["DELETE", "/users/2/subscription"], ["GET", "/clients"], ["POST", "/clients"],
     ["PUT", "/clients/x-y"], ["DELETE", "/clients/x-y"], ["GET", "/plans"], ["POST", "/plans"], ["PUT", "/plans/lion"], ["GET", "/audit"],
     ["GET", "/payments"], ["GET", "/inbox"], ["GET", "/months"], ["GET", "/audience"], ["GET", "/tickets"], ["GET", "/tickets/1"],
     ["POST", "/tickets/1"], ["POST", "/tickets/1/close"], ["GET", "/leads"], ["PATCH", "/leads/1"], ["DELETE", "/leads/1"],
@@ -97,6 +97,33 @@ test("un abonnement s'enregistre, se change et se voit sur le compte", async () 
   assert.equal((await seen()).plans[0].price, 3000, "retirée, elle reste à qui l'a");
   assert.equal((await call("DELETE", "/admin/users/2/subscription", undefined, boss)).status, 200);
   assert.deepEqual((await seen()).plans.map((plan: Any) => plan.slug), ["caracal", "lion"]);
+});
+
+test("un abonnement offert : le temps s'ajoute, une meilleure offre ne se perd pas, et une adresse fausse n'offre rien à personne", async () => {
+  const gift = (emails: string[], plan: string, months: number) => call("POST", "/admin/subscriptions/gift", { emails, plan, months }, boss);
+  const mine = async () => (await call("GET", "/browser/account/subscription", undefined, awa)).body.subscription;
+  const wrong = await gift(["awa@exemple.com", "personne@exemple.com"], "caracal", 1);
+  assert.equal(wrong.status, 404);
+  assert.match(wrong.body.error, /personne@exemple\.com/);
+  assert.equal(await mine(), null);
+  assert.equal((await gift(["awa@exemple.com"], "caracal", 2)).status, 400);
+  assert.equal((await gift(["pas une adresse"], "caracal", 1)).status, 400);
+  assert.equal((await gift([], "caracal", 1)).status, 400);
+  assert.deepEqual((await gift([" AWA@exemple.com ", "awa@exemple.com", "boss@exemple.com"], "caracal", 1)).body, { given: 2 });
+  const first = await mine();
+  assert.equal(first.plan, "caracal");
+  assert.equal((await gift(["awa@exemple.com"], "caracal", 3)).status, 200);
+  assert.ok((await mine()).renews_at - first.renews_at > 88 * 86_400_000, "trois mois de plus, à la suite");
+  assert.equal((await gift(["awa@exemple.com"], "lion", 1)).status, 200);
+  const down = await gift(["awa@exemple.com"], "caracal", 12);
+  assert.equal(down.status, 409);
+  assert.match(down.body.error, /déjà mieux/);
+  assert.equal((await mine()).plan, "lion");
+  const notes = (await call("GET", "/browser/account/notices", undefined, awa)).body.notices;
+  assert.ok(notes.some((one: Any) => one.title.endsWith("vous est offert")));
+  const { payments } = (await call("GET", "/admin/payments", undefined, boss)).body;
+  assert.equal(payments.length, 0, "un cadeau n'est pas un revenu");
+  for (const id of [1, 2]) await call("DELETE", `/admin/users/${id}/subscription`, undefined, boss);
 });
 
 test("une application externe ne reçoit que ce qu'on lui accorde", async () => {

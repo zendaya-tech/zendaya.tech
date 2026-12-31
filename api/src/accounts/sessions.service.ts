@@ -114,6 +114,25 @@ export class SessionsService {
     return { access, refresh, expires_in: ACCESS / 1000, account: profile(await this.accounts.user(userId)) };
   }
 
+  /** Les comptes ouverts ensemble dans un tableau de bord, chacun prouvé par son jeton ; `null` : il ne vaut plus rien. */
+  async owners(given: string[]) {
+    const hashes = given.map(print);
+    const rows = await this.prisma.session.findMany({
+      where: { ...this.held(hashes), refreshUntil: { gt: new Date() }, user: { suspendedAt: null } },
+      select: { refresh: true, oldRefresh: true, confirmed: true, user: { select: { id: true, name: true, email: true, avatar: true } } },
+    });
+    return hashes.map((hash) => rows.find((row) => row.refresh === hash || (!row.confirmed && row.oldRefresh === hash))?.user ?? null);
+  }
+
+  /** Quitter des comptes mis de côté, dont le jeton d'accès a pu finir. */
+  async close(given: string[]) {
+    await this.prisma.session.deleteMany({ where: this.held(given.map(print)) });
+  }
+
+  private held(hashes: string[]) {
+    return { clientId: null, OR: [{ refresh: { in: hashes } }, { oldRefresh: { in: hashes }, confirmed: false }] };
+  }
+
   /** À qui est ce jeton d'accès. */
   async bearer(authorization: string | undefined) {
     const given = /^Bearer ([0-9a-f]{64})$/.exec(authorization ?? "")?.[1];

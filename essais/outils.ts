@@ -24,7 +24,8 @@ export async function signUp(page: Page, name: string, email: string) {
 
 /** Adresse puis mot de passe, sur le dashboard comme sur la console. */
 export async function signIn(page: Page, at: string, email: string, password = PASSWORD) {
-  await page.goto(`${at}/connexion`);
+  // « autre » : même si cet appareil a déjà des comptes à proposer.
+  await page.goto(`${at}/connexion?autre=true`);
   await page.waitForLoadState("networkidle");
   await page.getByLabel("Adresse e-mail").fill(email);
   await page.getByRole("button", { name: "Suivant" }).click();

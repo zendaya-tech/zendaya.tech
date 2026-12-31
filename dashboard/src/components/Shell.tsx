@@ -1,6 +1,9 @@
 import logo from "@zendaya/theme/logo.png";
 import { Link } from "@tanstack/react-router";
-import { signOut } from "../server/auth";
+import { MAX, type Opened } from "../accounts";
+import { signOut, switchTo } from "../server/switch";
+import { Face } from "./ChooseAccount";
+import { announce } from "./device";
 import { Menu, MenuButton, MenuItem, MenuItems } from "@headlessui/react";
 import { useId, useState } from "react";
 import { usePrefs, useSetPref, useT } from "../i18n";
@@ -241,11 +244,18 @@ const sun = <><circle cx="10" cy="10" r="3.4" /><path d="M10 2.5v1.6M10 15.9v1.6
 const globe = <><circle cx="10" cy="10" r="7" /><path d="M3 10h14M10 3c2 2 3 4.3 3 7s-1 5-3 7c-2-2-3-4.3-3-7s1-5 3-7Z" /></>;
 const exit = <path d="M8 3.5H5A1.5 1.5 0 0 0 3.5 5v10A1.5 1.5 0 0 0 5 16.5h3M12.5 13 16 9.8l-3.5-3.2M16 9.8H7.5" />;
 
-async function leave() {
-  await signOut();
-  // Rechargement complet : le cookie vient d’être effacé, la page suivante
-  // doit être servie sans session.
-  window.location.assign("/connexion");
+const plus = <path d="M10 4v12M4 10h12" />;
+
+/** Changer de compte ou sortir : rechargement complet, la page suivante est servie avec d'autres cookies. */
+async function move(job: () => Promise<unknown>, to: string) {
+  try {
+    await job();
+  } catch (problem) {
+    // Rien n'a changé : la personne doit le savoir, surtout si elle voulait sortir.
+    return window.alert(problem instanceof Error ? problem.message : "Réessayez dans un instant.");
+  }
+  announce();
+  window.location.assign(to);
 }
 
 /** Le logo Zendaya, en lien vers le site. `label` dit où l'on est. */
@@ -264,8 +274,8 @@ export function Brand({ label }: { label: string }) {
   );
 }
 
-/** Portrait, et le menu qu'il ouvre. */
-function Compte({ account }: { account: Account }) {
+/** Portrait, et le menu qu'il ouvre : les autres comptes de l'appareil d'abord, comme on change de profil. */
+function Compte({ account, others }: { account: Account; others: Opened[] }) {
   const t = useT();
   const { language, dark } = usePrefs();
   const setPref = useSetPref();
@@ -283,6 +293,27 @@ function Compte({ account }: { account: Account }) {
           <strong className={`${ui.truncate} text-[15px] font-[560]`}>{account.name}</strong>
           <span className={`${ui.truncate} text-[13px] text-z-muted`}>{account.email}</span>
         </div>
+        {others.map((one) => (
+          <MenuItem key={one.id}>
+            <button type="button" className={ui.menuItem} aria-label={t("Passer au compte {email}", { email: one.email })}
+              onClick={() => void move(() => switchTo({ data: { id: one.id } }), "/")}>
+              <Face of={one} />
+              <span className="grid min-w-0">
+                <span className={ui.truncate}>{one.name}</span>
+                <span className={`${ui.truncate} text-[12.5px] text-z-muted`}>{one.email}</span>
+              </span>
+            </button>
+          </MenuItem>
+        ))}
+        {others.length < MAX - 1 ? (
+          <MenuItem>
+            <Link to="/connexion" search={{ autre: true }} className={ui.menuItem}>
+              <Icon>{plus}</Icon>
+              {t("Ajouter un compte")}
+            </Link>
+          </MenuItem>
+        ) : null}
+        <div className="my-1 border-t border-z-line" />
         <MenuItem>
           <Link to="/profil" className={ui.menuItem}>
             <Icon>{nav[1].icon}</Icon>
@@ -310,17 +341,25 @@ function Compte({ account }: { account: Account }) {
           </button>
         </MenuItem>
         <MenuItem>
-          <button type="button" className={ui.menuItem} onClick={() => void leave()}>
+          <button type="button" className={ui.menuItem} onClick={() => void move(() => signOut({ data: {} }), "/connexion")}>
             <Icon>{exit}</Icon>
             {t("Se déconnecter")}
           </button>
         </MenuItem>
+        {others.length > 0 ? (
+          <MenuItem>
+            <button type="button" className={ui.menuItem} onClick={() => void move(() => signOut({ data: { everyone: true } }), "/connexion")}>
+              <Icon>{exit}</Icon>
+              {t("Se déconnecter de tous les comptes")}
+            </button>
+          </MenuItem>
+        ) : null}
       </MenuItems>
     </Menu>
   );
 }
 
-export function Shell({ account, fresh, mail, children }: { account: Account; fresh: number; mail: boolean; children: ReactNode }) {
+export function Shell({ account, others, fresh, mail, children }: { account: Account; others: Opened[]; fresh: number; mail: boolean; children: ReactNode }) {
   const t = useT();
   const [searching, setSearching] = useState(false);
   const close = () => setSearching(false);
@@ -345,7 +384,7 @@ export function Shell({ account, fresh, mail, children }: { account: Account; fr
 
         <div className={`flex items-center gap-1 ${searching ? "max-md:hidden" : ""}`}>
           <Bell fresh={fresh} />
-          <Compte account={account} />
+          <Compte account={account} others={others} />
         </div>
       </header>
       {account.emailVerified ? null : <VerifyBanner email={account.email} mail={mail} />}

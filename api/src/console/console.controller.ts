@@ -16,7 +16,7 @@ import { PaymentsService } from "../payments/payments.service.js";
 import { ProposalDto, VerdictDto } from "../shop/shop.dto.js";
 import { ShopService } from "../shop/shop.service.js";
 import { AuditService } from "./audit.service.js";
-import { AiLimitsDto, AiProviderDto, AuditQuery, ClientDto, SuspendDto, NewClientDto, NewPlanDto, PaymentsQuery, PlanDto, SubscriptionDto, UsersQuery } from "./console.dto.js";
+import { AiLimitsDto, AiProviderDto, AuditQuery, ClientDto, GiftDto, SuspendDto, NewClientDto, NewPlanDto, PaymentsQuery, PlanDto, SubscriptionDto, UsersQuery } from "./console.dto.js";
 import { UsersService } from "./users.service.js";
 
 /** La seule route de la console ouverte sans session. */
@@ -122,6 +122,23 @@ export class ConsoleController {
   @Needs("abonnements.gerer")
   unsubscribe(@Me() me: SignedIn, @Param("id", Id) id: number) {
     return this.users.unsubscribe(me.userId, id);
+  }
+
+  /** Tous, ou personne : une adresse fausse n'en laisse pas la moitié servie. */
+  @Post("subscriptions/gift")
+  @Needs("abonnements.gerer")
+  @HttpCode(200)
+  async gift(@Me() me: SignedIn, @Body() { emails, plan, months }: GiftDto) {
+    const given = await this.audit.record(me.userId, async (db, note) => {
+      const made = [];
+      for (const email of emails) {
+        made.push(await this.payments.offer(email, plan, months, db));
+        await note("Abonnement offert", email, `${plan}, ${months} mois`);
+      }
+      return made;
+    });
+    for (const one of given) this.payments.tellGift(one);
+    return { given: given.length };
   }
 
   /** Partout, tout de suite : appareils et applications externes. */
@@ -267,6 +284,30 @@ export class ConsoleController {
   async aiTry(@Param("id", Slug) id: string) {
     await this.ai.tryKey(id);
     return { ok: true };
+  }
+
+  /** Tout le monde retrouve sa part de la semaine. */
+  @Post("ai/reset")
+  @Needs("ia.gerer")
+  @HttpCode(200)
+  aiReset(@Me() me: SignedIn) {
+    return this.audit.record(me.userId, async (db, note) => {
+      const accounts = await this.ai.reset(null, db);
+      await note("Usage d'IA remis à zéro", "tous les comptes", `${accounts} compte${accounts > 1 ? "s" : ""}`);
+      return { accounts };
+    });
+  }
+
+  @Post("users/:id/ai-reset")
+  @Needs("ia.gerer")
+  @HttpCode(200)
+  aiResetOne(@Me() me: SignedIn, @Param("id", Id) id: number) {
+    return this.audit.record(me.userId, async (db, note) => {
+      const { email } = await this.users.known(id, db);
+      const accounts = await this.ai.reset(id, db);
+      await note("Usage d'IA remis à zéro", email);
+      return { accounts };
+    });
   }
 
   // --- Offres ---

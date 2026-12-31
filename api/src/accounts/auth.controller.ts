@@ -1,10 +1,10 @@
-import { Body, Controller, Get, HttpCode, Post, Req, Res, UseFilters, UseGuards } from "@nestjs/common";
+import { Body, Controller, Get, HttpCode, Options, Post, Req, Res, UseFilters, UseGuards } from "@nestjs/common";
 import type { Request, Response } from "express";
 import { fieldsOf, readIp } from "../common/params.js";
 import { Refusal } from "../common/refusal.js";
 import { AppConfig } from "../config/config.js";
 import { MailService } from "../mail/mail.service.js";
-import { deviceOf, EmailDto, KeyDto, LinkDto, RefreshDto, ResetDto, SignInDto, SignUpDto, TokenDto } from "./accounts.dto.js";
+import { deviceOf, EmailDto, KeyDto, LinkDto, OpenedDto, RefreshDto, ResetDto, SignInDto, SignUpDto, TicketDto, TokenDto } from "./accounts.dto.js";
 import { AccountsService } from "./accounts.service.js";
 import { BrowsersService } from "./browsers.service.js";
 import { PasskeysService } from "./passkeys.service.js";
@@ -12,7 +12,7 @@ import { MailLinksService } from "./mail-links.service.js";
 import { type Ask, donePage, sendPage } from "./pages.js";
 import { Me, SessionGuard, type SignedIn } from "./session.guard.js";
 import { SessionsService } from "./sessions.service.js";
-import { PageFilter, readForm, SignInForm } from "./sign-in-form.js";
+import { browserName, PageFilter, readForm, SignInForm } from "./sign-in-form.js";
 
 /** Ce que Kora demande en ouvrant la page de connexion (PKCE). */
 function koraAsks(given: Record<string, string>): Ask & { fields: { challenge: string; state: string; device: string } } {
@@ -98,6 +98,51 @@ export class AuthController {
     const userId = await this.accounts.signUp(readIp(request, this.config), body.name, body.email, body.password, body.referral);
     this.links.welcome(userId);
     return this.sessions.open(userId, body.device);
+  }
+
+  // --- Plusieurs comptes sur le même appareil ---
+
+  /** Un jeton ne dit que son propre compte : le tableau de bord peut demander sans session. */
+  @Post("accounts")
+  @HttpCode(200)
+  async opened(@Body() { refresh }: OpenedDto) {
+    return { accounts: await this.sessions.owners(refresh) };
+  }
+
+  @Post("close")
+  @HttpCode(200)
+  async close(@Body() { refresh }: OpenedDto) {
+    await this.sessions.close(refresh);
+    return { ok: true };
+  }
+
+  @Post("ticket")
+  @HttpCode(200)
+  @UseGuards(SessionGuard)
+  ticket(@Me() me: SignedIn) {
+    return { ticket: this.browsers.ticket(me) };
+  }
+
+  /** Le seul appel que le navigateur fait lui-même depuis le tableau de bord : lui seul peut recevoir notre cookie. */
+  @Options("keep")
+  @HttpCode(204)
+  mayKeep(@Req() request: Request, @Res({ passthrough: true }) response: Response) {
+    this.fromDashboard(request, response);
+    response.set({ "access-control-allow-headers": "content-type", "access-control-max-age": "600" });
+  }
+
+  @Post("keep")
+  @HttpCode(200)
+  async keep(@Req() request: Request, @Res({ passthrough: true }) response: Response, @Body() { ticket }: TicketDto) {
+    this.fromDashboard(request, response);
+    await this.browsers.redeem(request, response, ticket, browserName(request.headers["user-agent"]));
+    return { ok: true };
+  }
+
+  private fromDashboard(request: Request, response: Response) {
+    const home = new URL(this.config.dashboard).origin;
+    if (request.headers.origin !== home) throw new Refusal(403, "Réservé au tableau de bord.");
+    response.set({ "access-control-allow-origin": home, "access-control-allow-credentials": "true", vary: "origin" });
   }
 
   // --- Les liens reçus par e-mail ---

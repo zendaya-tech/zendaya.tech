@@ -41,7 +41,7 @@ export class ExportService {
     return {
       exported_at: new Date(), account: { id: userId, ...profile(user), terms_at: user.termsAt }, sessions, apps, subscription, payments, browsers, passkeys, tickets, seats, notices,
       kora: { linked, downloads, devices, backups, memberships, teams, listings, orders, reviews },
-      ai: ai.map((one) => ({ ...one, tokens: Number(one.tokens) })),
+      ai: ai.map((one) => ({ ...one, tokens: Number(one.tokens), forgiven: Number(one.forgiven) })),
     };
   }
 }

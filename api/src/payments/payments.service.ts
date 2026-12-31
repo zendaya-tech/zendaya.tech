@@ -47,6 +47,7 @@ export function quote(plan: Pick<Plan, "price" | "world">, zone: Zone, months: n
 }
 
 type Mine = Subscription & { plan: Plan };
+type Gift = { user: { id: number; name: string; email: string }; plan: string; months: number; until: Date };
 const rate = (plan: Pick<Plan, "price">, seats: number) => plan.price * seats;
 
 /**
@@ -150,6 +151,39 @@ export class PaymentsService {
       ], { label: "Voir mon abonnement", path: "/abonnements" });
     }
     return status;
+  }
+
+  /**
+   * Un abonnement offert par l'équipe, sans paiement. Le même se prolonge ;
+   * personne ne perd une meilleure offre qu'il a payée.
+   */
+  async offer(email: string, slug: string, months: number, db: Db): Promise<Gift> {
+    const plan = await this.plans.get(slug, db);
+    if (plan.retiredAt) throw new Refusal(409, "Cette offre n'est plus au catalogue.");
+    const user = await db.user.findUnique({ where: { email }, select: { id: true, name: true, email: true } });
+    if (!user) throw new Refusal(404, `Aucun compte n'a l'adresse ${email}. Rien n'a été offert.`);
+    await db.$queryRaw`SELECT id FROM users WHERE id = ${user.id} FOR UPDATE`;
+    const now = new Date();
+    const mine = await this.mine(user.id, db);
+    const running = mine && (!mine.renewsAt || mine.renewsAt > now);
+    if (running && !mine.renewsAt) throw new Refusal(409, `L'abonnement de ${email} n'a déjà pas d'échéance. Rien n'a été offert.`);
+    const same = running && !mine.trial && mine.planSlug === slug;
+    if (running && !mine.trial && !same && rate(plan, 1) < rate(mine.plan, mine.seats))
+      throw new Refusal(409, `${email} a déjà mieux : ${mine.plan.name}. Rien n'a été offert.`);
+    const seats = same ? mine.seats : 1;
+    const renewsAt = renewal(now, mine, plan, months, seats);
+    const data = { planSlug: slug, renewsAt, seats, trial: false, reminded: 0, startedAt: same ? mine.startedAt : now };
+    await db.subscription.upsert({ where: { userId: user.id }, create: { userId: user.id, ...data }, update: data });
+    return { user, plan: plan.name, months, until: renewsAt };
+  }
+
+  /** Une fois l'abonnement bien enregistré. */
+  tellGift({ user, plan, months, until }: Gift) {
+    this.notices.tell(user.id, `${plan} vous est offert`, `${months} mois offerts par l'équipe Zendaya. Votre abonnement va jusqu'au ${longDay(until)}.`, "/abonnements");
+    this.mail.later(user.email, `${plan} vous est offert`, [
+      `Bonjour ${user.name},`,
+      `L'équipe Zendaya vous offre ${plan} pendant ${months} mois. Votre abonnement va jusqu'au ${longDay(until)}. Vous n'avez rien à payer.`,
+    ], { label: "Voir mon abonnement", path: "/abonnements" });
   }
 
   /** Au premier paiement d'une personne parrainée : un mois offert aux deux. Dit si elle y a droit. */

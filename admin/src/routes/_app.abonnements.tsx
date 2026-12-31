@@ -1,6 +1,7 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
-import { reminder, whatsapp } from "../access";
+import { createFileRoute, getRouteApi, Link } from "@tanstack/react-router";
+import { can, reminder, whatsapp } from "../access";
 import { Bar, Choice, Search } from "../components/Filters";
+import { Gift } from "../components/Gift";
 import { Pages } from "../components/Pages";
 import { getPlans, getUsers } from "../server/admin";
 import * as ui from "../ui";
@@ -26,6 +27,7 @@ export const Route = createFileRoute("/_app/abonnements")({
 function Abonnements() {
   const { users, total, pages, plans } = Route.useLoaderData();
   const { page = 0, ...filters } = Route.useSearch();
+  const { operator: me } = getRouteApi("/_app").useLoaderData();
   const navigate = Route.useNavigate();
   const filter = (change: Partial<typeof filters>) => void navigate({ search: { ...filters, ...change } });
   const nameOf = (slug: string) => plans.find((one) => one.slug === slug)?.name ?? slug;
@@ -49,6 +51,13 @@ function Abonnements() {
           </button>
         ))}
       </div>
+
+      {can(me, "abonnements.gerer") ? (
+        <section className={ui.section} aria-labelledby="offrir">
+          <h2 className={ui.sectionTitle} id="offrir">Offrir un abonnement</h2>
+          <Gift plans={plans} />
+        </section>
+      ) : null}
 
       <Bar>
         <Search value={filters.q} label="Nom, e-mail ou téléphone" onSearch={(q) => filter({ q })} />

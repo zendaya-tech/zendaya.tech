@@ -41,13 +41,21 @@ export class AiService {
   async usage(userId: number) {
     const [settings, enjoyed, spent] = await Promise.all([
       this.settings(), this.plans.enjoyed(userId),
-      this.prisma.aiUsage.aggregate({ where: { userId, day: { gte: monday() } }, _sum: { tokens: true } }),
+      this.prisma.aiUsage.aggregate({ where: { userId, day: { gte: monday() } }, _sum: { tokens: true, forgiven: true } }),
     ]);
     return {
-      subscribed: enjoyed !== null, used: Number(spent._sum.tokens ?? 0),
+      subscribed: enjoyed !== null, used: Number((spent._sum.tokens ?? 0n) - (spent._sum.forgiven ?? 0n)),
       // Une offre ne donne jamais moins que l'usage gratuit.
       limit: Math.max(settings.freeWeekly, enjoyed?.plan.aiWeekly ?? 0), resets_at: nextMonday(), model: PUBLIC_MODEL,
     };
+  }
+
+  /** Rend toute sa part à un compte, ou à tous. Les statistiques gardent ce qui a servi. Dit combien de comptes y gagnent. */
+  async reset(userId: number | null, db: Db): Promise<number> {
+    const rows = await db.$queryRaw<{ user_id: number }[]>`
+      UPDATE ai_usage SET forgiven = tokens
+      WHERE day >= ${monday()}::date AND forgiven < tokens AND (${userId}::int IS NULL OR user_id = ${userId}::int) RETURNING user_id`;
+    return new Set(rows.map((row) => row.user_id)).size;
   }
 
   private async mayAsk(userId: number) {
@@ -58,11 +66,21 @@ export class AiService {
       : "Tu as utilisé 100 % de ton IA gratuite de la semaine. Elle revient lundi, ou tout de suite avec un abonnement Zendaya.", "quota");
   }
 
-  private async spend(userId: number, tokens: number) {
+  private async spend(userId: number, tokens: number, model: string) {
     // D'un seul geste : deux réponses finies ensemble comptent toutes les deux.
-    await this.prisma.$executeRaw`
-      INSERT INTO ai_usage (user_id, day, tokens, requests) VALUES (${userId}, ${today()}::date, ${tokens}, 1)
-      ON CONFLICT (user_id, day) DO UPDATE SET tokens = ai_usage.tokens + EXCLUDED.tokens, requests = ai_usage.requests + 1`;
+    await this.prisma.$transaction([
+      this.prisma.$executeRaw`
+        INSERT INTO ai_usage (user_id, day, tokens, requests) VALUES (${userId}, ${today()}::date, ${tokens}, 1)
+        ON CONFLICT (user_id, day) DO UPDATE SET tokens = ai_usage.tokens + EXCLUDED.tokens, requests = ai_usage.requests + 1`,
+      this.hour("compte", model, tokens),
+    ]);
+  }
+
+  /** Pour les statistiques : à quelle heure, avec quel modèle, jamais pour qui. */
+  private hour(source: "compte" | "site", model: string, tokens: number) {
+    return this.prisma.$executeRaw`
+      INSERT INTO ai_hours (hour, source, model, tokens, requests) VALUES (date_trunc('hour', now()), ${source}, ${model}, ${tokens}, 1)
+      ON CONFLICT (hour, source, model) DO UPDATE SET tokens = ai_hours.tokens + EXCLUDED.tokens, requests = ai_hours.requests + 1`;
   }
 
   // --- Répondre ---
@@ -92,7 +110,7 @@ export class AiService {
 
     const meter = new Meter(dialect, body.length);
     // Compté avant la fin de la réponse : la question suivante en tient compte.
-    const spend = (cut: boolean) => this.spend(userId, meter.total(cut));
+    const spend = (cut: boolean) => this.spend(userId, meter.total(cut), model);
     let said: Record<string, unknown> | undefined;
     try {
       if (answer.headers.get("content-type")?.includes("text/event-stream")) {
@@ -167,7 +185,10 @@ export class AiService {
     if (!answer.ok) throw await this.explain(id, answer);
     const meter = new Meter("openai", body.length);
     const said = meter.see(await answer.json().catch(() => ({})) as Record<string, unknown>);
-    await this.prisma.siteQuestions.update({ where: { day: today() }, data: { tokens: { increment: meter.total(false) } } });
+    const tokens = meter.total(false);
+    await this.prisma.$transaction([
+      this.prisma.siteQuestions.update({ where: { day: today() }, data: { tokens: { increment: tokens } } }), this.hour("site", model, tokens),
+    ]);
     const text = (said as { choices?: { message?: { content?: unknown } }[] }).choices?.[0]?.message?.content;
     if (typeof text !== "string" || !text.trim()) throw new Refusal(502, "L'IA n'a pas trouvé de réponse. Réessaie.");
     return text.trim();

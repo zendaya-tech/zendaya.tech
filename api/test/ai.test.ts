@@ -146,6 +146,25 @@ test("la part de la semaine : épuisée sans abonnement, plus grande avec", asyn
   await limits(200_000);
 });
 
+test("l'usage remis à zéro : pour une personne ou pour tous, sans toucher aux statistiques", async () => {
+  await limits(1000);
+  reply = async () => whole(1000);
+  assert.equal((await chat()).status, 200);
+  assert.equal((await chat()).status, 402);
+  const before = (await call("GET", "/api/admin/ai", undefined, boss)).body.week;
+  assert.ok((await call("GET", "/api/admin/users/2", undefined, boss)).body.ai.used > 1000);
+  assert.deepEqual((await call("POST", "/api/admin/users/1/ai-reset", {}, boss)).body, { accounts: 0 });
+  assert.equal((await chat()).status, 402, "celle d'un autre compte ne change rien ici");
+  assert.deepEqual((await call("POST", "/api/admin/users/2/ai-reset", {}, boss)).body, { accounts: 1 });
+  assert.equal((await used()).used, 0);
+  assert.equal((await call("GET", "/api/admin/ai", undefined, boss)).body.week, before, "les statistiques restent");
+  assert.equal((await chat()).status, 200);
+  assert.equal((await chat()).status, 402, "la part recommence, elle n'est pas sans fin");
+  assert.deepEqual((await call("POST", "/api/admin/ai/reset", {}, boss)).body, { accounts: 1 });
+  assert.equal((await used()).used, 0);
+  assert.equal((await call("POST", "/api/admin/users/99/ai-reset", {}, boss)).status, 404);
+});
+
 test("partir en route arrête le fournisseur, et se paie quand même", async () => {
   reply = async () => new Response(new ReadableStream({
     async pull(stream) {
@@ -225,6 +244,10 @@ test("zendaya.tech pose une question sans compte : règles à part, limite par j
   assert.equal(crowd.find(({ status }) => status === 429)!.headers.get("access-control-allow-origin"), "*");
   const { site } = (await call("GET", "/api/admin/ai", undefined, boss)).body;
   assert.deepEqual([site.limit, site.asked, site.tokens > 0], [3, 3, true]);
+  // Les statistiques comptent par heure, sans dire qui.
+  const hours = await db.aiHour.groupBy({ by: ["source", "model"], _sum: { requests: true } });
+  assert.ok(hours.some((one) => one.source === "site" && one._sum.requests === 3));
+  assert.ok(hours.some((one) => one.source === "compte" && one.model === "deepseek-flash" && one._sum.requests! > 0));
 
   // Ne pas parler du site ne change pas sa limite ; zéro ferme.
   await limits(500_000);

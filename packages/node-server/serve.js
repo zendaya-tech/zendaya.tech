@@ -123,6 +123,9 @@ const server = createServer(async (req, res) => {
     const response = await handler(toRequest(req));
     const headers = {};
     for (const [key, value] of response.headers) headers[key] = value;
+    // Chaque cookie a sa ligne : la boucle ne garderait que le dernier.
+    const cookies = response.headers.getSetCookie();
+    if (cookies.length > 0) headers["set-cookie"] = cookies;
     res.writeHead(response.status, headers);
 
     if (!response.body) {

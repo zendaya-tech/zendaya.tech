@@ -185,6 +185,20 @@ export class SubscriptionDto {
   @IsOptional() @Transform(({ value }) => readDay(value)) @IsString() renews: string | null = null;
 }
 
+/** Les adresses, sans doublon et comme les comptes les gardent. Trente : tout part d'un seul bloc. */
+function readEmails(value: unknown): string[] {
+  const given = [...new Set((Array.isArray(value) ? value : []).map((one) => String(one).trim().toLowerCase()).filter(Boolean))];
+  if (given.length === 0 || given.length > 30) throw new Refusal(400, "Il faut entre une et trente adresses e-mail.");
+  const wrong = given.find((one) => one.length > 254 || !/^[^\s@]+@[^\s@]+$/.test(one));
+  if (wrong !== undefined) throw new Refusal(400, `Cette adresse n'est pas valable : ${wrong.slice(0, 60)}.`);
+  return given;
+}
+export class GiftDto {
+  @Transform(({ value }) => readEmails(value)) @IsArray({ message: "Il faut entre une et trente adresses e-mail." }) emails: string[];
+  @Word("l'offre", 40) plan: string;
+  @IsIn([1, 3, 6, 12], { message: "La durée : 1, 3, 6 ou 12 mois." }) months: number;
+}
+
 const Page = () => applyDecorators(Transform(({ value }) => Math.min(1e6, Math.max(0, Math.trunc(Number(value)) || 0))), IsInt());
 const STATES = ["abonnes", "essais", "expires", "suspendus", "equipe"] as const;
 export class UsersQuery {
