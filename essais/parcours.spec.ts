@@ -87,6 +87,8 @@ test("le site tient sur un téléphone", async ({ page }) => {
 });
 
 let secret = "";
+/** Le dernier code donné : l'API refuse qu'il resserve. */
+let given = "";
 /** La session de la console : un code à six chiffres ne sert qu'une fois. */
 let desk: Cookie[] = [];
 test("créer un compte, activer le code à six chiffres, demander de l'aide", async ({ page }) => {
@@ -120,7 +122,8 @@ test("créer un compte, activer le code à six chiffres, demander de l'aide", as
 test("la console : entrer avec le code, répondre, filtrer, exporter", async ({ page }) => {
   await signIn(page, ADMIN, "nadia@exemple.com");
   await expect(page.getByRole("heading", { name: "Validation en deux étapes" })).toBeVisible();
-  await page.getByLabel(/^Code/).fill(code(secret, 1));
+  given = code(secret, 1);
+  await page.getByLabel(/^Code/).fill(given);
   await page.getByRole("button", { name: "Suivant" }).click();
   await expect(page.getByRole("heading", { name: "Vue d’ensemble." })).toBeVisible();
   await expect(page.getByText("1 demande d’aide attend une réponse")).toBeVisible();
@@ -613,7 +616,8 @@ test("les statistiques : la période change, chaque partie se lit", async ({ pag
 
 test("ne plus demander le code ici : la connexion et l'appareil se gardent ensemble", async ({ page }) => {
   await signIn(page, DASHBOARD, "nadia@exemple.com");
-  await page.getByLabel(/^Code/).fill(code(secret));
+  await expect.poll(() => code(secret, 1), { timeout: 40_000 }).not.toBe(given);
+  await page.getByLabel(/^Code/).fill(code(secret, 1));
   await page.getByLabel("Ne plus demander de code ici pendant 30 jours").check();
   await page.getByRole("button", { name: "Suivant" }).click();
   await expect(page.getByRole("heading", { name: "Bonjour Nadia" })).toBeVisible();
