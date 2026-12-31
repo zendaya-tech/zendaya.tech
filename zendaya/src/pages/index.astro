@@ -86,7 +86,7 @@ const moved = {
         {[forge!, ujamora!].map((project) => (
           <article id={project.theme}>
             <img class="home-pair__photo" src={`/assets/images/${project.image}`} alt={project.alt} width={project.width} height={project.height} loading="lazy" decoding="async" />
-            <p class="home-name"><img src={`/assets/images/projects/${project.theme}.png`} alt="" width="24" height="24" loading="lazy" />{project.name}</p>
+            <p class="home-name">{project.name}</p>
             <h2>{project.headline}</h2>
             <p class="home-text">{project.description}</p>
             <a class="studio-link" href={project.url}>{project.linkLabel}</a>

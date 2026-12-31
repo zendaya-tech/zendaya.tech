@@ -24,16 +24,18 @@ export function projects(locale: Locale) {
       linkLabel: t("Découvrir Riizlou", "Explore Riizlou"),
     },
     {
-      name: "Forge", category: t("ERP pour les commerces", "Retail ERP"), theme: "forge", image: "forge-commerce.webp", width: 1280, height: 720,
-      alt: t("Une commerçante vérifie le stock sur une tablette pendant qu’un collègue prépare une commande.", "A shop owner checks stock on a tablet while a colleague prepares an order."),
+      // Photo : Pavel Danilyuk, Pexels 7674983.
+      name: "Forge", category: t("ERP pour les commerces", "Retail ERP"), theme: "forge", image: "forge-commandes.webp", width: 1280, height: 800,
+      alt: t("Deux personnes emballent des articles dans des cartons d’expédition.", "Two people pack items into shipping boxes."),
       headline: t("Gérez vos ventes, vos stocks et vos finances au même endroit.", "Manage sales, inventory and finances in one place."),
       description: t("Un ERP pour les commerces de tous types, de la boutique au grossiste, en magasin comme en ligne.", "An ERP for every kind of retailer, from small shops to wholesalers, in store and online."),
       url: "https://forge.domilix.com",
       linkLabel: t("Voir le site", "Visit website"),
     },
     {
-      name: "Ujamora", category: t("Communauté", "Community"), theme: "ujamora", image: "ujamora-collectif.webp", width: 1280, height: 720,
-      alt: t("Trois membres d’un collectif préparent un événement autour d’un ordinateur.", "Three members of a community group plan an event around a laptop."),
+      // Photo : fahribaabdullah14, Pixabay 5842784.
+      name: "Ujamora", category: t("Communauté", "Community"), theme: "ujamora", image: "ujamora-salle-blanche.webp", width: 1280, height: 800,
+      alt: t("Une équipe échange dans un bureau aux murs blancs.", "A team talks together in an office with white walls."),
       headline: t("Un canal pour votre groupe, avec tous ses fichiers.", "A channel for your group, with all its files."),
       description: t("Une école, une association ou une équipe y range ses cours, vidéos et documents. Chacun les ouvre sur place, et vous choisissez qui peut entrer.", "A school, an association or a team keeps its courses, videos and documents there. Members open them on the spot, and you choose who can come in."),
       url: localizedHref(locale, "/projets/ujamora/"),
