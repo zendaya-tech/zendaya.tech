@@ -14,10 +14,10 @@ export const SOCIALS = [
 ];
 
 // Installateur de Kora Browser (.exe). Il pèse environ 150 Mo : il ne va pas dans
-// git, il est joint à la version « kora-2.0.0 » de ce dépôt, sur GitHub.
+// git, il est joint à la version « kora-2.1.0 » de ce dépôt, sur GitHub.
 // Publier cette version avant de mettre le site en ligne : sinon le lien est mort.
 export const KORA_DOWNLOAD_URL =
-  "https://github.com/zendaya-tech/zendaya.tech/releases/download/kora-2.0.0/Kora-Installation-2.0.0.exe";
+  "https://github.com/zendaya-tech/zendaya.tech/releases/download/kora-2.1.0/Kora-Installation-2.1.0.exe";
 
 /** true quand le numéro est renseigné : sert à choisir le libellé des boutons. */
 export const hasWhatsapp = WHATSAPP_NUMBER.trim().length > 0;
