@@ -38,6 +38,9 @@ button:hover,.link:hover{background:var(--tint)}.go{padding:0 26px;background:va
 ul{list-style:none;margin:0;padding:0;display:grid;gap:12px}li{display:flex;gap:12px;color:var(--ink)}li::before{content:"✓";color:var(--violet);font-weight:700}
 .rules{gap:4px;font-size:.88rem}.rules li{color:var(--soft);gap:9px}.rules li::before{content:"○";color:inherit;font-weight:400;width:1em;text-align:center}.rules li.ok{color:var(--ink)}.rules li.ok::before{content:"✓";color:var(--violet);font-weight:700}
 .at{margin-top:14px;font-size:.88rem}.tick a{color:var(--violet)}button.chip{font-weight:450;width:auto;justify-self:start;align-self:flex-start;justify-content:flex-start;background:transparent}
+.asked{display:grid;gap:6px;color:var(--soft)}.asked small{font-size:.85rem}.six{display:grid}.six b{display:none}.six.on{position:relative;grid-template-columns:repeat(6,1fr);gap:9px;max-width:380px}.six.on b{display:grid;place-items:center;height:60px;border:1px solid var(--line);border-radius:14px;color:var(--ink);font-size:24px;font-weight:500;font-variant-numeric:tabular-nums}
+.six.on input{position:absolute;inset:0;z-index:1;height:100%;padding:0;border:0;outline:0;background:transparent;caret-color:transparent;-webkit-text-fill-color:transparent}.six.on input::selection{background:transparent}.six.on input:-webkit-autofill{transition:background-color 99999s}
+.six.on b.full{border-color:var(--violet)}.six.on:focus-within b.next{border-color:var(--violet);box-shadow:0 0 0 3px var(--tint)}.six.on:focus-within b.next:empty::after{content:"";width:2px;height:24px;border-radius:2px;background:var(--violet)}.rescue{align-self:flex-start;margin-left:-14px}
 .wrong{color:var(--wrong);font-size:.93rem}.sr{position:absolute;width:1px!important;height:1px!important;min-height:0!important;padding:0!important;overflow:hidden;clip-path:inset(50%)}[hidden]{display:none!important}
 footer{width:min(960px,100%);display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 24px;padding:0 20px;font-size:.8rem;color:var(--soft)}footer a{color:inherit;text-decoration:none;margin-left:20px}footer a:hover{text-decoration:underline}
 @media(max-width:700px){body{display:flex;flex-direction:column;padding:0;background:var(--card)}main{width:100%;flex:1;align-content:start;grid-template-columns:1fr;padding:28px 22px;border-radius:0}.right{padding-top:12px}footer{padding:14px 22px calc(14px + env(safe-area-inset-bottom))}footer a:first-child{margin-left:0}}`;
@@ -56,6 +59,12 @@ const rules=$("#rules");
 if(rules){const f=rules.closest("form"),one=f.password,two=f.again,check=()=>{const v=one.value,ok={long:v.length>=${MIN_PASSWORD},letter:/\\p{L}/u.test(v),mark:/[^\\p{L}]/u.test(v),same:v!==""&&v===two.value};
 for(const li of rules.children)li.classList.toggle("ok",ok[li.dataset.rule]);
 one.setCustomValidity(v===""||(ok.long&&ok.letter&&ok.mark)?"":"Ce mot de passe ne suit pas encore toutes les règles.");two.setCustomValidity(two.value===""||ok.same?"":"Les deux mots de passe ne sont pas les mêmes.")};f.addEventListener("input",check);check()}
+const six=$("#six");
+if(six){const f=six.querySelector("input"),boxes=six.querySelectorAll("b"),swap=$("#rescue"),name=$("#otp-label");let app=true;
+const draw=()=>{if(!app)return;f.value=f.value.replace(/\\D/g,"").slice(0,6);const v=f.value;boxes.forEach((b,i)=>{b.textContent=v[i]||"";b.className=(v[i]?"full ":"")+(i===Math.min(v.length,5)?"next":"")})};
+const mode=()=>{six.classList.toggle("on",app);f.inputMode=app?"numeric":"text";if(app)f.pattern="[0-9]{6}";else f.removeAttribute("pattern");f.autocomplete=app?"one-time-code":"off";name.textContent=app?"Code":"Code de secours";swap.textContent=app?"Téléphone perdu ? Utiliser un code de secours":"Utiliser mon téléphone";draw()};
+f.removeAttribute("maxlength");$("#otp-help").hidden=true;swap.hidden=false;swap.onclick=()=>{app=!app;f.value="";mode();f.focus()};f.addEventListener("input",draw);
+document.addEventListener("selectionchange",()=>{const n=f.value.length;if(app&&document.activeElement===f&&f.selectionStart===f.selectionEnd&&f.selectionEnd!==n)f.setSelectionRange(n,n)});mode()}
 const bytes=(t)=>Uint8Array.from(atob(t.replace(/-/g,"+").replace(/_/g,"/")),(c)=>c.charCodeAt(0));
 const text=(b)=>b?btoa(String.fromCharCode(...new Uint8Array(b))).replace(/\\+/g,"-").replace(/\\//g,"_").replace(/=+$/,""):undefined;
 if(key&&window.PublicKeyCredential){key.hidden=false;key.onclick=async()=>{try{
@@ -150,7 +159,8 @@ ${wrong(given.error)}<label class="tick" hidden><input type="checkbox" id="see">
       title: "Validation en deux étapes", status: given.status,
       left: `${zendaya}<h1>Validation en deux étapes</h1><p>Confirmez que c’est bien vous.</p>${this.chip(who)}`,
       right: this.form("code", `<p>Ouvrez votre application d’authentification et entrez le code à six chiffres.</p>
-<label>Code<input name="otp" autocomplete="one-time-code" required autofocus maxlength="20"><small>Téléphone perdu : entrez un de vos codes de secours.</small></label>
+<div class="asked"><label for="otp" id="otp-label">Code</label><span class="six" id="six"><input id="otp" name="otp" aria-describedby="otp-help" autocomplete="one-time-code" required autofocus maxlength="20">${'<b aria-hidden="true"></b>'.repeat(6)}</span><small id="otp-help">Téléphone perdu : entrez un de vos codes de secours.</small></div>
+<button type="button" id="rescue" class="rescue" hidden>Téléphone perdu ? Utiliser un code de secours</button>
 ${wrong(given.error)}<label class="tick"><input type="checkbox" name="trust" value="1">Ne plus demander de code ici pendant 30 jours</label>
 <div class="act"><button class="go">Suivant</button></div>`, { pass }),
     });

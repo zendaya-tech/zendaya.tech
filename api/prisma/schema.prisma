@@ -654,8 +654,15 @@ model News {
   id     Int       @id @default(autoincrement())
   text   String
   textEn String    @default("") @map("text_en")
-  /// Une page du site, une adresse https, ou vide.
+  /// Une page du site, une adresse https, « tel: », « mailto: », « #assistant », ou vide.
   url    String    @default("")
+  /// Le fond de la bande quand elle passe, « #5b32ce ».
+  color  String    @default("#5b32ce")
+  /// Un vrai bouton au bout ; sinon, un lien discret.
+  button Boolean   @default(false)
+  /// Le texte du lien ou du bouton ; vide : « En savoir plus ».
+  label   String   @default("")
+  labelEn String   @default("") @map("label_en")
   /// Le dernier jour où elle se voit.
   until  DateTime? @db.Date
 

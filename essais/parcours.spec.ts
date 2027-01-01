@@ -87,6 +87,7 @@ test("le site tient sur un téléphone", async ({ page }) => {
 });
 
 let secret = "";
+let rescue = "";
 /** Le dernier code donné : l'API refuse qu'il resserve. */
 let given = "";
 /** La session de la console : un code à six chiffres ne sert qu'une fois. */
@@ -117,6 +118,7 @@ test("créer un compte, activer le code à six chiffres, demander de l'aide", as
   await page.getByLabel("Code à six chiffres").fill(code(secret));
   await page.getByRole("button", { name: "Vérifier et activer" }).click();
   await expect(page.getByText("Gardez ces codes de secours")).toBeVisible();
+  rescue = await page.getByText(/^[0-9a-f]{5}-[0-9a-f]{5}$/).first().innerText();
 });
 
 test("la console : entrer avec le code, répondre, filtrer, exporter", async ({ page }) => {
@@ -195,9 +197,19 @@ test("la boutique : un article ajouté, commandé sur le site, puis confirmé ; 
   await page.waitForLoadState("networkidle");
   await page.getByRole("button", { name: "Ajouter une actualité" }).click();
   await page.getByLabel("Texte", { exact: false }).first().fill("La boutique est ouverte.");
-  await page.getByLabel(/^Lien/).fill("/boutique/");
+  await page.getByRole("radio", { name: "Rouge" }).check();
+  await pick(page, page.getByLabel("Au bout de l’annonce"), "Un bouton");
+  await page.getByLabel(/^Page/).fill("/boutique/");
+  await page.getByLabel("Texte du bouton").fill("Voir la boutique");
   await page.getByRole("button", { name: "Publier" }).click();
   await expect(page.getByRole("heading", { name: /La boutique est ouverte/ })).toBeVisible();
+  await page.getByRole("button", { name: "Ajouter une actualité" }).click();
+  await page.getByLabel("Texte", { exact: false }).first().fill("Une question ?");
+  await page.getByRole("radio", { name: "Vert" }).check();
+  await pick(page, page.getByLabel("Au bout de l’annonce"), "Un lien discret");
+  await pick(page, page.getByLabel("Il mène à"), "L’assistant du site");
+  await page.getByRole("button", { name: "Publier" }).click();
+  await expect(page.getByRole("heading", { name: /Une question/ })).toBeVisible();
 
   await page.goto(`${ADMIN}/offres`);
   await page.waitForLoadState("networkidle");
@@ -215,7 +227,14 @@ test("la boutique : un article ajouté, commandé sur le site, puis confirmé ; 
   await localApi(visitor);
   await visitor.goto(`${SITE}/fr/abonnements/`);
   await expect(visitor.locator("[data-plan=leopard]")).toContainText("Un avantage à lui");
-  await visitor.getByRole("region", { name: "Actualités" }).getByRole("link", { name: "En savoir plus" }).click();
+  const band = visitor.getByRole("region", { name: "Actualités" });
+  await expect(band).toHaveCSS("background-color", "rgb(27, 122, 61)");
+  await band.getByRole("link", { name: "En savoir plus" }).click();
+  await expect(visitor.getByRole("dialog", { name: "Assistant Zendaya" })).toBeVisible();
+  await visitor.getByRole("button", { name: "Fermer la discussion" }).click();
+  await band.getByRole("button", { name: "Actualité suivante" }).click();
+  await expect(band).toHaveCSS("background-color", "rgb(198, 40, 40)");
+  await band.getByRole("link", { name: "Voir la boutique" }).click();
   await expect(visitor).toHaveURL(`${SITE}/fr/boutique/`);
   await visitor.getByLabel("Choix").selectOption("L");
   await visitor.getByRole("button", { name: "Ajouter au panier" }).click();
@@ -612,6 +631,38 @@ test("les statistiques : la période change, chaque partie se lit", async ({ pag
   await expect(page.getByRole("link", { name: "30 jours" })).not.toHaveAttribute("aria-current");
   await page.getByText("Voir les chiffres en tableau").click();
   await expect(page.getByRole("columnheader", { name: "Mois" })).toBeVisible();
+});
+
+test("les six cases : coller un code avec un espace, le voir refusé, puis un code de secours", async ({ page }) => {
+  const boxes = page.locator("input[name=otp] ~ [aria-hidden]");
+  await signIn(page, DASHBOARD, "nadia@exemple.com");
+  const field = page.getByLabel("Code", { exact: true });
+  await field.fill("123 45");
+  await expect(boxes).toHaveText(["1", "2", "3", "4", "5", ""]);
+  await field.press("Backspace");
+  await field.pressSequentially("5x69");
+  await expect(field).toHaveValue("123456");
+  await page.getByRole("button", { name: "Suivant" }).click();
+  await expect(page.getByText("Code de double authentification incorrect.")).toBeVisible();
+  await expect(field).toHaveValue("");
+  await expect(field).toBeFocused();
+  await page.getByRole("button", { name: "Téléphone perdu ? Utiliser un code de secours" }).click();
+  await page.getByLabel("Code de secours", { exact: true }).fill(rescue);
+  await page.getByRole("button", { name: "Suivant" }).click();
+  await expect(page.getByRole("heading", { name: "Bonjour Nadia" })).toBeVisible();
+
+  // Les mêmes cases sur la page de Kora et des applications.
+  await page.context().clearCookies();
+  await page.goto(`${API}/api/browser/auth/authorize?challenge=${"a".repeat(43)}&state=${"b".repeat(30)}&device=PC-ESSAI`);
+  await page.getByLabel("Adresse e-mail").fill("nadia@exemple.com");
+  await page.getByRole("button", { name: "Suivant" }).click();
+  await page.getByLabel("Mot de passe", { exact: true }).fill(PASSWORD);
+  await page.getByRole("button", { name: "Suivant" }).click();
+  await page.getByLabel("Code", { exact: true }).pressSequentially("12 34567");
+  await expect(page.locator("#six b")).toHaveText(["1", "2", "3", "4", "5", "6"]);
+  await page.getByRole("button", { name: "Téléphone perdu ? Utiliser un code de secours" }).click();
+  await expect(page.locator("#six b").first()).toBeHidden();
+  await expect(page.locator("input[name=otp]")).toHaveValue("");
 });
 
 test("ne plus demander le code ici : la connexion et l'appareil se gardent ensemble", async ({ page }) => {

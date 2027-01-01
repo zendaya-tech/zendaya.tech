@@ -4,6 +4,7 @@ import { useState, type FormEvent } from "react";
 import { Wrong } from "../components/action";
 import { AuthFrame } from "../components/AuthFrame";
 import { Field } from "../components/form";
+import { TwoStepCode } from "../components/TwoStepCode";
 import { askPasskey, signIn, signInWithPasskey } from "../server/admin";
 import * as ui from "../ui";
 
@@ -89,10 +90,7 @@ function Connexion() {
               <label className={ui.tick}><input type="checkbox" checked={seen} onChange={(event) => setSeen(event.target.checked)} />Afficher le mot de passe</label>
             </>
           ) : (
-            <>
-              <p className={ui.note}>Ouvrez votre application d’authentification et entrez le code à six chiffres.</p>
-              <Field label="Code" name="otp" autoComplete="one-time-code" maxLength={20} required autoFocus hint="Téléphone perdu : entrez un de vos codes de secours." />
-            </>
+            <TwoStepCode wrong={error} />
           )}
           <Wrong>{error}</Wrong>
           {step === "email" ? (

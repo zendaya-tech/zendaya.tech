@@ -4,14 +4,14 @@ import type { News } from "../generated/prisma/client.js";
 import { type Db, PrismaService } from "../prisma/prisma.service.js";
 
 /** `until` : le dernier jour où elle se voit, « 2027-01-25 », ou rien. */
-export type NewsFields = { text: string; text_en: string; url: string; until: string | null };
+export type NewsFields = { text: string; text_en: string; url: string; color: string; button: boolean; label: string; label_en: string; until: string | null };
 
 /** La bande n'en fait pas défiler plus. */
 const SHOWN = 5;
 /** Le jour change à minuit, heure de Douala. */
 const today = () => new Date(new Date(Date.now() + 3_600_000).toISOString().slice(0, 10));
-const card = ({ id, text, textEn, url }: News) => ({ id, text, text_en: textEn, url });
-const row = ({ text, text_en, url, until }: NewsFields) => ({ text, textEn: text_en, url, until: until === null ? null : new Date(until) });
+const card = ({ id, text, textEn, url, color, button, label, labelEn }: News) => ({ id, text, text_en: textEn, url, color, button, label, label_en: labelEn });
+const row = ({ text, text_en, url, color, button, label, label_en, until }: NewsFields) => ({ text, textEn: text_en, url, color, button, label, labelEn: label_en, until: until === null ? null : new Date(until) });
 
 /** La bande d'actualités, tout en haut de zendaya.tech. */
 @Injectable()

@@ -153,7 +153,11 @@ export class NoticeDto {
 export class NewsDto {
   @Word("le texte", 140) text: string;
   @Free(140) text_en: string = "";
-  @Free(300) @Matches(/^(\/(?![\/\\])[^\s\\]*|https:\/\/[^\s\\]+)?$/, { message: "Le lien : une page du site comme /kora/, ou une adresse https://." }) url: string = "";
+  @Free(300) @Matches(/^(\/(?![\/\\])[^\s\\]*|https:\/\/[^\s\\]+|tel:\+[0-9]{8,15}|mailto:[^\s@?&]+@[^\s@?&]+|#assistant)?$/, { message: "Le lien : une page du site comme /kora/, une adresse https://, un numéro ou un e-mail complet." }) url: string = "";
+  @IsOptional() @Matches(/^#[0-9a-f]{6}$/, { message: "La couleur : six chiffres ou lettres, comme #5b32ce." }) color: string = "#5b32ce";
+  @IsOptional() @Truth("button") button: boolean = false;
+  @Free(24) label: string = "";
+  @Free(24) label_en: string = "";
   @IsOptional() @Transform(({ value }) => readDay(value)) @IsString() until: string | null = null;
 }
 

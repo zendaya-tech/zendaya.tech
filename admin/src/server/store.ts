@@ -5,7 +5,7 @@ import { api, moment } from "./session.ts";
 
 // --- La bande d'actualités ---
 
-export type NewsFields = { text: string; text_en: string; url: string; until: string };
+export type NewsFields = { text: string; text_en: string; url: string; color: string; button: boolean; label: string; label_en: string; until: string };
 export type News = Omit<NewsFields, "until"> & { id: number; until: string | null; over: boolean };
 
 export const getNews = createServerFn({ method: "GET" }).handler(async () => (await api<{ news: News[] }>("/admin/news")).news);

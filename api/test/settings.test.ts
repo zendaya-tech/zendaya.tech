@@ -235,14 +235,16 @@ test("la bande du site : les actualités du jour, des liens sûrs, l'administrat
   const shown = async () => (await call("GET", "/site/news")).body.news as Any[];
   assert.deepEqual((await shown()).map(({ url }) => url), ["/abonnements/"]);
   assert.equal((await call("POST", "/admin/news", { text: "Kora 2 est là" }, awa)).status, 403);
-  for (const url of ["javascript:alert(1)", "//ailleurs.exemple", "/\\ailleurs.exemple", "http://exemple.com"])
+  for (const url of ["javascript:alert(1)", "//ailleurs.exemple", "/\\ailleurs.exemple", "http://exemple.com", "tel:12", "mailto:a@b?cc=c@d", "#autre"])
     assert.equal((await call("POST", "/admin/news", { text: "Kora 2 est là", url }, boss)).status, 400, url);
 
-  const { id } = (await call("POST", "/admin/news", { text: "Kora 2 est là", text_en: "Kora 2 is here", url: "/kora/", until: "2099-01-31" }, boss)).body;
-  assert.deepEqual((await shown())[0], { id, text: "Kora 2 est là", text_en: "Kora 2 is here", url: "/kora/" });
-  await call("PUT", `/admin/news/${id}`, { text: "Kora 2 est là", until: "2020-01-31" }, boss);
+  const { id } = (await call("POST", "/admin/news", { text: "Kora 2 est là", text_en: "Kora 2 is here", url: "/kora/", color: "#c62828", button: true, label: "Installer", label_en: "Install", until: "2099-01-31" }, boss)).body;
+  for (const wrong of [{ color: "red" }, { color: "#fff;}" }, { button: "oui" }])
+    assert.equal((await call("POST", "/admin/news", { text: "Kora 2 est là", ...wrong }, boss)).status, 400, JSON.stringify(wrong));
+  assert.deepEqual((await shown())[0], { id, text: "Kora 2 est là", text_en: "Kora 2 is here", url: "/kora/", color: "#c62828", button: true, label: "Installer", label_en: "Install" });
+  await call("PUT", `/admin/news/${id}`, { text: "Kora 2 est là", url: "tel:+237672005934", until: "2020-01-31" }, boss);
   assert.equal((await shown()).length, 1);
-  assert.deepEqual((await call("GET", "/admin/news", undefined, boss)).body.news[0], { id, text: "Kora 2 est là", text_en: "", url: "", until: "2020-01-31", over: true });
+  assert.deepEqual((await call("GET", "/admin/news", undefined, boss)).body.news[0], { id, text: "Kora 2 est là", text_en: "", url: "tel:+237672005934", color: "#5b32ce", button: false, label: "", label_en: "", until: "2020-01-31", over: true });
   assert.equal((await call("DELETE", `/admin/news/${id}`, undefined, boss)).status, 200);
   assert.equal((await call("DELETE", `/admin/news/${id}`, undefined, boss)).status, 404);
 });

@@ -5,6 +5,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useState, type FormEvent, type ReactNode } from "react";
 import { useAction, Wrong } from "../components/action";
 import { Field, NewPassword, read } from "../components/form";
+import { SixDigits } from "../components/TwoStepCode";
 import {
   addPasskey, changePassword, closeDevice, closeOtherDevices, confirmTwoFactor, deleteAccount, exportAccount, forgetBrowsers, getAccount,
   getBrowsers, getDevices, getPasskeys, removePasskey, startPasskey, startTwoFactor, stopTwoFactor, type Browser, type Device, type Passkey,
@@ -126,7 +127,7 @@ function TwoFactor({ active }: { active: boolean }) {
             {t("Sans appareil photo, entrez cette clé :")}{" "}
             <code className="font-mono text-[13px] break-all text-z-ink">{setup.secret.match(/.{1,4}/g)?.join(" ")}</code>
           </p>
-          <Field label={t("Code à six chiffres")} name="code" inputMode="numeric" autoComplete="one-time-code" maxLength={7} />
+          <SixDigits label={t("Code à six chiffres")} name="code" wrong={error} />
           <button className={`${ui.btn} sm:justify-self-start`} disabled={busy}>{t("Vérifier et activer")}</button>
         </form>
       ) : null}

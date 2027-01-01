@@ -12,7 +12,7 @@ const t = translate(locale);
   <button type="button" data-band-close aria-label={t("Fermer la bande", "Close the banner")}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5 5 19" /></svg></button>
 </div>
 
-<script is:inline define:vars={{ api: API_URL, locale }}>
+<script is:inline define:vars={{ api: API_URL, locale, more: t("En savoir plus", "Learn more") }}>
   // Posée avant le rendu avec ce qu'on savait déjà : la page ne saute pas à chaque visite.
   (() => {
     const band = document.currentScript.previousElementSibling;
@@ -22,14 +22,26 @@ const t = translate(locale);
     const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
     let [news, at, timer] = [[], 0, 0];
 
+    // Blanc ou presque noir : ce qui se lit le mieux sur la couleur. Le même calcul que dans la console (NewsEditor.tsx).
+    const inkOn = (color) => {
+      const [r, g, b] = [1, 3, 5].map((from) => parseInt(color.slice(from, from + 2), 16) / 255).map((one) => (one <= .04045 ? one / 12.92 : ((one + .055) / 1.055) ** 2.4));
+      return 1.05 / (.2126 * r + .7152 * g + .0722 * b + .05) >= 4.5 ? "#fff" : "#16161a";
+    };
     const size = () => document.documentElement.style.setProperty("--band", `${band.hidden ? 0 : band.offsetHeight}px`);
     const show = () => {
       band.hidden = news.length === 0;
       if (!band.hidden) {
-        const { text, text_en, url } = news[at % news.length];
+        const { text, text_en, url, button, label, label_en, color } = news[at % news.length];
+        const back = /^#[0-9a-f]{6}$/.test(color) ? color : "#5b32ce";
+        band.style.setProperty("--band-back", back);
+        band.style.setProperty("--band-ink", inkOn(back));
         part("text").textContent = locale === "en" && text_en ? text_en : text;
-        part("link").hidden = !/^(\/(?!\/)|https:\/\/)/.test(url);
-        part("link").href = url.startsWith("/") ? `/${locale}${url.replace(/^\/(fr|en)(?=\/)/, "")}` : url;
+        part("link").hidden = !/^(\/(?!\/)|https:\/\/|tel:\+|mailto:|#assistant$)/.test(url);
+        part("link").textContent = (locale === "en" && label_en) || label || more;
+        part("link").classList.toggle("is-button", button === true);
+        part("link").toggleAttribute("data-assistant", url === "#assistant");
+        // L'assistant s'ouvre au clic ; sans lui, on arrive au formulaire.
+        part("link").href = url === "#assistant" ? `/${locale}/#contact` : url.startsWith("/") ? `/${locale}${url.replace(/^\/(fr|en)(?=\/)/, "")}` : url;
         part("next").hidden = news.length < 2;
         part("next").textContent = `${(at % news.length) + 1}/${news.length}`;
       }
@@ -42,6 +54,10 @@ const t = translate(locale);
       at = 0; show(); play();
     };
 
+    part("link").addEventListener("click", (event) => {
+      const chat = part("link").hasAttribute("data-assistant") && document.querySelector("[data-chat-bubble]");
+      if (chat) { event.preventDefault(); chat.click(); }
+    });
     part("next").addEventListener("click", () => { clearInterval(timer); at += 1; show(); });
     part("close").addEventListener("click", () => { write("bande-fermee", [...news.map((one) => one.id), ...(read("bande-fermee") ?? [])].slice(0, 50)); set([]); });
     // On ne change pas la phrase sous les yeux ou sous le clavier de la personne.
@@ -61,13 +77,16 @@ const t = translate(locale);
 </script>
 
 <style is:global>
-  .band { display: flex; align-items: center; min-height: 44px; padding: 6px 8px 6px clamp(18px, 4.5vw, 72px); background: #5b32ce; color: #fff; font-size: .98rem; line-height: 1.35; }
+  .band { display: flex; align-items: center; min-height: 44px; padding: 6px 8px 6px clamp(18px, 4.5vw, 72px); background: var(--band-back, #5b32ce); color: var(--band-ink, #fff); font-size: .98rem; line-height: 1.35; transition: background-color .5s, color .5s; }
   .band[hidden], .band [hidden] { display: none; }
   .band p { flex: 1; text-align: center; }
   .band a { margin-left: 6px; font-weight: 660; text-decoration: underline; text-underline-offset: .25em; white-space: nowrap; }
+  .band a.is-button { display: inline-block; margin: 2px 0 2px 12px; padding: 5px 16px; border-radius: 99px; background: var(--band-ink, #fff); color: var(--band-back, #5b32ce); font-size: .9rem; text-decoration: none; transition: background-color .5s, color .5s, opacity .15s; }
+  .band a.is-button:hover { opacity: .88; }
+  @media (prefers-reduced-motion: reduce) { .band, .band a.is-button { transition: none; } }
   .band button { display: grid; place-items: center; flex: none; min-width: 40px; height: 36px; border-radius: 6px; cursor: pointer; font-size: .9rem; font-variant-numeric: tabular-nums; }
-  .band button:hover { background: #ffffff26; }
-  .band :is(a, button):focus-visible { outline: 2px solid #fff; outline-offset: 1px; }
+  .band button:hover { background: color-mix(in srgb, currentColor 15%, transparent); }
+  .band :is(a, button):focus-visible { outline: 2px solid var(--band-ink, #fff); outline-offset: 2px; }
   .band svg { width: 17px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
   body:has([data-band]) { padding-top: var(--band, 0px); }
 </style>

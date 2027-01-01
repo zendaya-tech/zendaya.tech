@@ -9,6 +9,7 @@ import { askPasskey, signIn, signInWithPasskey, signUp, type AuthResult } from "
 import { Wrong } from "./action";
 import { AuthFrame } from "./AuthFrame";
 import { announce } from "./device";
+import { TwoStepCode } from "./TwoStepCode";
 import { Field, NewPassword, Secret } from "./form";
 
 /** L'invitation qu'on était en train d'accepter attend dans cet onglet. */
@@ -127,9 +128,7 @@ export function AuthPage({ mode, forgot = false, referral = "" }: { mode: "sign-
           </>
         ) : (
           <>
-            <p className={ui.note}>{t("Ouvrez votre application d’authentification et entrez le code à six chiffres.")}</p>
-            <Field label={t("Code")} name="otp" autoComplete="one-time-code" maxLength={20} autoFocus />
-            <p className={ui.note}>{t("Téléphone perdu : entrez un de vos codes de secours.")}</p>
+            <TwoStepCode wrong={error} say={t} />
             <label className={ui.tick}><input type="checkbox" name="remember" />{t("Ne plus demander de code ici pendant 30 jours")}</label>
           </>
         )}
